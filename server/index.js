@@ -1,0 +1,358 @@
+import express from "express";
+import path from "path";
+import fs from "fs/promises";
+import { existsSync, constants as fsConstants } from "fs";
+import { fileURLToPath } from 'url';
+import cors from "cors";
+import crypto from 'crypto';
+import sharp from 'sharp';
+import ffmpegStatic from 'ffmpeg-static';
+import { execFile } from 'child_process';
+
+// Ensure ffmpeg binary is executable and provide fallback to system ffmpeg
+let FFMPEG_PATH = ffmpegStatic || null
+async function ensureFfmpeg() {
+  if (FFMPEG_PATH) {
+    try {
+      // check executable bit
+      await fs.access(FFMPEG_PATH, fsConstants.X_OK)
+      return FFMPEG_PATH
+    } catch (e) {
+      // try to chmod +x
+      try {
+        await fs.chmod(FFMPEG_PATH, 0o755)
+        return FFMPEG_PATH
+      } catch (err) {
+        console.warn('ffmpeg-static not executable, will try system ffmpeg:', err.message)
+        FFMPEG_PATH = null
+      }
+    }
+  }
+  // try system ffmpeg
+  return new Promise((resolve, reject) => {
+    execFile('which', ['ffmpeg'], (err, stdout) => {
+      if (!err) {
+        const p = String(stdout || '').trim()
+        if (p) {
+          FFMPEG_PATH = p
+          return resolve(FFMPEG_PATH)
+        }
+      }
+      reject(new Error('ffmpeg binary not available'))
+    })
+  })
+}
+
+// Use ESM top-level; node >= 18 recommended
+// Default media root (change via MEDIA_ROOT env var)
+const CLIENT_ROOT = path.join(import.meta.dirname, '../client/dist/');
+// const MEDIA_ROOT = '/Users/liubeijing/Downloads/蚂蚁摄影 基础课' //
+
+const MEDIA_ROOT = '/Users/liubeijing/Downloads/v'
+const PORT = process.env.PORT || 4000;
+
+const app = express();
+app.use(cors());
+
+const imageExts = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg"]);
+const videoExts = new Set([".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v"]);
+
+async function scanDir(dir, base = dir) {
+  let results = [];
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  for (const ent of entries) {
+    const absolute = path.join(dir, ent.name);
+    if (ent.isDirectory()) {
+      const nested = await scanDir(absolute, base);
+      results = results.concat(nested);
+    } else if (ent.isFile()) {
+      const ext = path.extname(ent.name).toLowerCase();
+      const rel = path.relative(base, absolute);
+      const type = imageExts.has(ext) ? "image" : videoExts.has(ext) ? "video" : "other";
+      if (type === "other" || rel.includes('扫码')) continue; // skip non-media
+      // Encode each path segment so slashes remain
+      const urlPath = "/media/" + rel.split(path.sep).map(encodeURIComponent).join('/');
+      results.push({
+        id: Buffer.from(absolute).toString('base64'),
+        name: ent.name,
+        relativePath: rel,
+        url: urlPath,
+        type,
+        ext,
+      });
+    }
+  }
+  return results;
+}
+
+// Simple in-memory cache to avoid scanning on every request
+let cachedFiles = null;
+let cacheAt = 0;
+const CACHE_TTL = 30 * 1000; // 30s
+
+async function getCachedFiles() {
+  const now = Date.now();
+  if (!cachedFiles || now - cacheAt > CACHE_TTL) {
+    cachedFiles = await scanDir(MEDIA_ROOT);
+    cachedFiles.sort((a, b) => a.name.localeCompare(b.name));
+    cacheAt = now;
+  }
+  return cachedFiles;
+}
+
+// Paginated files endpoint: accepts ?offset=0&limit=50 and optional ?dir=<relative/path>
+app.get('/api/files', async (req, res) => {
+  try {
+    const offset = Math.max(0, parseInt(req.query.offset) || 0);
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 500);
+    const type = String(req.query.type || 'all') // 'image' | 'video' | 'all'
+    const dirQuery = req.query.dir ? String(req.query.dir) : null
+
+    let files = await getCachedFiles();
+
+    // If dir provided, restrict files to those under that relative path (recursive)
+    if (dirQuery) {
+      const decoded = decodeURIComponent(dirQuery)
+      const normalized = path.normalize(decoded).replace(/^[/\\]+/, '') // remove leading slashes
+      if (normalized) {
+        const prefix = normalized + path.sep
+        files = files.filter((f) => f.relativePath === normalized || f.relativePath.startsWith(prefix))
+      }
+    }
+
+    if (type === 'image' || type === 'video') {
+      files = files.filter((f) => f.type === type)
+    }
+
+    const slice = files.slice(offset, offset + limit);
+    res.json({ root: MEDIA_ROOT, total: files.length, offset, limit, files: slice });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to read media directory', details: String(err) });
+  }
+});
+
+// Folder aggregation endpoint: returns immediate child directories under a given dir (or root)
+app.get('/api/folders', async (req, res) => {
+  try {
+    const dirQuery = req.query.dir ? String(req.query.dir) : ''
+    const type = String(req.query.type || 'all')
+    const files = await getCachedFiles();
+    const normalized = dirQuery ? path.normalize(decodeURIComponent(dirQuery)).replace(/^[/\\]+/, '') : ''
+
+    // buckets: map folderName => { count, sample }
+    const buckets = new Map()
+    for (const f of files) {
+      if (normalized) {
+        if (!(f.relativePath === normalized || f.relativePath.startsWith(normalized + path.sep))) continue
+        const rest = f.relativePath.slice(normalized.length)
+        const parts = rest.split(path.sep).filter(Boolean)
+        if (parts.length === 0) continue
+        const bucket = parts[0]
+        if (type !== 'all' && f.type !== type) continue
+        if (!buckets.has(bucket)) buckets.set(bucket, { count: 0, sample: f })
+        buckets.get(bucket).count++
+      } else {
+        const parts = f.relativePath.split(path.sep).filter(Boolean)
+        if (parts.length === 0) continue
+        const bucket = parts[0]
+        if (type !== 'all' && f.type !== type) continue
+        if (!buckets.has(bucket)) buckets.set(bucket, { count: 0, sample: f })
+        buckets.get(bucket).count++
+      }
+    }
+
+    const folders = Array.from(buckets.entries()).map(([name, info]) => {
+      const rel = normalized ? path.join(normalized, name) : name
+      const abs = path.join(MEDIA_ROOT, rel)
+      const id = Buffer.from(abs).toString('base64')
+      const thumb = '/api/thumb?path=' + encodeURIComponent(info.sample.relativePath)
+      return { id, name, relativePath: rel, count: info.count, thumb }
+    })
+
+    res.json({ dir: normalized, folders })
+  } catch (err) {
+    console.error('folders error', err)
+    res.status(500).json({ error: 'failed to list folders', details: String(err) })
+  }
+});
+
+// Thumbnails: generate cached JPEG thumbnails for images and videos
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const THUMB_DIR = path.join(__dirname, '.thumbs');
+(async () => { try { await fs.mkdir(THUMB_DIR, { recursive: true }) } catch (e) {} })();
+
+function safeResolveRel(rel) {
+  if (!rel || typeof rel !== 'string') throw new Error('missing path')
+  // decode and normalize to avoid traversal
+  const decoded = decodeURIComponent(rel)
+  const abs = path.normalize(path.join(MEDIA_ROOT, decoded))
+  if (!abs.startsWith(MEDIA_ROOT)) throw new Error('invalid path')
+  return abs
+}
+
+function thumbPathFor(absPath, mtimeMs) {
+  const h = crypto.createHash('sha1').update(absPath + '|' + String(mtimeMs)).digest('hex')
+  return path.join(THUMB_DIR, h + '.jpg')
+}
+
+async function generateImageThumb(absPath, outPath) {
+  await sharp(absPath).resize({ width: 640 }).jpeg({ quality: 80 }).toFile(outPath)
+}
+
+async function generateVideoThumb(absPath, outPath) {
+  const ff = await ensureFfmpeg().catch((e) => null)
+  if (!ff) throw new Error('ffmpeg binary not available')
+  return new Promise((resolve, reject) => {
+    // seek to ~1s, extract single frame, scale to 640 width, overwrite
+    const args = [
+      '-ss', '00:00:01',
+      '-i', absPath,
+      '-frames:v', '1',
+      '-q:v', '2',
+      '-vf', 'scale=640:-1',
+      '-y',
+      outPath
+    ]
+    execFile(ff, args, { windowsHide: true }, (err) => {
+      if (err) return reject(err)
+      resolve()
+    })
+  })
+}
+
+app.get('/api/thumb', async (req, res) => {
+  try {
+    const rel = req.query.path || req.query.p || req.query.id
+    if (!rel) return res.status(400).json({ error: 'missing path parameter' })
+    const abs = safeResolveRel(String(rel))
+    // check file exists and type
+    const stat = await fs.stat(abs)
+    if (!stat.isFile()) return res.status(404).json({ error: 'not a file' })
+
+    const thumbP = thumbPathFor(abs, stat.mtimeMs)
+    if (existsSync(thumbP)) {
+      res.setHeader('Cache-Control', 'public, max-age=86400')
+      return res.sendFile(thumbP)
+    }
+
+    const ext = path.extname(abs).toLowerCase()
+    if (imageExts.has(ext)) {
+      await generateImageThumb(abs, thumbP)
+    } else if (videoExts.has(ext)) {
+      await generateVideoThumb(abs, thumbP)
+    } else {
+      return res.status(400).json({ error: 'unsupported file type' })
+    }
+
+    res.setHeader('Cache-Control', 'public, max-age=86400')
+    res.sendFile(thumbP)
+  } catch (err) {
+    console.error('thumb error', err)
+    res.status(500).json({ error: 'thumb generation failed', details: String(err) })
+  }
+});
+
+// JSON body parser for API requests
+app.use(express.json());
+
+// Trash directory for soft-deleted ("disliked") files
+const TRASH_DIR = process.env.MEDIA_TRASH || path.join(__dirname, '.trash');
+(async () => { try { await fs.mkdir(TRASH_DIR, { recursive: true }) } catch (e) {} })();
+
+async function moveToTrash(absPath) {
+  const rel = path.relative(MEDIA_ROOT, absPath);
+  const dest = path.join(TRASH_DIR, rel);
+  await fs.mkdir(path.dirname(dest), { recursive: true });
+  let finalDest = dest;
+  if (existsSync(finalDest)) {
+    const ts = Date.now();
+    const ext = path.extname(finalDest);
+    finalDest = finalDest.replace(new RegExp(`${ext}$`), `.${ts}${ext}`);
+  }
+  try {
+    await fs.rename(absPath, finalDest);
+  } catch (err) {
+    // cross-device fallback
+    if (err && err.code === 'EXDEV') {
+      await fs.copyFile(absPath, finalDest);
+      await fs.unlink(absPath);
+    } else {
+      throw err;
+    }
+  }
+  return finalDest;
+}
+
+// Soft-delete endpoint: move file(s) to TRASH_DIR and remove thumbnail
+// Accepts { id } or { path } for single, or { ids: [...], paths: [...] } for batch
+app.post('/api/dislike', async (req, res) => {
+  try {
+    const body = req.body || {}
+    const ids = Array.isArray(body.ids) ? body.ids : body.id ? [body.id] : []
+    const paths = Array.isArray(body.paths) ? body.paths : body.path ? [body.path] : []
+
+    if (ids.length === 0 && paths.length === 0) return res.status(400).json({ error: 'missing id(s) or path(s)' })
+
+    const results = { moved: [], failed: [] }
+
+    // helper to process a single abs path
+    async function processAbs(abs) {
+      try {
+        const stat = await fs.stat(abs)
+        if (!stat.isFile()) throw new Error('not a file')
+        try {
+          const t = thumbPathFor(abs, stat.mtimeMs)
+          if (existsSync(t)) await fs.unlink(t)
+        } catch (e) {}
+        const dest = await moveToTrash(abs)
+        results.moved.push({ abs, dest })
+      } catch (e) {
+        results.failed.push({ abs, error: String(e) })
+      }
+    }
+
+    // process ids
+    for (const id of ids) {
+      try {
+        const decoded = String(Buffer.from(String(id), 'base64'))
+        if (!decoded.startsWith(MEDIA_ROOT)) {
+          results.failed.push({ id, error: 'invalid id' })
+          continue
+        }
+        await processAbs(decoded)
+      } catch (e) {
+        results.failed.push({ id, error: String(e) })
+      }
+    }
+
+    // process paths (relative paths)
+    for (const p of paths) {
+      try {
+        const abs = safeResolveRel(String(p))
+        await processAbs(abs)
+      } catch (e) {
+        results.failed.push({ path: p, error: String(e) })
+      }
+    }
+
+    // invalidate cache so subsequent /api/files won't return these
+    cachedFiles = null
+    cacheAt = 0
+
+    res.json({ ok: true, results })
+  } catch (err) {
+    console.error('dislike error', err)
+    res.status(500).json({ error: 'dislike failed', details: String(err) })
+  }
+});
+
+// Serve static media
+console.log(CLIENT_ROOT);
+app.use('/', express.static(CLIENT_ROOT, { index: ['index', 'index.html'] }));
+app.use('/media', express.static(MEDIA_ROOT, { index: false }));
+
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+  console.log(`Serving media from: ${MEDIA_ROOT}`);
+});
