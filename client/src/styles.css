@@ -66,6 +66,10 @@ header {
     box-shadow: 0 1px 2px rgba(0,0,0,0.04);
 }
 
+.tabs-button-wrap button {
+    margin-right: 10px;
+}
+
 .opration {
     gap: 8px;
     padding: 8px 16px;

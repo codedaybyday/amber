@@ -35,7 +35,7 @@ export default function Gallery({ items, tab, setTab, onRemoveItem, onRemoveItem
       return next
     })
   }
-  function clearSelection(){ setSelectedIds(new Set()); setSelectionMode(false) }
+  function clearSelection() { setSelectedIds(new Set()); setSelectionMode(false) }
 
   // columnized, left-to-right rendering
   const [cols, setCols] = useState(4)
@@ -66,14 +66,14 @@ export default function Gallery({ items, tab, setTab, onRemoveItem, onRemoveItem
   }, [cols, displayItems.length])
 
   // fetch folders when in grouped mode or when dir changes
-  async function loadFolders(){
+  async function loadFolders() {
     setFoldersLoading(true)
-    try{
+    try {
       const dirParam = currentDir ? `&dir=${encodeURIComponent(currentDir)}` : ''
       const r = await fetch(`/api/folders?type=${encodeURIComponent(tab)}${dirParam}`)
       const data = await r.json()
       setFolders(data.folders || [])
-    }catch(e){ console.error(e) }
+    } catch (e) { console.error(e) }
     setFoldersLoading(false)
   }
 
@@ -127,7 +127,7 @@ export default function Gallery({ items, tab, setTab, onRemoveItem, onRemoveItem
       if (onRemoveItems) onRemoveItems(ids)
       clearSelection()
       loadFolders()
-      alert(`已删除 ${data.results?.moved?.length || ids.length} 个文件`) 
+      alert(`已删除 ${data.results?.moved?.length || ids.length} 个文件`)
     } catch (e) { console.error(e); alert('批量删除失败') }
   }
 
@@ -182,36 +182,36 @@ export default function Gallery({ items, tab, setTab, onRemoveItem, onRemoveItem
       {/* hide tabs while modal is open */}
       {selectedIndex === null && (
         <div>
-            <div className="tabs" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div>
-                <button className={`tab ${tab === 'all' ? 'active' : ''}`} onClick={() => { setTab('all'); setSelectedIndex(null) }}>全部</button>
-                <button className={`tab ${tab === 'image' ? 'active' : ''}`} onClick={() => { setTab('image'); setSelectedIndex(null) }}>图片</button>
-                <button className={`tab ${tab === 'video' ? 'active' : ''}`} onClick={() => { setTab('video'); setSelectedIndex(null) }}>视频</button>
+          <div className="tabs" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div className="tabs-button-wrap">
+              <button className={`tab ${tab === 'all' ? 'active' : ''}`} onClick={() => { setTab('all'); setSelectedIndex(null) }}>全部</button>
+              <button className={`tab ${tab === 'image' ? 'active' : ''}`} onClick={() => { setTab('image'); setSelectedIndex(null) }}>图片</button>
+              <button className={`tab ${tab === 'video' ? 'active' : ''}`} onClick={() => { setTab('video'); setSelectedIndex(null) }}>视频</button>
             </div>
 
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <button onClick={() => { setGroupByFolder((s) => !s); setCurrentDir(null) }}>{groupByFolder ? '按文件显示' : '按文件夹聚合'}</button>
+              <button onClick={() => { setGroupByFolder((s) => !s); setCurrentDir(null) }}>{groupByFolder ? '按文件显示' : '按文件夹聚合'}</button>
             </div>
+          </div>
+          {currentDir && (
+            <div className="opration">
+              <button onClick={() => {
+                const parts = currentDir.split('/').filter(Boolean)
+                if (parts.length <= 1) setCurrentDir(null)
+                else {
+                  parts.pop()
+                  setCurrentDir(parts.join('/'))
+                }
+              }}>返回</button>
+              <button onClick={() => setSelectionMode((s) => !s)}>{selectionMode ? '取消选择' : '选择'}</button>
+              {selectionMode && (
+                <>
+                  <button disabled={selectedIds.size === 0} onClick={() => deleteSelected()}>删除所选 ({selectedIds.size})</button>
+                  <button onClick={() => { setSelectedIds(new Set()) }}>全不选</button>
+                </>
+              )}
             </div>
-            {currentDir && (
-              <div className="opration">
-                <button onClick={() => {
-                  const parts = currentDir.split('/').filter(Boolean)
-                  if (parts.length <= 1) setCurrentDir(null)
-                  else {
-                    parts.pop()
-                    setCurrentDir(parts.join('/'))
-                  }
-                }}>返回</button>
-                <button onClick={() => setSelectionMode((s) => !s)}>{selectionMode ? '取消选择' : '选择'}</button>
-                {selectionMode && (
-                  <>
-                    <button disabled={selectedIds.size === 0} onClick={() => deleteSelected()}>删除所选 ({selectedIds.size})</button>
-                    <button onClick={() => { setSelectedIds(new Set()) }}>全不选</button>
-                  </>
-                )}
-              </div>
-            )}
+          )}
         </div>
       )}
 

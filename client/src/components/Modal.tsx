@@ -252,12 +252,12 @@ export default function Modal({
         onWheel={onWheel}
       >
         <div className="topbar" style={{ position: 'fixed', top: '12px', right: '12px', zIndex: 80, display: 'flex', gap: 8 }}>
-          <div className="dislike" onClick={(e) => { e.stopPropagation(); if (!disliking) doDislike() }} style={{ color: '#ff6b6b', opacity: disliking ? 0.5 : 1, cursor: disliking ? 'default' : 'pointer' }}>{disliking ? '移除中…' : '不喜欢'}</div>
+          <div className="dislike" onClick={(e) => { e.stopPropagation(); if (!disliking) doDislike() }} style={{ color: '#ff6b6b', opacity: disliking ? 0.5 : 1, cursor: disliking ? 'default' : 'pointer' }}>{disliking ? '删除中…' : '删除'}</div>
           <div className="exit-fullscreen" onClick={() => { document.exitFullscreen?.(); setIsFullscreen(false); }} aria-label="Exit fullscreen">
             🔍
           </div>
           <div className="close" onClick={() => { document.exitFullscreen?.(); onClose(); }} style={{ marginLeft: 6 }}>
-            ❌
+            关闭
           </div>
         </div>
         <div className="modal-body">
