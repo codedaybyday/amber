@@ -63,11 +63,7 @@ export default function Gallery({
   const loadItems = useCallback(async (offset = 0, append = false) => {
     if (loadingMore) return
 
-    if (offset === 0) {
-      setLoadingMore(true)
-    } else {
-      setLoadingMore(true)
-    }
+    setLoadingMore(true)
 
     try {
       const dirParam = effectiveDir ? `&dir=${encodeURIComponent(effectiveDir)}` : ''

@@ -171,24 +171,62 @@ export default function Modal({
   function onTouchStart(e: React.TouchEvent) {
     // if touch starts on a control (close button or video controls), don't treat it as navigation
     const target = e.target as HTMLElement
-    if (target && target.closest && target.closest('.video-controls, .close, .exit-fullscreen')) {
+    if (target && target.closest && target.closest('.video-controls, .topbar')) {
       touchingControlRef.current = true
+      resetControlsTimeout()
       return
     }
     touchingControlRef.current = false
     e.stopPropagation()
     touchStartYRef.current = e.touches[0].clientY
+    resetControlsTimeout()
+
+    // 处理长按删除（1秒）
+    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current)
+    longPressTimerRef.current = window.setTimeout(() => {
+      if (!disliking && onRemoveItem) {
+        doDislike()
+      }
+      longPressTimerRef.current = null
+    }, 1000)
   }
   function onTouchEnd(e: React.TouchEvent) {
+    // 清除长按计时器
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current)
+      longPressTimerRef.current = null
+    }
+
     if (touchingControlRef.current) {
       touchingControlRef.current = false
       return
     }
     if (transitioning) return
     e.stopPropagation()
+
+    // 处理双击关闭
+    const now = Date.now()
+    if (!doubleTapTimerRef.current) {
+      doubleTapCountRef.current = 1
+      doubleTapTimerRef.current = window.setTimeout(() => {
+        doubleTapCountRef.current = 0
+        doubleTapTimerRef.current = null
+      }, 300)
+    } else {
+      doubleTapCountRef.current++
+      if (doubleTapCountRef.current === 2) {
+        // 双击关闭
+        clearTimeout(doubleTapTimerRef.current)
+        doubleTapTimerRef.current = null
+        doubleTapCountRef.current = 0
+        document.exitFullscreen?.()
+        onClose()
+        return
+      }
+    }
+
     if (touchStartYRef.current == null) return
     const delta = e.changedTouches[0].clientY - touchStartYRef.current
-    const now = Date.now()
     if (Math.abs(delta) > 50 && now - lastNavTimeRef.current > NAV_COOLDOWN) {
       // only prevent default if we actually perform a swipe navigation
       e.preventDefault()
@@ -200,6 +238,26 @@ export default function Modal({
   }
 
   const [disliking, setDisliking] = React.useState(false)
+  const [showControls, setShowControls] = React.useState(true)
+  const controlsTimeoutRef = React.useRef<number | null>(null)
+  const doubleTapTimerRef = React.useRef<number | null>(null)
+  const doubleTapCountRef = React.useRef(0)
+  const longPressTimerRef = React.useRef<number | null>(null)
+
+  const resetControlsTimeout = () => {
+    if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current)
+    setShowControls(true)
+    controlsTimeoutRef.current = window.setTimeout(() => {
+      setShowControls(false)
+    }, 3000)
+  }
+
+  React.useEffect(() => {
+    resetControlsTimeout()
+    return () => {
+      if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current)
+    }
+  }, [])
 
   async function doDislike(){
     if (disliking) return
@@ -251,15 +309,103 @@ export default function Modal({
         onTouchEnd={onTouchEnd}
         onWheel={onWheel}
       >
-        <div className="topbar" style={{ position: 'fixed', top: '12px', right: '12px', zIndex: 80, display: 'flex', gap: 8 }}>
-          <div className="dislike" onClick={(e) => { e.stopPropagation(); if (!disliking) doDislike() }} style={{ color: '#ff6b6b', opacity: disliking ? 0.5 : 1, cursor: disliking ? 'default' : 'pointer' }}>{disliking ? '删除中…' : '删除'}</div>
-          <div className="exit-fullscreen" onClick={() => { document.exitFullscreen?.(); setIsFullscreen(false); }} aria-label="Exit fullscreen">
+        {/* 顶部快速访问按钮 - 需要时可开启 */}
+        {false && (
+        <div 
+          className="topbar" 
+          style={{ 
+            position: 'fixed', 
+            top: 0,
+            right: 0,
+            zIndex: 80, 
+            display: 'flex', 
+            alignItems: 'center',
+            gap: '2px',
+            padding: '8px 8px',
+            paddingTop: `max(8px, env(safe-area-inset-top))`,
+            background: `linear-gradient(to bottom, rgba(0,0,0,0.4), transparent)`,
+            transition: `opacity 0.2s ease-in-out`,
+            opacity: showControls ? 1 : 0,
+            pointerEvents: showControls ? 'auto' : 'none',
+            whiteSpace: 'nowrap'
+          }}
+        >
+          <button
+            className="control-btn dislike-btn"
+            onClick={(e) => { e.stopPropagation(); if (!disliking) doDislike() }}
+            disabled={disliking}
+            aria-label="Delete item"
+            title="删除"
+            style={{
+              padding: '8px 10px',
+              minWidth: '40px',
+              minHeight: '40px',
+              background: 'rgba(255,107,107,0.2)',
+              border: 'none',
+              color: '#ff6b6b',
+              cursor: disliking ? 'default' : 'pointer',
+              opacity: disliking ? 0.5 : 1,
+              fontSize: '18px',
+              borderRadius: '4px',
+              transition: 'all 0.2s ease',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              lineHeight: 1
+            }}
+          >
+            {disliking ? '⏳' : '🗑️'}
+          </button>
+          <button
+            className="control-btn exit-fullscreen"
+            onClick={() => { document.exitFullscreen?.(); setIsFullscreen(false); }}
+            aria-label="Exit fullscreen"
+            title="退出全屏"
+            style={{
+              padding: '8px 10px',
+              minWidth: '40px',
+              minHeight: '40px',
+              background: 'rgba(255,255,255,0.1)',
+              border: 'none',
+              color: '#fff',
+              cursor: 'pointer',
+              fontSize: '18px',
+              borderRadius: '4px',
+              transition: 'all 0.2s ease',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              lineHeight: 1
+            }}
+          >
             🔍
-          </div>
-          <div className="close" onClick={() => { document.exitFullscreen?.(); onClose(); }} style={{ marginLeft: 6 }}>
-            关闭
-          </div>
+          </button>
+          <button
+            className="control-btn close"
+            onClick={() => { document.exitFullscreen?.(); onClose(); }}
+            aria-label="Close modal"
+            title="关闭"
+            style={{
+              padding: '8px 10px',
+              minWidth: '40px',
+              minHeight: '40px',
+              background: 'rgba(255,255,255,0.1)',
+              border: 'none',
+              color: '#fff',
+              cursor: 'pointer',
+              fontSize: '18px',
+              borderRadius: '4px',
+              transition: 'all 0.2s ease',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              lineHeight: 1
+            }}
+          >
+            ✕
+          </button>
         </div>
+        )}
         <div className="modal-body">
           <div className="slide-container">
             {/* current item */}
@@ -345,6 +491,38 @@ export default function Modal({
         <div className="modal-caption">
           {item.name} ({index + 1}/{items.length})
         </div>
+        
+        {/* 手势提示 - 首次进入时显示 */}
+        {showControls && (
+          <div
+            style={{
+              position: 'fixed',
+              bottom: 'calc(80px + env(safe-area-inset-bottom))',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              background: 'rgba(0,0,0,0.7)',
+              color: '#fff',
+              padding: '8px 12px',
+              borderRadius: '6px',
+              fontSize: '12px',
+              whiteSpace: 'nowrap',
+              zIndex: 75,
+              pointerEvents: 'none',
+              animation: 'fadeInOut 4s ease-in-out'
+            }}
+          >
+            💡 双击关闭 | 长按删除 | 上下滑动切换
+          </div>
+        )}
+        
+        <style>{`
+          @keyframes fadeInOut {
+            0% { opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { opacity: 0; }
+          }
+        `}</style>
       </div>
     </div>
   )
