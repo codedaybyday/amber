@@ -1,9 +1,9 @@
 import React from 'react'
-import { Item } from './types'
+import { MediaItem } from './types'
 import { FileCard } from './FileCard'
 
 interface FileGalleryProps {
-  columns: Item[][]
+  columns: MediaItem[][]
   columnGlobalIndices: number[][]
   visiblePerCol: number[]
   selectionMode: boolean

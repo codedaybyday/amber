@@ -148,7 +148,7 @@ app.get('/api/files', async (req, res) => {
   }
 });
 
-// Folder aggregation endpoint: returns immediate child directories and files under a given dir (or root)
+// Folder aggregation endpoint: returns unified structure with folders and files
 app.get('/api/folders', async (req, res) => {
   try {
     const dirQuery = req.query.dir ? String(req.query.dir) : ''
@@ -160,8 +160,8 @@ app.get('/api/folders', async (req, res) => {
 
     console.log('[/api/folders] Request:', { dirQuery, normalized, type, offset, limit })
 
-    // 分离直接文件和子文件夹
-    const directFiles = []  // 该目录下的直接文件（不包括子文件夹中的文件）
+    // 收集直接文件和子文件夹
+    const directFiles = []
     const buckets = new Map() // map folderName => { count, sample }
 
     for (const f of files) {
@@ -170,11 +170,14 @@ app.get('/api/folders', async (req, res) => {
         const rest = f.relativePath.slice(normalized.length)
         const parts = rest.split('/').filter(Boolean)
         if (parts.length === 0) continue
-        // 直接文件加入 directFiles
+        // 直接文件
         if (parts.length === 1 && (type === 'all' || f.type === type)) {
-          directFiles.push(f)
+          directFiles.push({
+            ...f,
+            isDir: false,
+          })
         }
-        // 如果有子文件夹，收集文件夹信息
+        // 子文件夹
         if (parts.length > 1) {
           const bucket = parts[0]
           if (type !== 'all' && f.type !== type) continue
@@ -184,11 +187,14 @@ app.get('/api/folders', async (req, res) => {
       } else {
         const parts = f.relativePath.split('/').filter(Boolean)
         if (parts.length === 0) continue
-        // 直接文件加入 directFiles
+        // 直接文件
         if (parts.length === 1 && (type === 'all' || f.type === type)) {
-          directFiles.push(f)
+          directFiles.push({
+            ...f,
+            isDir: false,
+          })
         }
-        // 如果有子文件夹，收集文件夹信息
+        // 子文件夹
         if (parts.length > 1) {
           const bucket = parts[0]
           if (type !== 'all' && f.type !== type) continue
@@ -198,34 +204,48 @@ app.get('/api/folders', async (req, res) => {
       }
     }
 
-    // 构建子文件夹列表（返回所有文件夹，不分页）
+    // 构建文件夹列表（也转换为文件格式）
     const folders = Array.from(buckets.entries()).map(([name, info]) => {
       const rel = normalized ? normalized + '/' + name : name
       const abs = path.join(MEDIA_ROOT, rel)
       const id = Buffer.from(abs).toString('base64')
       const thumb = '/api/thumb?path=' + encodeURIComponent(info.sample.relativePath)
-      return { id, name, relativePath: rel, count: info.count, thumb }
+      return {
+        id,
+        name,
+        relativePath: rel,
+        count: info.count,
+        thumb,
+        type: 'folder',
+        isDir: true,
+      }
     })
 
-    // 对文件进行分页
-    const paginatedFiles = directFiles.slice(offset, offset + limit)
+    // 合并文件夹和文件，文件夹在前
+    const allItems = [
+      ...folders,
+      ...directFiles
+    ]
+
+    // 分页
+    const paginatedItems = allItems.slice(offset, offset + limit)
 
     console.log('[/api/folders] Response:', {
       dir: normalized,
       offset,
       limit,
-      totalFiles: directFiles.length,
-      returnedFiles: paginatedFiles.length,
+      totalItems: allItems.length,
+      returnedItems: paginatedItems.length,
       folderCount: folders.length,
-      folders: folders.slice(0, 3).map(f => ({ name: f.name, relativePath: f.relativePath }))
+      fileCount: directFiles.length,
     })
+
     res.json({
       dir: normalized,
-      files: paginatedFiles,
-      folders,
-      totalFiles: directFiles.length,
+      items: paginatedItems,
+      total: allItems.length,
       offset,
-      limit
+      limit,
     })
   } catch (err) {
     console.error('folders error', err)

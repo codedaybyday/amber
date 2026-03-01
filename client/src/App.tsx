@@ -1,18 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom'
-import { Gallery, Item } from './components/Gallery'
-
-type Item = {
-  id: string
-  name: string
-  url: string
-  type: 'image' | 'video'
-}
+import Gallery from './components/Gallery'
+import { MediaItem } from './components/Gallery/types'
 
 // 带有路由逻辑的主页面组件
 function AppContent() {
   const PAGE_LIMIT = 50
-  const [items, setItems] = useState<Item[]>([])
+  const [items, setItems] = useState<MediaItem[]>([])
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [offset, setOffset] = useState(0)
@@ -38,7 +32,7 @@ function AppContent() {
 
       const res = await fetch(apiUrl)
       const data = await res.json()
-      const received: Item[] = data.files || []
+      const received: MediaItem[] = data.files || []
       setItems((prev) => {
         if (off === 0) return received
         const map = new Map(prev.map((p) => [p.id, p]))

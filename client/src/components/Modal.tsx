@@ -14,7 +14,7 @@ export default function Modal({
   onClose,
   onRemoveItem,
 }: {
-  items: Item[]
+  items: any[] // MediaItem[] but with url guaranteed (filtered by parent)
   index: number
   onIndexChange: (i: number) => void
   onClose: () => void

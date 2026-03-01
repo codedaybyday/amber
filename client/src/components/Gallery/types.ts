@@ -1,24 +1,20 @@
 export const DEBUG_USE_PLACEHOLDERS = false;
 
-export interface Item {
+// 统一的文件/文件夹类型
+export interface MediaItem {
   id: string
   name: string
-  url: string
-  type: 'image' | 'video'
+  url?: string
+  type: 'image' | 'video' | 'folder'
   relativePath?: string
-}
-
-export interface Folder {
-  id: string
-  name: string
-  relativePath: string
-  count: number
-  thumb?: string
-  hasSubFolders?: boolean
+  isDir: boolean
+  count?: number  // 文件夹中的文件数量
+  thumb?: string  // 文件夹的缩略图
+  ext?: string
 }
 
 export interface GalleryProps {
-  items: Item[]
+  items: MediaItem[]
   tab: 'all' | 'image' | 'video'
   setTab: (t: 'all' | 'image' | 'video') => void
   currentDir: string | null
