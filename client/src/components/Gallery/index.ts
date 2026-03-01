@@ -1,4 +1,4 @@
-export { default as Gallery } from './Gallery';
+export { default as Gallery } from './Gallery'
 export * from './types'
 export { FileCard } from './FileCard'
 export { FolderCard } from './FolderCard'

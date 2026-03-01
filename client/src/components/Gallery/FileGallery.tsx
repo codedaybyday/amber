@@ -1,8 +1,10 @@
 import React from 'react'
 import { Item } from './types'
 import { FileCard } from './FileCard'
+
 interface FileGalleryProps {
   columns: Item[][]
+  columnGlobalIndices: number[][]
   visiblePerCol: number[]
   selectionMode: boolean
   effectiveDir: string | null
@@ -14,6 +16,7 @@ interface FileGalleryProps {
 
 export function FileGallery({
   columns,
+  columnGlobalIndices,
   visiblePerCol,
   selectionMode,
   effectiveDir,
@@ -26,18 +29,21 @@ export function FileGallery({
     <div className="gallery gallery-cols">
       {columns.map((col, ci) => (
         <div key={ci} className="gallery-col">
-          {col.slice(0, visiblePerCol[ci] || 0).map((item, idx) => (
-            <FileCard
-              key={item.id}
-              item={item}
-              index={idx}
-              selectionMode={selectionMode}
-              inDirectory={!!effectiveDir}
-              selected={selectedIds.has(item.id)}
-              onToggleSelect={onToggleSelect}
-              onClick={() => onCardClick(idx)}
-            />
-          ))}
+          {col.slice(0, visiblePerCol[ci] || 0).map((item, idx) => {
+            const globalIndex = columnGlobalIndices[ci]?.[idx]
+            return (
+              <FileCard
+                key={item.id}
+                item={item}
+                index={idx}
+                selectionMode={selectionMode}
+                inDirectory={!!effectiveDir}
+                selected={selectedIds.has(item.id)}
+                onToggleSelect={onToggleSelect}
+                onClick={() => globalIndex !== undefined ? onCardClick(globalIndex) : undefined}
+              />
+            )
+          })}
           <div
             data-col={ci}
             ref={onSentinelRef(ci)}

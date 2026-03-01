@@ -148,38 +148,57 @@ app.get('/api/files', async (req, res) => {
   }
 });
 
-// Folder aggregation endpoint: returns immediate child directories under a given dir (or root)
+// Folder aggregation endpoint: returns immediate child directories and files under a given dir (or root)
 app.get('/api/folders', async (req, res) => {
   try {
     const dirQuery = req.query.dir ? String(req.query.dir) : ''
     const type = String(req.query.type || 'all')
+    const offset = Math.max(0, parseInt(req.query.offset) || 0)
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 500)
     const files = await getCachedFiles();
     const normalized = dirQuery ? decodeURIComponent(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/') : ''
 
-    console.log('[/api/folders] Request:', { dirQuery, normalized, type })
+    console.log('[/api/folders] Request:', { dirQuery, normalized, type, offset, limit })
 
-    // buckets: map folderName => { count, sample }
-    const buckets = new Map()
+    // 分离直接文件和子文件夹
+    const directFiles = []  // 该目录下的直接文件（不包括子文件夹中的文件）
+    const buckets = new Map() // map folderName => { count, sample }
+
     for (const f of files) {
       if (normalized) {
         if (!(f.relativePath === normalized || f.relativePath.startsWith(normalized + '/'))) continue
         const rest = f.relativePath.slice(normalized.length)
         const parts = rest.split('/').filter(Boolean)
         if (parts.length === 0) continue
-        const bucket = parts[0]
-        if (type !== 'all' && f.type !== type) continue
-        if (!buckets.has(bucket)) buckets.set(bucket, { count: 0, sample: f })
-        buckets.get(bucket).count++
+        // 直接文件加入 directFiles
+        if (parts.length === 1 && (type === 'all' || f.type === type)) {
+          directFiles.push(f)
+        }
+        // 如果有子文件夹，收集文件夹信息
+        if (parts.length > 1) {
+          const bucket = parts[0]
+          if (type !== 'all' && f.type !== type) continue
+          if (!buckets.has(bucket)) buckets.set(bucket, { count: 0, sample: f })
+          buckets.get(bucket).count++
+        }
       } else {
         const parts = f.relativePath.split('/').filter(Boolean)
         if (parts.length === 0) continue
-        const bucket = parts[0]
-        if (type !== 'all' && f.type !== type) continue
-        if (!buckets.has(bucket)) buckets.set(bucket, { count: 0, sample: f })
-        buckets.get(bucket).count++
+        // 直接文件加入 directFiles
+        if (parts.length === 1 && (type === 'all' || f.type === type)) {
+          directFiles.push(f)
+        }
+        // 如果有子文件夹，收集文件夹信息
+        if (parts.length > 1) {
+          const bucket = parts[0]
+          if (type !== 'all' && f.type !== type) continue
+          if (!buckets.has(bucket)) buckets.set(bucket, { count: 0, sample: f })
+          buckets.get(bucket).count++
+        }
       }
     }
 
+    // 构建子文件夹列表（返回所有文件夹，不分页）
     const folders = Array.from(buckets.entries()).map(([name, info]) => {
       const rel = normalized ? normalized + '/' + name : name
       const abs = path.join(MEDIA_ROOT, rel)
@@ -188,8 +207,26 @@ app.get('/api/folders', async (req, res) => {
       return { id, name, relativePath: rel, count: info.count, thumb }
     })
 
-    console.log('[/api/folders] Response:', { dir: normalized, folderCount: folders.length, folders: folders.slice(0, 3).map(f => ({ name: f.name, relativePath: f.relativePath })) })
-    res.json({ dir: normalized, folders })
+    // 对文件进行分页
+    const paginatedFiles = directFiles.slice(offset, offset + limit)
+
+    console.log('[/api/folders] Response:', {
+      dir: normalized,
+      offset,
+      limit,
+      totalFiles: directFiles.length,
+      returnedFiles: paginatedFiles.length,
+      folderCount: folders.length,
+      folders: folders.slice(0, 3).map(f => ({ name: f.name, relativePath: f.relativePath }))
+    })
+    res.json({
+      dir: normalized,
+      files: paginatedFiles,
+      folders,
+      totalFiles: directFiles.length,
+      offset,
+      limit
+    })
   } catch (err) {
     console.error('folders error', err)
     res.status(500).json({ error: 'failed to list folders', details: String(err) })

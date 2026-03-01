@@ -1,4 +1,5 @@
-export const DEBUG_USE_PLACEHOLDERS = true;
+export const DEBUG_USE_PLACEHOLDERS = false;
+
 export interface Item {
   id: string
   name: string

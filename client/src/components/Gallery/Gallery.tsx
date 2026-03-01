@@ -26,6 +26,11 @@ export default function Gallery({
   const [foldersLoading, setFoldersLoading] = useState(false)
   const [dirItems, setDirItems] = useState<Item[]>([])
   const [expandedPreviews, setExpandedPreviews] = useState<Record<string, Item[]>>({})
+  const [fileOffset, setFileOffset] = useState(0)
+  const [fileLimit] = useState(50)
+  const [totalFiles, setTotalFiles] = useState(0)
+  const [loadingMoreFiles, setLoadingMoreFiles] = useState(false)
+  const [hasMoreFiles, setHasMoreFiles] = useState(true)
 
   // Selection mode state
   const [selectionMode, setSelectionMode] = useState(false)
@@ -50,7 +55,7 @@ export default function Gallery({
   }, [])
 
   const effectiveDir = currentDir
-  const displayItems = groupByFolder ? [] : effectiveDir ? dirItems : items
+  const displayItems = groupByFolder ? dirItems : effectiveDir ? dirItems : items
 
   // Reset visible items when cols or items change
   useEffect(() => {
@@ -59,20 +64,62 @@ export default function Gallery({
   }, [cols, displayItems.length])
 
   // Load folders
-  const loadFolders = useCallback(async () => {
-    setFoldersLoading(true)
+  const loadFolders = useCallback(async (offset = 0, append = false) => {
+    if (loadingMoreFiles) return
+
+    if (offset === 0) {
+      setFoldersLoading(true)
+    } else {
+      setLoadingMoreFiles(true)
+    }
+
     try {
       const dirParam = effectiveDir ? `&dir=${encodeURIComponent(effectiveDir)}` : ''
-      console.log('[loadFolders] Loading folders for dir:', effectiveDir, 'type:', tab)
-      const r = await fetch(`/api/folders?type=${encodeURIComponent(tab)}${dirParam}`)
+      const offsetParam = `&offset=${offset}&limit=${fileLimit}`
+      console.log('[loadFolders] Loading folders for dir:', effectiveDir, 'type:', tab, 'offset:', offset)
+      const r = await fetch(`/api/folders?type=${encodeURIComponent(tab)}${dirParam}${offsetParam}`)
       const data = await r.json()
-      console.log('[loadFolders] Response:', data)
-      setFolders(data.folders || [])
+      console.log('[loadFolders] Response:', {
+        files: data.files?.length || 0,
+        totalFiles: data.totalFiles,
+        folders: data.folders?.map((f: Folder) => ({ name: f.name, relativePath: f.relativePath, count: f.count }))
+      })
+
+      // 只在首次加载时设置文件夹
+      if (offset === 0) {
+        setFolders(data.folders || [])
+        setTotalFiles(data.totalFiles || 0)
+        setFileOffset(data.files?.length || 0)
+        setHasMoreFiles((data.totalFiles || 0) > (data.files?.length || 0))
+        // 设置当前目录下的文件
+        setDirItems(data.files?.map((f: any) => ({
+          id: f.id,
+          name: f.name,
+          url: f.url,
+          type: f.type,
+          relativePath: f.relativePath
+        })) || [])
+      } else {
+        // 追加更多文件
+        setDirItems(prev => [...prev, ...(data.files?.map((f: any) => ({
+          id: f.id,
+          name: f.name,
+          url: f.url,
+          type: f.type,
+          relativePath: f.relativePath
+        })) || [])])
+        setFileOffset(offset + (data.files?.length || 0))
+        setHasMoreFiles((offset + (data.files?.length || 0)) < (data.totalFiles || 0))
+      }
     } catch (e) {
       console.error(e)
     }
-    setFoldersLoading(false)
-  }, [effectiveDir, tab])
+    if (offset === 0) {
+      setFoldersLoading(false)
+    } else {
+      setLoadingMoreFiles(false)
+    }
+  }, [effectiveDir, tab, fileLimit, loadingMoreFiles])
 
   useEffect(() => {
     console.log('[useEffect loadFolders] Triggered with:', { groupByFolder, loadFolders })
@@ -80,12 +127,18 @@ export default function Gallery({
     loadFolders()
   }, [groupByFolder, loadFolders])
 
+  // 加载更多文件
+  const loadMoreFiles = useCallback(() => {
+    if (!hasMoreFiles || loadingMoreFiles || !groupByFolder) return
+    loadFolders(fileOffset, true)
+  }, [hasMoreFiles, loadingMoreFiles, groupByFolder, fileOffset, loadFolders])
+
   // Fetch files for directory
   const fetchDirItems = useCallback(async (dir: string) => {
     try {
       console.log('[fetchDirItems] Fetching files for dir:', dir, 'type:', tab)
       const res = await fetch(
-        `/api/files?dir=${encodeURIComponent(dir)}&limit=1000&type=${encodeURIComponent(tab)}&recursive=false`
+        `/api/files?dir=${encodeURIComponent(dir)}&limit=1000&type=${encodeURIComponent(tab)}&recursive=true`
       )
       const data = await res.json()
       console.log('[fetchDirItems] Response:', data)
@@ -96,9 +149,11 @@ export default function Gallery({
   }, [tab])
 
   useEffect(() => {
+    // 在文件夹聚合模式下，由 loadFolders 设置 dirItems，不需要单独调用 fetchDirItems
+    if (groupByFolder) return
     if (effectiveDir) fetchDirItems(effectiveDir)
     else setDirItems([])
-  }, [effectiveDir, tab, fetchDirItems])
+  }, [effectiveDir, tab, fetchDirItems, groupByFolder])
 
   // Check if effectiveDir is a file path
   useEffect(() => {
@@ -140,6 +195,18 @@ export default function Gallery({
 
   // Expand/collapse folder preview
   const expandFolderPreview = useCallback(async (folder: Folder) => {
+    console.log('[expandFolderPreview] Called with folder:', { name: folder.name, relativePath: folder.relativePath })
+
+    // 检查路径是否是文件路径
+    if (folder.relativePath && folder.relativePath.includes('.')) {
+      const ext = folder.relativePath.split('.').pop()?.toLowerCase()
+      const isFile = ext && ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'mp4', 'mkv', 'webm', 'mov', 'avi', 'm4v'].includes(ext)
+      if (isFile) {
+        console.warn('[expandFolderPreview] Detected file path instead of folder path:', folder.relativePath)
+        return
+      }
+    }
+
     if (expandedPreviews[folder.relativePath]) {
       setExpandedPreviews((prev) => {
         const next = { ...prev }
@@ -149,16 +216,17 @@ export default function Gallery({
       return
     }
     try {
-      const res = await fetch(
-        `/api/files?dir=${encodeURIComponent(folder.relativePath)}&limit=${COL_BATCH}&type=${encodeURIComponent(tab)}&recursive=false`
-      )
+      const apiUrl = `/api/files?dir=${encodeURIComponent(folder.relativePath)}&limit=${COL_BATCH}&type=${encodeURIComponent(tab)}&recursive=false`
+      console.log('[expandFolderPreview] Fetching:', apiUrl)
+      const res = await fetch(apiUrl)
       const data = await res.json()
+      console.log('[expandFolderPreview] Response:', data)
       setExpandedPreviews((prev) => ({
         ...prev,
         [folder.relativePath]: data.files || [],
       }))
     } catch (e) {
-      console.error(e)
+      console.error('[expandFolderPreview] Error:', e)
     }
   }, [expandedPreviews, tab])
 
@@ -205,7 +273,11 @@ export default function Gallery({
 
   // Column distribution and infinite scroll
   const columns: Item[][] = Array.from({ length: cols }, () => [])
-  displayItems.forEach((it, i) => columns[i % cols].push(it))
+  const columnGlobalIndices: number[][] = Array.from({ length: cols }, () => [])
+  displayItems.forEach((it, i) => {
+    columns[i % cols].push(it)
+    columnGlobalIndices[i % cols].push(i)
+  })
 
   const sentinels = useRef<Array<HTMLDivElement | null>>([])
   const observerRef = useRef<IntersectionObserver | null>(null)
@@ -247,6 +319,7 @@ export default function Gallery({
   }, [])
 
   const handleCardClick = useCallback((index: number) => {
+    console.log('[handleCardClick] Clicked index:', index, 'displayItems.length:', displayItems.length, 'item:', displayItems[index])
     if (selectionMode && effectiveDir) {
       const item = displayItems[index]
       if (item) toggleSelect(item.id)
@@ -254,6 +327,19 @@ export default function Gallery({
       setSelectedIndex(index)
     }
   }, [displayItems, selectionMode, effectiveDir, toggleSelect])
+
+  // 处理文件夹聚合视图中的文件点击
+  const handleDirFileClick = useCallback((item: Item, index: number) => {
+    if (selectionMode && effectiveDir) {
+      toggleSelect(item.id)
+    } else {
+      // 在文件夹聚合视图中，计算文件在 displayItems 中的索引
+      const itemIndex = displayItems.findIndex(i => i.id === item.id)
+      if (itemIndex !== -1) {
+        setSelectedIndex(itemIndex)
+      }
+    }
+  }, [selectionMode, effectiveDir, displayItems, toggleSelect])
 
   return (
     <div>
@@ -284,15 +370,21 @@ export default function Gallery({
         {groupByFolder ? (
           <FolderGallery
             folders={folders}
+            files={dirItems}
             tab={tab}
             cols={cols}
             expandedPreviews={expandedPreviews}
             onNavigateToDir={navigateToDir}
             onToggleExpand={expandFolderPreview}
+            onCardClick={handleDirFileClick}
+            hasMoreFiles={hasMoreFiles}
+            loadingMoreFiles={loadingMoreFiles}
+            onLoadMore={loadMoreFiles}
           />
         ) : (
           <FileGallery
             columns={columns}
+            columnGlobalIndices={columnGlobalIndices}
             visiblePerCol={visiblePerCol}
             selectionMode={selectionMode}
             effectiveDir={effectiveDir}

@@ -1,4 +1,5 @@
 import React from 'react'
+
 interface TabsProps {
   tab: 'all' | 'image' | 'video'
   setTab: (t: 'all' | 'image' | 'video') => void
@@ -70,11 +71,11 @@ export function Tabs({
           </button>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        {/* <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <button onClick={onToggleGroupByFolder}>
             {groupByFolder ? '按文件显示' : '按文件夹聚合'}
           </button>
-        </div>
+        </div> */}
       </div>
       {effectiveDir && (
         <div
