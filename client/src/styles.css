@@ -54,6 +54,11 @@ header {
 }
 
 /* Tabs */
+.tabs-container {
+    background: #fff;
+    border-bottom: 1px solid #eee;
+}
+
 .tabs {
     position: sticky;
     top: 0;

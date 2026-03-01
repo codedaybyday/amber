@@ -68,14 +68,16 @@ async function scanDir(dir, base = dir) {
     } else if (ent.isFile()) {
       const ext = path.extname(ent.name).toLowerCase();
       const rel = path.relative(base, absolute);
+      // Normalize to use forward slashes consistently across platforms
+      const normalizedRel = rel.split(path.sep).join('/');
       const type = imageExts.has(ext) ? "image" : videoExts.has(ext) ? "video" : "other";
-      if (type === "other" || rel.includes('扫码')) continue; // skip non-media
+      if (type === "other" || normalizedRel.includes('扫码')) continue; // skip non-media
       // Encode each path segment so slashes remain
-      const urlPath = "/media/" + rel.split(path.sep).map(encodeURIComponent).join('/');
+      const urlPath = "/media/" + normalizedRel.split('/').map(encodeURIComponent).join('/');
       results.push({
         id: Buffer.from(absolute).toString('base64'),
         name: ent.name,
-        relativePath: rel,
+        relativePath: normalizedRel,
         url: urlPath,
         type,
         ext,
@@ -107,16 +109,30 @@ app.get('/api/files', async (req, res) => {
     const limit = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 500);
     const type = String(req.query.type || 'all') // 'image' | 'video' | 'all'
     const dirQuery = req.query.dir ? String(req.query.dir) : null
+    const recursive = req.query.recursive !== 'false' // default true
+
+    console.log('[/api/files] Request:', { offset, limit, type, dirQuery, recursive })
 
     let files = await getCachedFiles();
 
-    // If dir provided, restrict files to those under that relative path (recursive)
+    // If dir provided, restrict files to those under that relative path
     if (dirQuery) {
       const decoded = decodeURIComponent(dirQuery)
-      const normalized = path.normalize(decoded).replace(/^[/\\]+/, '') // remove leading slashes
+      // Remove leading slashes and normalize
+      const normalized = decoded.replace(/^[/\\]+/, '').replace(/\\/g, '/')
       if (normalized) {
-        const prefix = normalized + path.sep
-        files = files.filter((f) => f.relativePath === normalized || f.relativePath.startsWith(prefix))
+        const prefix = normalized + '/'
+        if (recursive) {
+          files = files.filter((f) => f.relativePath === normalized || f.relativePath.startsWith(prefix))
+        } else {
+          // Only get files directly in the current directory (non-recursive)
+          files = files.filter((f) => {
+            if (!f.relativePath.startsWith(prefix)) return false
+            const rest = f.relativePath.slice(prefix.length)
+            const parts = rest.split('/').filter(Boolean)
+            return parts.length === 1 // Only files, no subdirectories
+          })
+        }
       }
     }
 
@@ -138,22 +154,24 @@ app.get('/api/folders', async (req, res) => {
     const dirQuery = req.query.dir ? String(req.query.dir) : ''
     const type = String(req.query.type || 'all')
     const files = await getCachedFiles();
-    const normalized = dirQuery ? path.normalize(decodeURIComponent(dirQuery)).replace(/^[/\\]+/, '') : ''
+    const normalized = dirQuery ? decodeURIComponent(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/') : ''
+
+    console.log('[/api/folders] Request:', { dirQuery, normalized, type })
 
     // buckets: map folderName => { count, sample }
     const buckets = new Map()
     for (const f of files) {
       if (normalized) {
-        if (!(f.relativePath === normalized || f.relativePath.startsWith(normalized + path.sep))) continue
+        if (!(f.relativePath === normalized || f.relativePath.startsWith(normalized + '/'))) continue
         const rest = f.relativePath.slice(normalized.length)
-        const parts = rest.split(path.sep).filter(Boolean)
+        const parts = rest.split('/').filter(Boolean)
         if (parts.length === 0) continue
         const bucket = parts[0]
         if (type !== 'all' && f.type !== type) continue
         if (!buckets.has(bucket)) buckets.set(bucket, { count: 0, sample: f })
         buckets.get(bucket).count++
       } else {
-        const parts = f.relativePath.split(path.sep).filter(Boolean)
+        const parts = f.relativePath.split('/').filter(Boolean)
         if (parts.length === 0) continue
         const bucket = parts[0]
         if (type !== 'all' && f.type !== type) continue
@@ -163,13 +181,14 @@ app.get('/api/folders', async (req, res) => {
     }
 
     const folders = Array.from(buckets.entries()).map(([name, info]) => {
-      const rel = normalized ? path.join(normalized, name) : name
+      const rel = normalized ? normalized + '/' + name : name
       const abs = path.join(MEDIA_ROOT, rel)
       const id = Buffer.from(abs).toString('base64')
       const thumb = '/api/thumb?path=' + encodeURIComponent(info.sample.relativePath)
       return { id, name, relativePath: rel, count: info.count, thumb }
     })
 
+    console.log('[/api/folders] Response:', { dir: normalized, folderCount: folders.length, folders: folders.slice(0, 3).map(f => ({ name: f.name, relativePath: f.relativePath })) })
     res.json({ dir: normalized, folders })
   } catch (err) {
     console.error('folders error', err)
