@@ -18,6 +18,8 @@ export default function Gallery({
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const navigate = useNavigate()
   const location = useLocation()
+  const modalCloseTimeRef = useRef<number>(0)
+  const MODAL_CLOSE_DEBOUNCE = 300
 
   // Folder view state
   const [groupByFolder, setGroupByFolder] = useState(false)
@@ -290,6 +292,12 @@ export default function Gallery({
         // Navigate into folder
         navigateToDir(item.relativePath || null)
       } else {
+        // Prevent reopening modal if just closed (avoid event bubble)
+        const now = Date.now()
+        if (now - modalCloseTimeRef.current < MODAL_CLOSE_DEBOUNCE) {
+          console.log('[handleCardClick] Ignoring click - modal just closed')
+          return
+        }
         // Open media modal
         setSelectedIndex(index)
       }
@@ -368,8 +376,12 @@ export default function Gallery({
           items={modalItems}
           index={getModalIndex(selectedIndex)}
           onIndexChange={handleModalIndexChange}
-          onClose={() => setSelectedIndex(null)}
+          onClose={() => {
+            modalCloseTimeRef.current = Date.now()
+            setSelectedIndex(null)
+          }}
           onRemoveItem={(id: string) => {
+            modalCloseTimeRef.current = Date.now()
             setSelectedIndex(null)
             if (effectiveDir) setDirItems((prev) => prev.filter((it) => it.id !== id))
             if (onRemoveItems) onRemoveItems([id])

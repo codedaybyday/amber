@@ -215,7 +215,9 @@ export default function Modal({
     } else {
       doubleTapCountRef.current++
       if (doubleTapCountRef.current === 2) {
-        // 双击关闭
+        // 双击关闭 - 阻止事件穿透
+        e.stopPropagation()
+        e.preventDefault()
         clearTimeout(doubleTapTimerRef.current)
         doubleTapTimerRef.current = null
         doubleTapCountRef.current = 0
