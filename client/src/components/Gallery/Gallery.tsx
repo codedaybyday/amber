@@ -131,13 +131,12 @@ export default function Gallery({
       if (offset === 0) {
         setDirItems(mappedItems)
         setTotalItems(data.total || 0)
-        setFileOffset(mappedItems.length)
-        setHasMore(data.hasMore !== false)
       } else {
         setDirItems(prev => [...prev, ...mappedItems])
-        setFileOffset(offset + mappedItems.length)
-        setHasMore(data.hasMore !== false)
       }
+      
+      setFileOffset(offset + mappedItems.length)
+      setHasMore(data.hasMore !== false)
     } catch (e) {
       console.error('[loadItems] Error:', e)
     }
@@ -260,13 +259,13 @@ export default function Gallery({
 
   useEffect(() => {
     if (!sentinelRef.current) return
-    if (!groupByFolder) return  // 只在聚合模式下使用
     if (!hasMore) return
 
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) {
         // 只在 sentinel 进入可视区域 AND 没有加载中 AND 有更多数据时触发
         // 关键：!loadingMore 防止重复请求
+        // 两种模式（文件模式和文件夹聚合模式）都支持无限滚动
         if (e.isIntersecting && !loadingMore && hasMore) {
           console.log('[Gallery IntersectionObserver] Loading more items, offset:', fileOffset)
           loadMoreItems()
@@ -275,7 +274,7 @@ export default function Gallery({
     })
     io.observe(sentinelRef.current)
     return () => io.disconnect()
-  }, [hasMore, loadingMore, groupByFolder, fileOffset, loadMoreItems])
+  }, [hasMore, loadingMore, fileOffset, loadMoreItems])
 
   // Handle card click - support both file and folder navigation
   const handleCardClick = useCallback((index: number) => {
@@ -359,13 +358,11 @@ export default function Gallery({
           onCardClick={handleCardClick}
         />
 
-        {groupByFolder && (
-          <div style={{ textAlign: 'center', padding: '12px' }}>
-            {loadingMore && <div className="loading">加载中…</div>}
-            {!hasMore && <div style={{ color: '#666' }}>没有更多内容</div>}
-            <div ref={sentinelRef} style={{ height: 1 }} />
-          </div>
-        )}
+        <div style={{ textAlign: 'center', padding: '12px' }}>
+          {loadingMore && <div className="loading">加载中…</div>}
+          {!hasMore && <div style={{ color: '#666' }}>没有更多内容</div>}
+          <div ref={sentinelRef} style={{ height: 1 }} />
+        </div>
       </div>
 
       {selectedIndex !== null && (
