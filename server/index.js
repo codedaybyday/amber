@@ -482,8 +482,16 @@ async function moveToTrash(absPath) {
   } catch (err) {
     // cross-device fallback
     if (err && err.code === 'EXDEV') {
-      await fs.copyFile(absPath, finalDest);
-      await fs.unlink(absPath);
+      const stat = await fs.stat(absPath);
+      if (stat.isDirectory()) {
+        // For directories, recursively copy all contents
+        await fs.cp(absPath, finalDest, { recursive: true });
+        await fs.rm(absPath, { recursive: true });
+      } else {
+        // For files, use copyFile
+        await fs.copyFile(absPath, finalDest);
+        await fs.unlink(absPath);
+      }
     } else {
       throw err;
     }
@@ -503,15 +511,22 @@ app.post('/api/dislike', async (req, res) => {
 
     const results = { moved: [], failed: [] }
 
-    // helper to process a single abs path
+    // helper to process a single abs path (supports both files and directories)
     async function processAbs(abs) {
       try {
         const stat = await fs.stat(abs)
-        if (!stat.isFile()) throw new Error('not a file')
-        try {
-          const t = thumbPathFor(abs, stat.mtimeMs)
-          if (existsSync(t)) await fs.unlink(t)
-        } catch (e) {}
+        
+        // Handle both files and directories
+        if (stat.isFile()) {
+          // Remove thumbnail for files
+          try {
+            const t = thumbPathFor(abs, stat.mtimeMs)
+            if (existsSync(t)) await fs.unlink(t)
+          } catch (e) {}
+        } else if (!stat.isDirectory()) {
+          throw new Error('not a file or directory')
+        }
+        
         const dest = await moveToTrash(abs)
         results.moved.push({ abs, dest })
       } catch (e) {

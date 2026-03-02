@@ -283,10 +283,8 @@ export default function Gallery({
     if (!item) return
 
     if (selectionMode && effectiveDir) {
-      // In selection mode, only files can be selected (not folders)
-      if (!item.isDir) {
-        toggleSelect(item.id)
-      }
+      // In selection mode, both files and folders can be selected
+      toggleSelect(item.id)
     } else {
       if (item.isDir) {
         // Navigate into folder
