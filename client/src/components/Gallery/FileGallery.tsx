@@ -11,7 +11,6 @@ interface FileGalleryProps {
   selectedIds: Set<string>
   onToggleSelect: (id: string) => void
   onCardClick: (index: number) => void
-  onSentinelRef: (col: number) => (el: HTMLDivElement | null) => void
 }
 
 export function FileGallery({
@@ -23,7 +22,6 @@ export function FileGallery({
   selectedIds,
   onToggleSelect,
   onCardClick,
-  onSentinelRef,
 }: FileGalleryProps) {
   return (
     <div className="gallery gallery-cols">
@@ -44,11 +42,6 @@ export function FileGallery({
               />
             )
           })}
-          <div
-            data-col={ci}
-            ref={onSentinelRef(ci)}
-            style={{ height: 10 }}
-          />
         </div>
       ))}
     </div>

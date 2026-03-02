@@ -51,34 +51,64 @@ export default function Gallery({
   }, [])
 
   const effectiveDir = currentDir
-  const displayItems = groupByFolder ? dirItems : effectiveDir ? dirItems : items
+  // Use unified API for both modes: dirItems contains the loaded data
+  const displayItems = dirItems.length > 0 ? dirItems : items
 
   // Reset visible items when cols or items change
+  // 根据模式决定显示多少项目
+  // - 聚合模式：只显示已加载的数据（由 dirItems 控制）
+  // - 非聚合模式：显示所有数据
   useEffect(() => {
-    const perCol = new Array(cols).fill(COL_BATCH)
+    let totalCount = 0
+    if (groupByFolder) {
+      totalCount = dirItems.length
+    } else {
+      totalCount = displayItems.length
+    }
+    
+    // 行优先布局：每列显示 ceil(totalCount / cols) 个项目
+    const itemsPerCol = Math.ceil(totalCount / cols)
+    const perCol = new Array(cols).fill(itemsPerCol)
     setVisiblePerCol(perCol)
-  }, [cols, displayItems.length])
+  }, [cols, displayItems.length, dirItems.length, groupByFolder])
 
-  // Load items (files or folders)
-  const loadItems = useCallback(async (offset = 0, append = false) => {
+  // Load items using unified API (supports both folders and files)
+  const loadItems = useCallback(async (offset = 0) => {
     if (loadingMore) return
 
     setLoadingMore(true)
 
     try {
-      const dirParam = effectiveDir ? `&dir=${encodeURIComponent(effectiveDir)}` : ''
-      const offsetParam = `&offset=${offset}&limit=${fileLimit}`
-      console.log('[loadItems] Loading items for dir:', effectiveDir, 'type:', tab, 'offset:', offset)
-
-      // 使用统一接口
-      const r = await fetch(`/api/folders?type=${encodeURIComponent(tab)}${dirParam}${offsetParam}`)
-      const data = await r.json()
-      console.log('[loadItems] Response:', {
-        total: data.total,
-        itemsCount: data.items?.length || 0,
+      const dirParam = effectiveDir ? `dir=${encodeURIComponent(effectiveDir)}` : ''
+      const offsetParam = `offset=${offset}&limit=${fileLimit}`
+      const typeParam = `type=${encodeURIComponent(tab)}`
+      
+      // Build query string based on mode
+      let queryParts = [typeParam, offsetParam]
+      if (dirParam) queryParts.unshift(dirParam)
+      
+      const url = `/api/items?${queryParts.join('&')}`
+      
+      console.log('[loadItems] Loading items:', {
+        url,
+        offset,
+        limit: fileLimit,
+        dir: effectiveDir,
+        type: tab,
       })
 
-      const mappedItems: MediaItem[] = (data.items || []).map((item: any) => ({
+      const r = await fetch(url)
+      const data = await r.json()
+      const items = data.items || []
+      
+      console.log('[loadItems] Response:', {
+        total: data.total,
+        itemsCount: items.length,
+        offset: data.offset,
+        hasMore: data.hasMore,
+      })
+
+      const mappedItems: MediaItem[] = items.map((item: any) => ({
         id: item.id,
         name: item.name,
         url: item.url,
@@ -94,60 +124,34 @@ export default function Gallery({
         setDirItems(mappedItems)
         setTotalItems(data.total || 0)
         setFileOffset(mappedItems.length)
-        setHasMore((data.total || 0) > mappedItems.length)
+        setHasMore(data.hasMore !== false)
       } else {
         setDirItems(prev => [...prev, ...mappedItems])
         setFileOffset(offset + mappedItems.length)
-        setHasMore((offset + mappedItems.length) < (data.total || 0))
+        setHasMore(data.hasMore !== false)
       }
     } catch (e) {
-      console.error(e)
+      console.error('[loadItems] Error:', e)
     }
     setLoadingMore(false)
-  }, [effectiveDir, tab, fileLimit, loadingMore])
+  }, [effectiveDir, tab, fileLimit])
 
+  // Initialize or reinitialize data when entering directory or changing mode/tab
   useEffect(() => {
-    console.log('[useEffect loadItems] Triggered with:', { groupByFolder, loadItems })
-    if (!groupByFolder) return
-    loadItems()
-  }, [groupByFolder, loadItems])
+    console.log('[useEffect loadItems] Triggered with:', { groupByFolder, effectiveDir, tab })
+    // Reset pagination and load first page
+    setFileOffset(0)
+    setDirItems([])
+    setTotalItems(0)
+    setHasMore(true)
+    loadItems(0)
+  }, [groupByFolder, effectiveDir, tab, loadItems])
 
-  // Load more items
+  // Load more items (for infinite scroll)
   const loadMoreItems = useCallback(() => {
-    if (!hasMore || loadingMore || !groupByFolder) return
-    loadItems(fileOffset, true)
-  }, [hasMore, loadingMore, groupByFolder, fileOffset, loadItems])
-
-  // Fetch files for directory (non-group mode)
-  const fetchDirItems = useCallback(async (dir: string) => {
-    try {
-      console.log('[fetchDirItems] Fetching files for dir:', dir, 'type:', tab)
-      const res = await fetch(
-        `/api/files?dir=${encodeURIComponent(dir)}&limit=1000&type=${encodeURIComponent(tab)}&recursive=true`
-      )
-      const data = await res.json()
-      console.log('[fetchDirItems] Response:', data)
-      const mappedItems: MediaItem[] = (data.files || []).map((f: any) => ({
-        id: f.id,
-        name: f.name,
-        url: f.url,
-        type: f.type,
-        relativePath: f.relativePath,
-        isDir: false,
-        ext: f.ext,
-      }))
-      setDirItems(mappedItems)
-    } catch (e) {
-      console.error(e)
-    }
-  }, [tab])
-
-  useEffect(() => {
-    // 在文件夹聚合模式下，由 loadItems 设置 dirItems，不需要单独调用 fetchDirItems
-    if (groupByFolder) return
-    if (effectiveDir) fetchDirItems(effectiveDir)
-    else setDirItems([])
-  }, [effectiveDir, tab, fetchDirItems, groupByFolder])
+    if (!hasMore || loadingMore) return
+    loadItems(fileOffset)
+  }, [hasMore, loadingMore, fileOffset, loadItems])
 
   // Check if effectiveDir is a file path
   useEffect(() => {
@@ -228,52 +232,42 @@ export default function Gallery({
     }
   }, [effectiveDir, selectedIds, onRemoveItems, clearSelection, loadItems])
 
-  // Column distribution and infinite scroll
+  // Column distribution and infinite scroll (row-major layout for masonry)
+  // 按行优先分配：1,2,3,4 在第一行，5,6,7,8 在第二行，等等
+  // 而不是列优先：1,5,9 在第一列，2,6,10 在第二列
   const columns: MediaItem[][] = Array.from({ length: cols }, () => [])
   const columnGlobalIndices: number[][] = Array.from({ length: cols }, () => [])
+  
+  // 行优先算法：计算每项应该分配到哪一列
+  // item index i 在第 row = floor(i / cols) 行，col = i % cols 列
   displayItems.forEach((it, i) => {
-    columns[i % cols].push(it)
-    columnGlobalIndices[i % cols].push(i)
+    const col = i % cols  // 项目的列索引：0, 1, 2, 3, 0, 1, 2, 3, ...
+    columns[col].push(it)
+    columnGlobalIndices[col].push(i)
   })
 
-  const sentinels = useRef<Array<HTMLDivElement | null>>([])
-  const observerRef = useRef<IntersectionObserver | null>(null)
+  // IntersectionObserver for infinite scroll (similar to App.tsx)
+  // 使用 IntersectionObserver 实现自动加载更多，与文件模式保持一致
+  const sentinelRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    observerRef.current = new IntersectionObserver((entries) => {
+    if (!sentinelRef.current) return
+    if (!groupByFolder) return  // 只在聚合模式下使用
+    if (!hasMore) return
+
+    const io = new IntersectionObserver((entries) => {
       for (const e of entries) {
-        if (e.isIntersecting) {
-          const idx = Number((e.target as HTMLElement).dataset.col)
-          setVisiblePerCol((prev) => {
-            const next = [...prev]
-            next[idx] = Math.min(next[idx] + COL_BATCH, columns[idx].length)
-            return next
-          })
+        // 只在 sentinel 进入可视区域 AND 没有加载中 AND 有更多数据时触发
+        // 关键：!loadingMore 防止重复请求
+        if (e.isIntersecting && !loadingMore && hasMore) {
+          console.log('[Gallery IntersectionObserver] Loading more items, offset:', fileOffset)
+          loadMoreItems()
         }
       }
-    }, { root: null, rootMargin: '300px' })
-
-    return () => {
-      observerRef.current?.disconnect()
-    }
-  }, [cols, displayItems.length])
-
-  useEffect(() => {
-    const obs = observerRef.current
-    if (!obs) return
-    sentinels.current.forEach((el) => {
-      if (el) obs.observe(el)
     })
-    return () => {
-      sentinels.current.forEach((el) => {
-        if (el) obs.unobserve(el)
-      })
-    }
-  }, [visiblePerCol, columns])
-
-  const handleSentinelRef = useCallback((col: number) => (el: HTMLDivElement | null) => {
-    sentinels.current[col] = el
-  }, [])
+    io.observe(sentinelRef.current)
+    return () => io.disconnect()
+  }, [hasMore, loadingMore, groupByFolder, fileOffset, loadMoreItems])
 
   // Handle card click - support both file and folder navigation
   const handleCardClick = useCallback((index: number) => {
@@ -355,25 +349,13 @@ export default function Gallery({
           selectedIds={selectedIds}
           onToggleSelect={toggleSelect}
           onCardClick={handleCardClick}
-          onSentinelRef={handleSentinelRef}
         />
 
-        {groupByFolder && hasMore && (
-          <div style={{ textAlign: 'center', padding: '20px' }}>
-            <button
-              onClick={loadMoreItems}
-              disabled={loadingMore}
-              style={{
-                padding: '10px 20px',
-                background: loadingMore ? '#ccc' : '#4a90e2',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: loadingMore ? 'not-allowed' : 'pointer',
-              }}
-            >
-              {loadingMore ? '加载中...' : '加载更多'}
-            </button>
+        {groupByFolder && (
+          <div style={{ textAlign: 'center', padding: '12px' }}>
+            {loadingMore && <div className="loading">加载中…</div>}
+            {!hasMore && <div style={{ color: '#666' }}>没有更多内容</div>}
+            <div ref={sentinelRef} style={{ height: 1 }} />
           </div>
         )}
       </div>

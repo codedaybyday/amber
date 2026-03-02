@@ -25,14 +25,18 @@ function AppContent() {
       if (off === 0) setLoading(true)
       else setLoadingMore(true)
 
-      let apiUrl = `/api/files?offset=${off}&limit=${PAGE_LIMIT}${t && t !== 'all' ? `&type=${encodeURIComponent(t)}` : ''}`
+      // Build query string using unified /api/items endpoint
+      let queryParts = [`type=${encodeURIComponent(t)}`]
+      queryParts.push(`offset=${off}&limit=${PAGE_LIMIT}`)
       if (d) {
-        apiUrl += `&dir=${encodeURIComponent(d)}&recursive=false` // 只查当前文件夹
+        queryParts.unshift(`dir=${encodeURIComponent(d)}`)
       }
+      
+      const apiUrl = `/api/items?${queryParts.join('&')}`
 
       const res = await fetch(apiUrl)
       const data = await res.json()
-      const received: MediaItem[] = data.files || []
+      const received: MediaItem[] = data.items || []
       setItems((prev) => {
         if (off === 0) return received
         const map = new Map(prev.map((p) => [p.id, p]))
@@ -40,7 +44,7 @@ function AppContent() {
         return Array.from(map.values())
       })
       setOffset(off + received.length)
-      setHasMore(off + received.length < (data.total || 0))
+      setHasMore(data.hasMore !== false)
     } catch (err) {
       console.error(err)
     } finally {

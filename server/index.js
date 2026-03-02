@@ -253,6 +253,114 @@ app.get('/api/folders', async (req, res) => {
   }
 });
 
+// Unified items endpoint: returns mixed folders and files with pagination
+// Supports both aggregation mode (no dir) and directory view mode (with dir)
+app.get('/api/items', async (req, res) => {
+  try {
+    const dirQuery = req.query.dir ? String(req.query.dir) : ''
+    const type = String(req.query.type || 'all')
+    const offset = Math.max(0, parseInt(req.query.offset) || 0)
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 500)
+    const files = await getCachedFiles();
+    const normalized = dirQuery ? decodeURIComponent(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/') : ''
+
+    console.log('[/api/items] Request:', { dirQuery, normalized, type, offset, limit })
+
+    // 收集直接文件和子文件夹
+    const directFiles = []
+    const buckets = new Map() // map folderName => { count, sample }
+
+    for (const f of files) {
+      if (normalized) {
+        if (!(f.relativePath === normalized || f.relativePath.startsWith(normalized + '/'))) continue
+        const rest = f.relativePath.slice(normalized.length)
+        const parts = rest.split('/').filter(Boolean)
+        if (parts.length === 0) continue
+        // 直接文件
+        if (parts.length === 1 && (type === 'all' || f.type === type)) {
+          directFiles.push({
+            ...f,
+            isDir: false,
+          })
+        }
+        // 子文件夹
+        if (parts.length > 1) {
+          const bucket = parts[0]
+          if (type !== 'all' && f.type !== type) continue
+          if (!buckets.has(bucket)) buckets.set(bucket, { count: 0, sample: f })
+          buckets.get(bucket).count++
+        }
+      } else {
+        const parts = f.relativePath.split('/').filter(Boolean)
+        if (parts.length === 0) continue
+        // 直接文件
+        if (parts.length === 1 && (type === 'all' || f.type === type)) {
+          directFiles.push({
+            ...f,
+            isDir: false,
+          })
+        }
+        // 子文件夹
+        if (parts.length > 1) {
+          const bucket = parts[0]
+          if (type !== 'all' && f.type !== type) continue
+          if (!buckets.has(bucket)) buckets.set(bucket, { count: 0, sample: f })
+          buckets.get(bucket).count++
+        }
+      }
+    }
+
+    // 构建文件夹列表（也转换为文件格式）
+    const folders = Array.from(buckets.entries()).map(([name, info]) => {
+      const rel = normalized ? normalized + '/' + name : name
+      const abs = path.join(MEDIA_ROOT, rel)
+      const id = Buffer.from(abs).toString('base64')
+      const thumb = '/api/thumb?path=' + encodeURIComponent(info.sample.relativePath)
+      return {
+        id,
+        name,
+        relativePath: rel,
+        count: info.count,
+        thumb,
+        type: 'folder',
+        isDir: true,
+      }
+    })
+
+    // 合并文件夹和文件，文件夹在前
+    const allItems = [
+      ...folders,
+      ...directFiles
+    ]
+
+    // 分页
+    const paginatedItems = allItems.slice(offset, offset + limit)
+    const hasMore = offset + paginatedItems.length < allItems.length
+
+    console.log('[/api/items] Response:', {
+      dir: normalized,
+      offset,
+      limit,
+      totalItems: allItems.length,
+      returnedItems: paginatedItems.length,
+      folderCount: folders.length,
+      fileCount: directFiles.length,
+      hasMore,
+    })
+
+    res.json({
+      items: paginatedItems,
+      total: allItems.length,
+      offset,
+      limit,
+      hasMore,
+    })
+  } catch (err) {
+    console.error('items error', err)
+    res.status(500).json({ error: 'failed to list items', details: String(err) })
+  }
+});
+
 // Thumbnails: generate cached JPEG thumbnails for images and videos
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const THUMB_DIR = path.join(__dirname, '.thumbs');
