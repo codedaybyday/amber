@@ -79,15 +79,22 @@ export default function Gallery({
     setLoadingMore(true)
 
     try {
-      const dirParam = effectiveDir ? `dir=${encodeURIComponent(effectiveDir)}` : ''
-      const offsetParam = `offset=${offset}&limit=${fileLimit}`
-      const typeParam = `type=${encodeURIComponent(tab)}`
+      const params = new URLSearchParams()
+      params.set('type', tab)
+      params.set('offset', String(offset))
+      params.set('limit', String(fileLimit))
       
-      // Build query string based on mode
-      let queryParts = [typeParam, offsetParam]
-      if (dirParam) queryParts.unshift(dirParam)
+      // Set mode based on groupByFolder
+      // - groupByFolder=true: mode=folder (return folders + direct files)
+      // - groupByFolder=false: mode=flat (return all files flattened)
+      const mode = groupByFolder ? 'folder' : 'flat'
+      params.set('mode', mode)
       
-      const url = `/api/items?${queryParts.join('&')}`
+      if (effectiveDir) {
+        params.set('dir', effectiveDir)
+      }
+      
+      const url = `/api/items?${params.toString()}`
       
       console.log('[loadItems] Loading items:', {
         url,
@@ -95,6 +102,7 @@ export default function Gallery({
         limit: fileLimit,
         dir: effectiveDir,
         type: tab,
+        mode,
       })
 
       const r = await fetch(url)
@@ -134,7 +142,7 @@ export default function Gallery({
       console.error('[loadItems] Error:', e)
     }
     setLoadingMore(false)
-  }, [effectiveDir, tab, fileLimit])
+  }, [effectiveDir, tab, fileLimit, groupByFolder])
 
   // Initialize or reinitialize data when entering directory or changing mode/tab
   useEffect(() => {
