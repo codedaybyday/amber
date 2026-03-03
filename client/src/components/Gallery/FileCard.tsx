@@ -22,6 +22,19 @@ function getDebugName(item: MediaItem): string {
   return `🖼️ 调试图片 ${item.id.slice(0, 8)}`
 }
 
+// 格式化文件大小
+function formatFileSize(bytes?: number): string {
+  if (bytes === undefined || bytes === 0) return '0 B'
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let size = bytes
+  let unitIndex = 0
+  while (size >= 1024 && unitIndex < units.length - 1) {
+    size /= 1024
+    unitIndex++
+  }
+  return `${size.toFixed(2)} ${units[unitIndex]}`
+}
+
 export function FileCard({
   item,
   index,
@@ -85,8 +98,27 @@ export function FileCard({
             color: 'white',
             padding: '4px 8px',
             fontSize: '12px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
           }}>
-            {item.count} 个文件
+            <span>{item.count} 个文件</span>
+            <span>{formatFileSize(item.size)}</span>
+          </div>
+        )}
+        {!item.isDir && (
+          <div style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            background: 'rgba(0,0,0,0.6)',
+            color: 'white',
+            padding: '4px 8px',
+            fontSize: '12px',
+            textAlign: 'right',
+          }}>
+            {formatFileSize(item.size)}
           </div>
         )}
       </div>

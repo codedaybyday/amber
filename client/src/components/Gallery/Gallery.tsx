@@ -128,6 +128,7 @@ export default function Gallery({
         count: item.count,
         thumb: item.thumb,
         ext: item.ext,
+        size: item.size,
       }))
 
       if (offset === 0) {

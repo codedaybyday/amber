@@ -74,6 +74,8 @@ async function scanDir(dir, base = dir) {
       if (type === "other" || normalizedRel.includes('扫码')) continue; // skip non-media
       // Encode each path segment so slashes remain
       const urlPath = "/media/" + normalizedRel.split('/').map(encodeURIComponent).join('/');
+      // Get file size
+      const stat = await fs.stat(absolute);
       results.push({
         id: Buffer.from(absolute).toString('base64'),
         name: ent.name,
@@ -81,6 +83,7 @@ async function scanDir(dir, base = dir) {
         url: urlPath,
         type,
         ext,
+        size: stat.size,
       });
     }
   }
@@ -333,12 +336,22 @@ app.get('/api/items', async (req, res) => {
         }
       }
 
-      // 构建文件夹列表
+      // 构建文件夹列表，并计算文件夹总大小
       const folders = Array.from(buckets.entries()).map(([name, info]) => {
         const rel = normalized ? normalized + '/' + name : name
         const abs = path.join(MEDIA_ROOT, rel)
         const id = Buffer.from(abs).toString('base64')
         const thumb = '/api/thumb?path=' + encodeURIComponent(info.sample.relativePath)
+        
+        // 计算文件夹总大小：统计该文件夹下所有文件的大小
+        let totalSize = 0
+        const prefix = rel + '/'
+        for (const f of files) {
+          if (f.relativePath === rel || f.relativePath.startsWith(prefix)) {
+            totalSize += f.size || 0
+          }
+        }
+        
         return {
           id,
           name,
@@ -347,6 +360,7 @@ app.get('/api/items', async (req, res) => {
           thumb,
           type: 'folder',
           isDir: true,
+          size: totalSize,
         }
       })
 

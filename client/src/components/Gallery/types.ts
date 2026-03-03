@@ -11,6 +11,7 @@ export interface MediaItem {
   count?: number  // 文件夹中的文件数量
   thumb?: string  // 文件夹的缩略图
   ext?: string
+  size?: number  // 文件大小（字节），或文件夹中所有文件的总大小
 }
 
 export interface GalleryProps {

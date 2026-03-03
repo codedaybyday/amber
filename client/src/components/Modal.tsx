@@ -421,7 +421,7 @@ export default function Modal({
                 </div>
               ) : (
                 <div className="video-wrap">
-                  <video ref={onVideoRef} src={item.url} playsInline preload="auto" muted style={{ maxWidth: '100%', pointerEvents: 'none' }} />
+                  <video ref={onVideoRef} src={item.url} playsInline preload="auto" style={{ maxWidth: '100%', pointerEvents: 'none' }} />
                 </div>
               )}
             </div>
@@ -462,6 +462,7 @@ export default function Modal({
               borderRadius: 8,
               color: '#fff',
               maxWidth: 'min(95vw, 760px)',
+              fontSize: '12px',
             }}
           >
             <button
@@ -472,10 +473,13 @@ export default function Modal({
                 else v.pause()
               }}
               aria-label={playing ? 'Pause' : 'Play'}
-              style={{ background: 'transparent', color: 'inherit', border: 'none' }}
+              style={{ background: 'transparent', color: 'inherit', border: 'none', cursor: 'pointer', padding: '2px 4px' }}
             >
-              {playing ? 'Pause' : 'Play'}
+              {playing ? '⏸' : '▶'}
             </button>
+            <div style={{ minWidth: '40px', textAlign: 'center' }}>
+              {Math.floor(current / 60)}:{String(Math.floor(current % 60)).padStart(2, '0')}
+            </div>
             <input
               type="range"
               min={0}
@@ -483,10 +487,17 @@ export default function Modal({
               step={0.01}
               value={current}
               onChange={(e) => seekTo(Number(e.target.value))}
-              style={{ flex: 1, margin: '0 8px' }}
+              style={{ flex: 1, margin: '0 4px', minWidth: '100px' }}
             />
-            <button onClick={toggleFullscreen} aria-label="Toggle fullscreen" style={{ background: 'transparent', color: 'inherit', border: 'none' }}>
-              {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+            <div style={{ minWidth: '40px', textAlign: 'center' }}>
+              {Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, '0')}
+            </div>
+            <button 
+              onClick={toggleFullscreen} 
+              aria-label="Toggle fullscreen" 
+              style={{ background: 'transparent', color: 'inherit', border: 'none', cursor: 'pointer', padding: '2px 4px' }}
+            >
+              {isFullscreen ? '🗖' : '⛶'}
             </button>
           </div>
         )}
