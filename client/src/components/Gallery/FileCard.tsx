@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useRef, useState } from 'react'
 import { MediaItem, DEBUG_USE_PLACEHOLDERS } from './types'
 
 interface FileCardProps {
@@ -9,6 +9,7 @@ interface FileCardProps {
   selected: boolean
   onToggleSelect: (id: string) => void
   onClick: () => void
+  onLongPress?: (id: string) => void  // 长按回调（用于进入选择模式）
 }
 
 // 调试模式：生成调试名称
@@ -43,16 +44,115 @@ export function FileCard({
   selected,
   onToggleSelect,
   onClick,
+  onLongPress,
 }: FileCardProps) {
   const rel = item.relativePath || item.name
   const thumbUrl = item.isDir ? item.thumb : `/api/thumb?path=${encodeURIComponent(rel)}`
   const displayName = DEBUG_USE_PLACEHOLDERS ? getDebugName(item) : item.name
 
+  // 长按检测
+  const longPressTimerRef = useRef<number | null>(null)
+  const touchStartTimeRef = useRef<number | null>(null)
+  const longPressDoneRef = useRef<boolean>(false)
+  const [isLongPressing, setIsLongPressing] = useState(false)
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartTimeRef.current = Date.now()
+    longPressDoneRef.current = false
+    
+    longPressTimerRef.current = window.setTimeout(() => {
+      // 长按成功，触发长按回调
+      setIsLongPressing(true)
+      longPressDoneRef.current = true
+      if (onLongPress) {
+        onLongPress(item.id)
+      }
+      longPressTimerRef.current = null
+    }, 500) // 500ms 长按判定
+  }
+
+  const handleTouchEnd = () => {
+    // 如果计时器还在，说明不是长按，清除计时器
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current)
+      longPressTimerRef.current = null
+    }
+    // 延迟重置长按状态，避免影响点击事件
+    setTimeout(() => {
+      setIsLongPressing(false)
+      longPressDoneRef.current = false
+    }, 100)
+    touchStartTimeRef.current = null
+  }
+
+  const handleTouchCancel = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current)
+      longPressTimerRef.current = null
+    }
+    setIsLongPressing(false)
+    longPressDoneRef.current = false
+    touchStartTimeRef.current = null
+  }
+
+  // 桌面端长按（普通左键长按，不使用右键避免触发浏览器菜单）
+  const handleMouseDown = (e: React.MouseEvent) => {
+    // 仅在左键按下时启用长按
+    if (e.button === 0) {
+      longPressTimerRef.current = window.setTimeout(() => {
+        setIsLongPressing(true)
+        if (onLongPress) {
+          onLongPress(item.id)
+        }
+        longPressTimerRef.current = null
+      }, 500)
+    }
+  }
+
+  const handleMouseUp = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current)
+      longPressTimerRef.current = null
+    }
+    // 延迟重置长按状态
+    setTimeout(() => {
+      setIsLongPressing(false)
+    }, 100)
+  }
+
+  // 防止右键菜单
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  const handleClick = () => {
+    // 如果刚刚完成长按，则忽略此次点击
+    if (longPressDoneRef.current) {
+      longPressDoneRef.current = false
+      return
+    }
+    onClick()
+  }
+
   return (
     <div
       className="card"
-      onClick={onClick}
-      style={{ position: 'relative' }}
+      onClick={handleClick}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchCancel}
+      onMouseDown={handleMouseDown}
+      onMouseUp={handleMouseUp}
+      onMouseLeave={handleMouseUp}
+      onContextMenu={handleContextMenu}
+      style={{ 
+        position: 'relative', 
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        MozUserSelect: 'none',
+        msUserSelect: 'none',
+      }}
     >
       {selectionMode && inDirectory && (
         <label style={{ position: 'absolute', left: 8, top: 8, zIndex: 12 }}>
@@ -66,9 +166,18 @@ export function FileCard({
           />
         </label>
       )}
-      <div className="media-wrap">
+      <div 
+        className="media-wrap"
+        style={{
+          position: 'relative',
+          opacity: isLongPressing ? 0.7 : 1,
+          transform: isLongPressing ? 'scale(0.95)' : 'scale(1)',
+          transition: 'all 0.15s ease-out',
+        }}
+      >
         {DEBUG_USE_PLACEHOLDERS ? (
           <div
+            onContextMenu={(e) => e.preventDefault()}
             style={{
               minHeight: 100,
               background: item.isDir ? '#4a90e2' : (item.type === 'video' ? '#666' : '#ddd'),
@@ -77,6 +186,10 @@ export function FileCard({
               justifyContent: 'center',
               fontSize: '32px',
               color: '#fff',
+              userSelect: 'none',
+              WebkitUserSelect: 'none',
+              MozUserSelect: 'none',
+              msUserSelect: 'none',
             }}
           >
             {item.isDir ? '📁' : (item.type === 'video' ? '🎬' : '🖼️')}
@@ -86,7 +199,35 @@ export function FileCard({
             src={thumbUrl}
             alt={item.name}
             loading="lazy"
+            onContextMenu={(e) => e.preventDefault()}
+            onDragStart={(e) => e.preventDefault()}
+            style={{
+              display: 'block',
+              pointerEvents: 'none',
+              userSelect: 'none',
+              WebkitUserSelect: 'none',
+              MozUserSelect: 'none',
+              msUserSelect: 'none',
+            }}
           />
+        )}
+        {/* 长按时显示的反馈覆盖层 */}
+        {isLongPressing && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: 'rgba(255, 255, 255, 0.2)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '4px',
+              zIndex: 10,
+              backdropFilter: 'blur(2px)',
+            }}
+          >
+            <span style={{ fontSize: '24px' }}>✓</span>
+          </div>
         )}
         {item.isDir && item.count !== undefined && (
           <div style={{

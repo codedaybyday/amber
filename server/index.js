@@ -74,7 +74,7 @@ async function scanDir(dir, base = dir) {
       if (type === "other" || normalizedRel.includes('扫码')) continue; // skip non-media
       // Encode each path segment so slashes remain
       const urlPath = "/media/" + normalizedRel.split('/').map(encodeURIComponent).join('/');
-      // Get file size
+      // Get file size and modification time
       const stat = await fs.stat(absolute);
       results.push({
         id: Buffer.from(absolute).toString('base64'),
@@ -84,6 +84,7 @@ async function scanDir(dir, base = dir) {
         type,
         ext,
         size: stat.size,
+        mtime: stat.mtimeMs,
       });
     }
   }
@@ -266,10 +267,12 @@ app.get('/api/items', async (req, res) => {
     const mode = String(req.query.mode || 'folder') // 'folder' or 'flat'
     const offset = Math.max(0, parseInt(req.query.offset) || 0)
     const limit = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 500)
+    const sortBy = String(req.query.sortBy || 'name') // 'name', 'size', 'date'
+    const sortOrder = String(req.query.sortOrder || 'asc') // 'asc', 'desc'
     const files = await getCachedFiles();
     const normalized = dirQuery ? decodeURIComponent(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/') : ''
 
-    console.log('[/api/items] Request:', { dirQuery, normalized, type, mode, offset, limit })
+    console.log('[/api/items] Request:', { dirQuery, normalized, type, mode, offset, limit, sortBy, sortOrder })
 
     let allItems = []
 
@@ -371,6 +374,28 @@ app.get('/api/items', async (req, res) => {
       ]
     }
 
+    // 排序函数
+    function sortItems(items) {
+      const itemsCopy = [...items]
+      const multiplier = sortOrder === 'asc' ? 1 : -1
+
+      itemsCopy.sort((a, b) => {
+        if (sortBy === 'name') {
+          return multiplier * a.name.localeCompare(b.name)
+        } else if (sortBy === 'size') {
+          return multiplier * ((a.size || 0) - (b.size || 0))
+        } else if (sortBy === 'date') {
+          return multiplier * ((a.mtime || 0) - (b.mtime || 0))
+        }
+        return 0
+      })
+
+      return itemsCopy
+    }
+
+    // 应用排序
+    allItems = sortItems(allItems)
+
     // 分页
     const paginatedItems = allItems.slice(offset, offset + limit)
     const hasMore = offset + paginatedItems.length < allItems.length
@@ -380,6 +405,8 @@ app.get('/api/items', async (req, res) => {
       dir: normalized,
       offset,
       limit,
+      sortBy,
+      sortOrder,
       totalItems: allItems.length,
       returnedItems: paginatedItems.length,
       hasMore,

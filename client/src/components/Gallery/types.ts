@@ -12,6 +12,7 @@ export interface MediaItem {
   thumb?: string  // 文件夹的缩略图
   ext?: string
   size?: number  // 文件大小（字节），或文件夹中所有文件的总大小
+  mtime?: number  // 修改时间戳
 }
 
 export interface GalleryProps {

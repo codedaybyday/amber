@@ -11,6 +11,7 @@ interface FileGalleryProps {
   selectedIds: Set<string>
   onToggleSelect: (id: string) => void
   onCardClick: (index: number) => void
+  onCardLongPress?: (id: string) => void  // 长按回调
 }
 
 export function FileGallery({
@@ -22,6 +23,7 @@ export function FileGallery({
   selectedIds,
   onToggleSelect,
   onCardClick,
+  onCardLongPress,
 }: FileGalleryProps) {
   return (
     <div className="gallery gallery-cols">
@@ -39,6 +41,7 @@ export function FileGallery({
                 selected={selectedIds.has(item.id)}
                 onToggleSelect={onToggleSelect}
                 onClick={() => globalIndex !== undefined ? onCardClick(globalIndex) : undefined}
+                onLongPress={onCardLongPress}
               />
             )
           })}

@@ -2,6 +2,7 @@ import React, { useState, useCallback, useRef, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Tabs } from './Tabs'
 import { FileGallery } from './FileGallery'
+import { FilterBar, SortBy, SortOrder } from './FilterBar'
 import Modal from '../Modal'
 import { GalleryProps, MediaItem } from './types'
 import { DEBUG_USE_PLACEHOLDERS } from './types'
@@ -34,6 +35,14 @@ export default function Gallery({
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
+  // Sort and filter state
+  const [sortBy, setSortBy] = useState<SortBy>('name')
+  const [sortOrder, setSortOrder] = useState<SortOrder>('asc')
+  const [showFoldersOnly, setShowFoldersOnly] = useState(false)
+  const [showFilesOnly, setShowFilesOnly] = useState(false)
+  const [minSize, setMinSize] = useState(0) // in MB
+  const [maxSize, setMaxSize] = useState(Infinity) // in MB
+
   // Column layout state
   const [cols, setCols] = useState(4)
   const [visiblePerCol, setVisiblePerCol] = useState<number[]>(new Array(4).fill(COL_BATCH))
@@ -54,7 +63,21 @@ export default function Gallery({
 
   const effectiveDir = currentDir
   // Use unified API for both modes: dirItems contains the loaded data
-  const displayItems = dirItems.length > 0 ? dirItems : items
+  let displayItems = dirItems.length > 0 ? dirItems : items
+
+  // Apply client-side filtering based on user preferences
+  displayItems = displayItems.filter((item) => {
+    if (showFoldersOnly && !item.isDir) return false
+    if (showFilesOnly && item.isDir) return false
+    
+    // Apply size filter (in MB)
+    if (item.size !== undefined) {
+      const sizeInMB = item.size / (1024 * 1024)
+      if (sizeInMB < minSize || sizeInMB > maxSize) return false
+    }
+    
+    return true
+  })
 
   // Reset visible items when cols or items change
   // 根据模式决定显示多少项目
@@ -92,6 +115,10 @@ export default function Gallery({
       const mode = groupByFolder ? 'folder' : 'flat'
       params.set('mode', mode)
       
+      // Add sort parameters
+      params.set('sortBy', sortBy)
+      params.set('sortOrder', sortOrder)
+      
       if (effectiveDir) {
         params.set('dir', effectiveDir)
       }
@@ -105,6 +132,8 @@ export default function Gallery({
         dir: effectiveDir,
         type: tab,
         mode,
+        sortBy,
+        sortOrder,
       })
 
       const r = await fetch(url)
@@ -144,18 +173,18 @@ export default function Gallery({
       console.error('[loadItems] Error:', e)
     }
     setLoadingMore(false)
-  }, [effectiveDir, tab, fileLimit, groupByFolder])
+  }, [effectiveDir, tab, fileLimit, groupByFolder, sortBy, sortOrder])
 
   // Initialize or reinitialize data when entering directory or changing mode/tab
   useEffect(() => {
-    console.log('[useEffect loadItems] Triggered with:', { groupByFolder, effectiveDir, tab })
+    console.log('[useEffect loadItems] Triggered with:', { groupByFolder, effectiveDir, tab, sortBy, sortOrder })
     // Reset pagination and load first page
     setFileOffset(0)
     setDirItems([])
     setTotalItems(0)
     setHasMore(true)
     loadItems(0)
-  }, [groupByFolder, effectiveDir, tab, loadItems])
+  }, [groupByFolder, effectiveDir, tab, sortBy, sortOrder, loadItems])
 
   // Load more items (for infinite scroll)
   const loadMoreItems = useCallback(() => {
@@ -215,6 +244,28 @@ export default function Gallery({
     setSelectedIds(new Set())
     setSelectionMode(false)
   }, [])
+
+  // 长按卡片处理：进入选择模式并选中该卡片
+  const handleCardLongPress = useCallback((id: string) => {
+    // 进入选择模式
+    if (!selectionMode) {
+      setSelectionMode(true)
+    }
+
+    // 选中当前卡片
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      // 如果已经选中，则取消选中；否则选中
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+
+    console.log('[handleCardLongPress] Long pressed item:', id, 'Entering selection mode')
+  }, [selectionMode])
 
   const deleteSelected = useCallback(async () => {
     if (!effectiveDir || selectedIds.size === 0) return
@@ -343,6 +394,21 @@ export default function Gallery({
         onClearSelection={clearSelection}
       />
 
+      <FilterBar
+        sortBy={sortBy}
+        setSortBy={setSortBy}
+        sortOrder={sortOrder}
+        setSortOrder={setSortOrder}
+        showFoldersOnly={showFoldersOnly}
+        setShowFoldersOnly={setShowFoldersOnly}
+        showFilesOnly={showFilesOnly}
+        setShowFilesOnly={setShowFilesOnly}
+        minSize={minSize}
+        setMinSize={setMinSize}
+        maxSize={maxSize}
+        setMaxSize={setMaxSize}
+      />
+
       <div style={{ marginTop: effectiveDir ? 0 : 16 }}>
         {(() => {
           console.log('[Render] State:', {
@@ -363,6 +429,7 @@ export default function Gallery({
           selectedIds={selectedIds}
           onToggleSelect={toggleSelect}
           onCardClick={handleCardClick}
+          onCardLongPress={handleCardLongPress}
         />
 
         <div style={{ textAlign: 'center', padding: '12px' }}>
