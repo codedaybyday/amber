@@ -12,6 +12,7 @@ interface TabsProps {
   selectedCount: number
   onDeleteSelected?: () => void
   onClearSelection?: () => void
+  onRenameSelected?: () => void
 }
 
 export function Tabs({
@@ -26,6 +27,7 @@ export function Tabs({
   selectedCount,
   onDeleteSelected,
   onClearSelection,
+  onRenameSelected,
 }: TabsProps) {
   const [isMobile, setIsMobile] = useState(window.innerWidth < 700)
   
@@ -99,28 +101,32 @@ export function Tabs({
       </div>
 
       {/* 底部操作栏 - 移动端最佳实践：将常用操作放在屏幕下方易触及的位置 */}
-      {effectiveDir && (
-        <div
-          className="bottom-action-bar"
-          style={{
-            position: 'fixed',
-            bottom: 0,
-            left: 0,
-            right: 0,
-            zIndex: 99,
-            background: '#fff',
-            boxShadow: '0 -2px 8px rgba(0,0,0,0.12)',
-            padding: isMobile ? '8px 12px' : '12px 16px',
-            display: 'flex',
-            gap: '8px',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            borderTop: '1px solid #e0e0e0',
-            maxHeight: isMobile ? 'auto' : '60px',
-            overflow: 'auto',
-          }}
-        >
+      <div
+        className="bottom-action-bar"
+        style={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          zIndex: 99,
+          background: '#fff',
+          boxShadow: '0 -2px 8px rgba(0,0,0,0.12)',
+          padding: isMobile ? '8px 12px' : '12px 16px',
+          display: 'flex',
+          gap: '8px',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          borderTop: '1px solid #e0e0e0',
+          maxHeight: isMobile ? 'auto' : '60px',
+          overflow: 'auto',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          MozUserSelect: 'none',
+          msUserSelect: 'none',
+        }}
+      >
+        {effectiveDir && (
           <button 
             onClick={onGoBack}
             style={{
@@ -137,51 +143,69 @@ export function Tabs({
           >
             ← 返回
           </button>
+        )}
 
-          <button 
-            onClick={onToggleSelectionMode}
-            style={{
-              fontSize: isMobile ? '12px' : '14px',
-              padding: isMobile ? '6px 12px' : '8px 16px',
-              flexShrink: 0,
-            }}
-          >
-            {selectionMode ? '✓ 取消选择' : '□ 选择'}
-          </button>
+        <button 
+          onClick={onToggleSelectionMode}
+          style={{
+            fontSize: isMobile ? '12px' : '14px',
+            padding: isMobile ? '6px 12px' : '8px 16px',
+            flexShrink: 0,
+          }}
+        >
+          {selectionMode ? '✓ 取消选择' : '□ 选择'}
+        </button>
 
-          {selectionMode && (
-            <>
+        {selectionMode && (
+          <>
+            {selectedCount === 1 && (
               <button
-                disabled={selectedCount === 0}
-                onClick={onDeleteSelected}
+                onClick={onRenameSelected}
                 style={{
                   fontSize: isMobile ? '12px' : '14px',
                   padding: isMobile ? '6px 12px' : '8px 16px',
-                  background: selectedCount > 0 ? '#d32f2f' : '#ccc',
+                  background: '#ff9800',
                   color: '#fff',
                   border: 'none',
                   borderRadius: '4px',
-                  cursor: selectedCount > 0 ? 'pointer' : 'not-allowed',
+                  cursor: 'pointer',
                   fontWeight: '500',
                   flexShrink: 0,
                 }}
               >
-                删除 ({selectedCount})
+                ✎ 重命名
               </button>
-              <button 
-                onClick={onClearSelection}
-                style={{
-                  fontSize: isMobile ? '12px' : '14px',
-                  padding: isMobile ? '6px 12px' : '8px 16px',
-                  flexShrink: 0,
-                }}
-              >
-                全不选
-              </button>
-            </>
-          )}
-        </div>
-      )}
+            )}
+            <button
+              disabled={selectedCount === 0}
+              onClick={onDeleteSelected}
+              style={{
+                fontSize: isMobile ? '12px' : '14px',
+                padding: isMobile ? '6px 12px' : '8px 16px',
+                background: selectedCount > 0 ? '#d32f2f' : '#ccc',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: selectedCount > 0 ? 'pointer' : 'not-allowed',
+                fontWeight: '500',
+                flexShrink: 0,
+              }}
+            >
+              删除 ({selectedCount})
+            </button>
+            <button 
+              onClick={onClearSelection}
+              style={{
+                fontSize: isMobile ? '12px' : '14px',
+                padding: isMobile ? '6px 12px' : '8px 16px',
+                flexShrink: 0,
+              }}
+            >
+              全不选
+            </button>
+          </>
+        )}
+      </div>
 
     </>
   )

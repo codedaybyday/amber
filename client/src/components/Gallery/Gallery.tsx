@@ -4,6 +4,7 @@ import { Tabs } from './Tabs'
 import { FileGallery } from './FileGallery'
 import { FilterBar, SortBy, SortOrder } from './FilterBar'
 import Modal from '../Modal'
+import RenameDialog from '../RenameDialog'
 import { GalleryProps, MediaItem } from './types'
 import { DEBUG_USE_PLACEHOLDERS } from './types'
 const COL_BATCH = 8
@@ -22,8 +23,8 @@ export default function Gallery({
   const modalCloseTimeRef = useRef<number>(0)
   const MODAL_CLOSE_DEBOUNCE = 300
 
-  // Folder view state
-  const [groupByFolder, setGroupByFolder] = useState(false)
+  // Folder view state - enable groupByFolder by default for better UX
+  const [groupByFolder, setGroupByFolder] = useState(true)
   const [dirItems, setDirItems] = useState<MediaItem[]>([])
   const [fileOffset, setFileOffset] = useState(0)
   const [fileLimit] = useState(50)
@@ -34,6 +35,9 @@ export default function Gallery({
   // Selection mode state
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+
+  // Rename state
+  const [renameItem, setRenameItem] = useState<MediaItem | null>(null)
 
   // Sort and filter state
   const [sortBy, setSortBy] = useState<SortBy>('name')
@@ -268,7 +272,7 @@ export default function Gallery({
   }, [selectionMode])
 
   const deleteSelected = useCallback(async () => {
-    if (!effectiveDir || selectedIds.size === 0) return
+    if (selectedIds.size === 0) return
     if (!confirm(`确定删除 ${selectedIds.size} 个文件吗？（将移至回收目录）`)) return
     const ids = Array.from(selectedIds)
     try {
@@ -291,7 +295,50 @@ export default function Gallery({
       console.error(e)
       alert('批量删除失败')
     }
-  }, [effectiveDir, selectedIds, onRemoveItems, clearSelection, loadItems])
+  }, [selectedIds, onRemoveItems, clearSelection, loadItems])
+
+  // Rename handler
+  const handleRenameConfirm = useCallback(async (newName: string) => {
+    if (!renameItem) return
+    try {
+      const res = await fetch('/api/rename', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          path: renameItem.relativePath,
+          newName,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        alert(`重命名失败: ${data.error}`)
+        return
+      }
+      // Update item in dirItems
+      setDirItems((prev) =>
+        prev.map((it) =>
+          it.id === renameItem.id ? { ...it, name: newName, relativePath: data.newPath } : it
+        )
+      )
+      // Clear cache to force reload
+      loadItems()
+      alert('重命名成功')
+      setRenameItem(null)
+    } catch (e) {
+      console.error(e)
+      alert('重命名失败')
+    }
+  }, [renameItem, loadItems])
+
+  // Handle rename selected (called from Tabs when one item is selected)
+  const handleRenameSelected = useCallback(() => {
+    if (selectedIds.size !== 1) return
+    const selectedId = Array.from(selectedIds)[0]
+    const itemToRename = displayItems.find((it) => it.id === selectedId)
+    if (itemToRename) {
+      setRenameItem(itemToRename)
+    }
+  }, [selectedIds, displayItems])
 
   // Column distribution and infinite scroll (row-major layout for masonry)
   // 按行优先分配：1,2,3,4 在第一行，5,6,7,8 在第二行，等等
@@ -336,7 +383,7 @@ export default function Gallery({
     const item = displayItems[index]
     if (!item) return
 
-    if (selectionMode && effectiveDir) {
+    if (selectionMode) {
       // In selection mode, both files and folders can be selected
       toggleSelect(item.id)
     } else {
@@ -354,7 +401,7 @@ export default function Gallery({
         setSelectedIndex(index)
       }
     }
-  }, [displayItems, selectionMode, effectiveDir, toggleSelect, navigateToDir])
+  }, [displayItems, selectionMode, toggleSelect, navigateToDir])
 
   // Get items for modal (filter out folders)
   const modalItems = displayItems.filter(item => !item.isDir)
@@ -389,7 +436,8 @@ export default function Gallery({
     return () => window.removeEventListener('resize', handleResize)
   }, [])
   
-  const bottomPaddingHeight = effectiveDir ? (isMobile ? 52 : 60) : 0
+  // Bottom action bar height: always show to support selection in root directory
+  const bottomPaddingHeight = isMobile ? 52 : 60
 
   return (
     <div>
@@ -405,6 +453,7 @@ export default function Gallery({
         selectedCount={selectedIds.size}
         onDeleteSelected={deleteSelected}
         onClearSelection={clearSelection}
+        onRenameSelected={handleRenameSelected}
       />
 
       <FilterBar
@@ -471,6 +520,13 @@ export default function Gallery({
           }}
         />
       )}
+
+      <RenameDialog
+        isOpen={renameItem !== null}
+        currentName={renameItem?.name || ''}
+        onConfirm={handleRenameConfirm}
+        onCancel={() => setRenameItem(null)}
+      />
     </div>
   )
 }

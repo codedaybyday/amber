@@ -37,7 +37,6 @@ export function FileGallery({
                 item={item}
                 index={idx}
                 selectionMode={selectionMode}
-                inDirectory={!!effectiveDir}
                 selected={selectedIds.has(item.id)}
                 onToggleSelect={onToggleSelect}
                 onClick={() => globalIndex !== undefined ? onCardClick(globalIndex) : undefined}

@@ -36,6 +36,28 @@ export default function Modal({
   const currentIsImage = item.type === 'image'
   const targetIsImage = (targetIndex: number | null) => (targetIndex !== null ? items[targetIndex].type === 'image' : false)
 
+  // Storage key for video playback positions
+  const getStorageKey = (itemId: string) => `video_position_${itemId}`
+
+  // Load saved playback position from localStorage
+  const getSavedPosition = (itemId: string): number => {
+    try {
+      const saved = localStorage.getItem(getStorageKey(itemId))
+      return saved ? parseFloat(saved) : 0
+    } catch (e) {
+      return 0
+    }
+  }
+
+  // Save playback position to localStorage
+  const savePosition = (itemId: string, position: number) => {
+    try {
+      localStorage.setItem(getStorageKey(itemId), position.toString())
+    } catch (e) {
+      // ignore storage errors
+    }
+  }
+
   // No preloading: all preload/prefetch logic removed per request
 
   React.useEffect(() => {
@@ -118,8 +140,22 @@ export default function Modal({
     mediaRef.current = v
     v.addEventListener('play', () => setPlaying(true))
     v.addEventListener('pause', () => setPlaying(false))
-    v.addEventListener('loadedmetadata', () => setDuration(v.duration || 0))
-    v.addEventListener('timeupdate', () => setCurrent(v.currentTime || 0))
+    v.addEventListener('loadedmetadata', () => {
+      setDuration(v.duration || 0)
+      // Restore saved playback position when metadata is loaded
+      const savedPos = getSavedPosition(item.id)
+      if (savedPos > 0 && savedPos < v.duration) {
+        v.currentTime = savedPos
+      }
+    })
+    v.addEventListener('timeupdate', () => {
+      const currentTime = v.currentTime || 0
+      setCurrent(currentTime)
+      // Save position every second to avoid too frequent writes
+      if (Math.round(currentTime) % 1 === 0) {
+        savePosition(item.id, currentTime)
+      }
+    })
     // autoplay is triggered on mount / navigation finish
   }
 
@@ -430,7 +466,7 @@ export default function Modal({
             {transitioning && targetIndex !== null && (
               <div
                 className={`slide-item target ${direction === 'next' ? 'enter-from-bottom' : 'enter-from-top'} ${entering ? 'entering' : ''}`}
-                style={{ transitionDuration: `${targetIsImage(targetIndex) ? 0 : TRANS_DUR}ms`, zIndex: entering ? 3 : 1 }}
+                style={{ transitionDuration: `${targetIsImage(targetIndex) ? 0 : TRANS_DUR}ms`, zIndex: 2 }}
               >
                 {items[targetIndex].type === 'image' ? (
                   <div className="image-wrap">

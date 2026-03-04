@@ -293,9 +293,12 @@ button:active:not(:disabled) {
 .video-wrap {
     display: flex;
     flex-direction: column;
-    align-items: stretch;
+    align-items: center;
+    justify-content: center;
     max-width: 90vw;
     max-height: calc(100vh - 120px);
+    width: 100%;
+    height: 100%;
 }
 
 .video-wrap video {
@@ -304,6 +307,7 @@ button:active:not(:disabled) {
     max-height: 100%;
     object-fit: contain;
     will-change: transform, opacity;
+    display: block;
 }
 
 
@@ -379,41 +383,53 @@ button:active:not(:disabled) {
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
     transform-style: preserve-3d;
+    z-index: 1;
+}
+
+.slide-item.current {
+    z-index: 1;
 }
 
 .slide-item.current.active {
     transform: translateY(0);
-    opacity: 1
+    opacity: 1;
+    z-index: 1;
 }
 
 /* move current away */
 .slide-item.current.move-up {
     transform: translateY(-100%);
-    opacity: 0
+    opacity: 0;
+    z-index: 0;
 }
 
 .slide-item.current.move-down {
     transform: translateY(100%);
-    opacity: 0
+    opacity: 0;
+    z-index: 0;
 }
 
 /* target initial positions */
 .slide-item.target {
     transform: translateY(100%);
-    opacity: 1
+    opacity: 1;
+    z-index: 2;
 }
 
 .slide-item.target.enter-from-top {
-    transform: translateY(-100%)
+    transform: translateY(-100%);
+    z-index: 2;
 }
 
 /* when entering, target moves to 0 */
 .slide-item.target.enter-from-bottom.entering {
-    transform: translateY(0)
+    transform: translateY(0);
+    z-index: 2;
 }
 
 .slide-item.target.enter-from-top.entering {
-    transform: translateY(0)
+    transform: translateY(0);
+    z-index: 2;
 }
 
 .modal-caption {

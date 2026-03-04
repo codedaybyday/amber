@@ -5,7 +5,6 @@ interface FileCardProps {
   item: MediaItem
   index: number
   selectionMode: boolean
-  inDirectory: boolean
   selected: boolean
   onToggleSelect: (id: string) => void
   onClick: () => void
@@ -40,7 +39,6 @@ export function FileCard({
   item,
   index,
   selectionMode,
-  inDirectory,
   selected,
   onToggleSelect,
   onClick,
@@ -178,9 +176,13 @@ export function FileCard({
         WebkitUserSelect: 'none',
         MozUserSelect: 'none',
         msUserSelect: 'none',
+        background: selectionMode && selected ? 'rgba(25, 118, 210, 0.1)' : 'transparent',
+        border: selectionMode && selected ? '2px solid #1976d2' : '2px solid transparent',
+        borderRadius: '4px',
+        transition: 'background 0.2s ease, border 0.2s ease',
       }}
     >
-      {selectionMode && inDirectory && (
+      {selectionMode && (
         <label style={{ position: 'absolute', left: 8, top: 8, zIndex: 12 }}>
           <input
             type="checkbox"

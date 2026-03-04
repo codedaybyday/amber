@@ -540,6 +540,65 @@ async function moveToTrash(absPath) {
   return finalDest;
 }
 
+// Rename endpoint: rename a file or directory
+// Accepts { path, newName } where path is relative path, newName is the new filename/dirname
+app.post('/api/rename', async (req, res) => {
+  try {
+    const { path: relativePath, newName } = req.body
+    
+    if (!relativePath || !newName) {
+      return res.status(400).json({ error: 'missing path or newName' })
+    }
+    
+    // Prevent directory traversal
+    if (newName.includes('/') || newName.includes('\\') || newName === '.' || newName === '..') {
+      return res.status(400).json({ error: 'invalid newName' })
+    }
+    
+    const oldAbs = safeResolveRel(String(relativePath))
+    const oldDir = path.dirname(oldAbs)
+    const newAbs = path.join(oldDir, String(newName))
+    
+    // Prevent renaming to a path outside MEDIA_ROOT
+    if (!newAbs.startsWith(MEDIA_ROOT)) {
+      return res.status(400).json({ error: 'invalid new path' })
+    }
+    
+    // Check if source exists
+    const stat = await fs.stat(oldAbs)
+    
+    // Check if target already exists
+    if (existsSync(newAbs)) {
+      return res.status(400).json({ error: 'target already exists' })
+    }
+    
+    // Perform rename
+    await fs.rename(oldAbs, newAbs)
+    
+    // Clear cache
+    cachedFiles = null
+    cacheAt = 0
+    
+    const newRelativePath = path.relative(MEDIA_ROOT, newAbs).split(path.sep).join('/')
+    
+    res.json({
+      ok: true,
+      oldPath: relativePath,
+      newPath: newRelativePath,
+      message: `Renamed to ${newName}`,
+    })
+  } catch (err) {
+    console.error('rename error', err)
+    if (err.code === 'ENOENT') {
+      res.status(404).json({ error: 'file not found', details: String(err) })
+    } else if (err.code === 'EEXIST') {
+      res.status(400).json({ error: 'target already exists', details: String(err) })
+    } else {
+      res.status(500).json({ error: 'rename failed', details: String(err) })
+    }
+  }
+});
+
 // Soft-delete endpoint: move file(s) to TRASH_DIR and remove thumbnail
 // Accepts { id } or { path } for single, or { ids: [...], paths: [...] } for batch
 app.post('/api/dislike', async (req, res) => {
