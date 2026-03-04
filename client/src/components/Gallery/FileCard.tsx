@@ -50,14 +50,22 @@ export function FileCard({
   const thumbUrl = item.isDir ? item.thumb : `/api/thumb?path=${encodeURIComponent(rel)}`
   const displayName = DEBUG_USE_PLACEHOLDERS ? getDebugName(item) : item.name
 
-  // 长按检测
+  // 长按检测（带滑动距离限制）
   const longPressTimerRef = useRef<number | null>(null)
   const touchStartTimeRef = useRef<number | null>(null)
+  const touchStartPosRef = useRef<{ x: number; y: number } | null>(null)
   const longPressDoneRef = useRef<boolean>(false)
   const [isLongPressing, setIsLongPressing] = useState(false)
+  
+  // 允许的滑动距离阈值（像素）
+  const TOUCH_MOVE_THRESHOLD = 10
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartTimeRef.current = Date.now()
+    touchStartPosRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+    }
     longPressDoneRef.current = false
     
     longPressTimerRef.current = window.setTimeout(() => {
@@ -69,6 +77,21 @@ export function FileCard({
       }
       longPressTimerRef.current = null
     }, 500) // 500ms 长按判定
+  }
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    // 如果用户在滑动，取消长按
+    if (touchStartPosRef.current && longPressTimerRef.current) {
+      const dx = e.touches[0].clientX - touchStartPosRef.current.x
+      const dy = e.touches[0].clientY - touchStartPosRef.current.y
+      const distance = Math.sqrt(dx * dx + dy * dy)
+      
+      // 如果移动距离超过阈值，取消长按
+      if (distance > TOUCH_MOVE_THRESHOLD) {
+        clearTimeout(longPressTimerRef.current)
+        longPressTimerRef.current = null
+      }
+    }
   }
 
   const handleTouchEnd = () => {
@@ -83,6 +106,7 @@ export function FileCard({
       longPressDoneRef.current = false
     }, 100)
     touchStartTimeRef.current = null
+    touchStartPosRef.current = null
   }
 
   const handleTouchCancel = () => {
@@ -93,6 +117,7 @@ export function FileCard({
     setIsLongPressing(false)
     longPressDoneRef.current = false
     touchStartTimeRef.current = null
+    touchStartPosRef.current = null
   }
 
   // 桌面端长按（普通左键长按，不使用右键避免触发浏览器菜单）
@@ -140,6 +165,7 @@ export function FileCard({
       className="card"
       onClick={handleClick}
       onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchCancel}
       onMouseDown={handleMouseDown}

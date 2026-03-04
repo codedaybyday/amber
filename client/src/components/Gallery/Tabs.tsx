@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 
 interface TabsProps {
   tab: 'all' | 'image' | 'video'
@@ -27,84 +27,162 @@ export function Tabs({
   onDeleteSelected,
   onClearSelection,
 }: TabsProps) {
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 700)
+  
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 700)
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+  
   return (
-    <div
-      className="tabs-container"
-      style={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 100,
-        background: '#fff',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-      }}
-    >
+    <>
       <div
-        className="tabs"
+        className="tabs-container"
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '12px 16px',
+          position: 'sticky',
+          top: 0,
+          zIndex: 100,
+          background: '#fff',
+          boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
         }}
       >
         <div
-          className="tabs-button-wrap"
-          style={{ display: 'flex', gap: '8px' }}
+          className="tabs"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: isMobile ? '8px 12px' : '12px 16px',
+            flexWrap: 'wrap',
+            gap: '8px',
+          }}
         >
-          <button
-            className={`tab ${tab === 'all' ? 'active' : ''}`}
-            onClick={() => setTab('all')}
+          <div
+            className="tabs-button-wrap"
+            style={{ display: 'flex', gap: '8px', flexShrink: 0 }}
           >
-            全部
-          </button>
-          <button
-            className={`tab ${tab === 'image' ? 'active' : ''}`}
-            onClick={() => setTab('image')}
-          >
-            图片
-          </button>
-          <button
-            className={`tab ${tab === 'video' ? 'active' : ''}`}
-            onClick={() => setTab('video')}
-          >
-            视频
-          </button>
-        </div>
+            <button
+              className={`tab ${tab === 'all' ? 'active' : ''}`}
+              onClick={() => setTab('all')}
+              style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
+            >
+              全部
+            </button>
+            <button
+              className={`tab ${tab === 'image' ? 'active' : ''}`}
+              onClick={() => setTab('image')}
+              style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
+            >
+              图片
+            </button>
+            <button
+              className={`tab ${tab === 'video' ? 'active' : ''}`}
+              onClick={() => setTab('video')}
+              style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
+            >
+              视频
+            </button>
+          </div>
 
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <button onClick={onToggleGroupByFolder}>
-            {groupByFolder ? '按文件显示' : '按文件夹聚合'}
-          </button>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
+            <button 
+              onClick={onToggleGroupByFolder}
+              style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
+            >
+              {groupByFolder ? '按文件' : '按文件夹'}
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* 底部操作栏 - 移动端最佳实践：将常用操作放在屏幕下方易触及的位置 */}
       {effectiveDir && (
         <div
-          className="opration"
+          className="bottom-action-bar"
           style={{
-            padding: '8px 16px',
-            background: '#f5f5f5',
+            position: 'fixed',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            zIndex: 99,
+            background: '#fff',
+            boxShadow: '0 -2px 8px rgba(0,0,0,0.12)',
+            padding: isMobile ? '8px 12px' : '12px 16px',
             display: 'flex',
             gap: '8px',
             alignItems: 'center',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            borderTop: '1px solid #e0e0e0',
+            maxHeight: isMobile ? 'auto' : '60px',
+            overflow: 'auto',
           }}
         >
-          <button onClick={onGoBack}>返回</button>
-          <button onClick={onToggleSelectionMode}>
-            {selectionMode ? '取消选择' : '选择'}
+          <button 
+            onClick={onGoBack}
+            style={{
+              fontSize: isMobile ? '12px' : '14px',
+              padding: isMobile ? '6px 12px' : '8px 16px',
+              background: '#1976d2',
+              color: '#fff',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontWeight: '500',
+              flexShrink: 0,
+            }}
+          >
+            ← 返回
           </button>
+
+          <button 
+            onClick={onToggleSelectionMode}
+            style={{
+              fontSize: isMobile ? '12px' : '14px',
+              padding: isMobile ? '6px 12px' : '8px 16px',
+              flexShrink: 0,
+            }}
+          >
+            {selectionMode ? '✓ 取消选择' : '□ 选择'}
+          </button>
+
           {selectionMode && (
             <>
               <button
                 disabled={selectedCount === 0}
                 onClick={onDeleteSelected}
+                style={{
+                  fontSize: isMobile ? '12px' : '14px',
+                  padding: isMobile ? '6px 12px' : '8px 16px',
+                  background: selectedCount > 0 ? '#d32f2f' : '#ccc',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '4px',
+                  cursor: selectedCount > 0 ? 'pointer' : 'not-allowed',
+                  fontWeight: '500',
+                  flexShrink: 0,
+                }}
               >
-                删除所选 ({selectedCount})
+                删除 ({selectedCount})
               </button>
-              <button onClick={onClearSelection}>全不选</button>
+              <button 
+                onClick={onClearSelection}
+                style={{
+                  fontSize: isMobile ? '12px' : '14px',
+                  padding: isMobile ? '6px 12px' : '8px 16px',
+                  flexShrink: 0,
+                }}
+              >
+                全不选
+              </button>
             </>
           )}
         </div>
       )}
-    </div>
+
+    </>
   )
 }

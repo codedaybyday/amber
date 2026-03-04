@@ -378,6 +378,19 @@ export default function Gallery({
     }
   }, [displayItems])
 
+  // Responsive bottom padding for action bar
+  const [isMobile, setIsMobile] = React.useState(window.innerWidth < 700)
+  
+  React.useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 700)
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+  
+  const bottomPaddingHeight = effectiveDir ? (isMobile ? 52 : 60) : 0
+
   return (
     <div>
       <Tabs
@@ -409,7 +422,7 @@ export default function Gallery({
         setMaxSize={setMaxSize}
       />
 
-      <div style={{ marginTop: effectiveDir ? 0 : 16 }}>
+      <div style={{ marginTop: effectiveDir ? 0 : 16, paddingBottom: bottomPaddingHeight }}>
         {(() => {
           console.log('[Render] State:', {
             groupByFolder,
