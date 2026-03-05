@@ -51,6 +51,22 @@ export default function Gallery({
   const [cols, setCols] = useState(4)
   const [visiblePerCol, setVisiblePerCol] = useState<number[]>(new Array(4).fill(COL_BATCH))
 
+  // Scroll position and data cache by directory
+  const scrollPositionRef = useRef<Map<string, number>>(new Map())
+  const galleryContainerRef = useRef<HTMLDivElement | null>(null)
+  
+  // 缓存键包含排序参数
+  const getCacheKey = (dir, sortBy, sortOrder) => 
+    `${dir}:::${sortBy}:${sortOrder}`
+
+  // Cache: directory+sort -> { dirItems, totalItems, hasMore }
+  const dataCacheRef = useRef<Map<string, {
+    dirItems: MediaItem[]
+    totalItems: number
+    hasMore: boolean
+    fileOffset: number
+  }>>(new Map())
+
   // Responsive columns
   useEffect(() => {
     function onResize() {
@@ -179,16 +195,92 @@ export default function Gallery({
     setLoadingMore(false)
   }, [effectiveDir, tab, fileLimit, groupByFolder, sortBy, sortOrder])
 
+  // Save scroll position before navigating away from current directory
+  const saveScrollPosition = useCallback(() => {
+    if (!galleryContainerRef.current) return
+    const currentKey = effectiveDir || 'root'
+    const scrollY = window.scrollY || document.documentElement.scrollTop
+    scrollPositionRef.current.set(currentKey, scrollY)
+  }, [effectiveDir])
+
+  // Clear cache for current and all parent directories (when content changes)
+  const clearDirCache = useCallback((dirPath?: string) => {
+    const dir = dirPath || effectiveDir || 'root'
+    // Clear all cache entries that start with this directory path (considering all sort combinations)
+    for (const key of dataCacheRef.current.keys()) {
+      if (key.startsWith(dir)) {
+        dataCacheRef.current.delete(key)
+      }
+    }
+    // Also clear parent directory caches
+    if (dir !== 'root' && dir) {
+      const parts = dir.split('/').filter(Boolean)
+      for (let i = 0; i < parts.length; i++) {
+        const parentKey = parts.slice(0, i).join('/') || 'root'
+        for (const key of dataCacheRef.current.keys()) {
+          if (key.startsWith(parentKey)) {
+            dataCacheRef.current.delete(key)
+          }
+        }
+      }
+    }
+    console.log('[clearDirCache] Cleared cache for:', dir, 'and parents')
+  }, [effectiveDir, getCacheKey])
+
   // Initialize or reinitialize data when entering directory or changing mode/tab
   useEffect(() => {
     console.log('[useEffect loadItems] Triggered with:', { groupByFolder, effectiveDir, tab, sortBy, sortOrder })
-    // Reset pagination and load first page
-    setFileOffset(0)
-    setDirItems([])
-    setTotalItems(0)
-    setHasMore(true)
-    loadItems(0)
-  }, [groupByFolder, effectiveDir, tab, sortBy, sortOrder, loadItems])
+    
+    const cacheKey = getCacheKey(effectiveDir, sortBy, sortOrder)
+    const cached = dataCacheRef.current.get(cacheKey)
+    
+    if (cached) {
+      // Restore from cache
+      console.log('[useEffect] Restoring from cache for:', cacheKey)
+      setDirItems(cached.dirItems)
+      setTotalItems(cached.totalItems)
+      setHasMore(cached.hasMore)
+      setFileOffset(cached.fileOffset)
+    } else {
+      // Load fresh data
+      console.log('[useEffect] No cache, loading fresh data for:', cacheKey)
+      setFileOffset(0)
+      setDirItems([])
+      setTotalItems(0)
+      setHasMore(true)
+      loadItems(0)
+    }
+  }, [groupByFolder, effectiveDir, tab, sortBy, sortOrder, loadItems, getCacheKey])
+
+  // Cache data for current directory (including sort parameters in key)
+  useEffect(() => {
+    const cacheKey = getCacheKey(effectiveDir, sortBy, sortOrder)
+    dataCacheRef.current.set(cacheKey, {
+      dirItems,
+      totalItems,
+      hasMore,
+      fileOffset,
+    })
+    console.log('[useEffect] Cached data for:', cacheKey, { 
+      itemCount: dirItems.length, 
+      totalItems, 
+      hasMore,
+      fileOffset 
+    })
+  }, [dirItems, totalItems, hasMore, fileOffset, effectiveDir, sortBy, sortOrder, getCacheKey])
+
+  // Restore scroll position after items are loaded or when directory changes
+  useEffect(() => {
+    const currentKey = effectiveDir || 'root'
+    const savedScrollY = scrollPositionRef.current.get(currentKey)
+    
+    if (savedScrollY !== undefined) {
+      // Use requestAnimationFrame to ensure DOM is ready before scrolling
+      requestAnimationFrame(() => {
+        window.scrollTo(0, savedScrollY)
+      })
+    }
+  }, [effectiveDir])
 
   // Load more items (for infinite scroll)
   const loadMoreItems = useCallback(() => {
@@ -212,6 +304,9 @@ export default function Gallery({
   // Navigation
   const navigateToDir = useCallback((dirPath: string | null) => {
     console.log('[navigateToDir] Called with dirPath:', dirPath)
+    // Save current scroll position before navigating
+    saveScrollPosition()
+    
     const params = new URLSearchParams(location.search)
     if (dirPath) {
       params.set('dir', dirPath)
@@ -221,7 +316,7 @@ export default function Gallery({
     const newSearch = params.toString()
     console.log('[navigateToDir] Navigating to:', newSearch)
     navigate({ search: newSearch })
-  }, [location, navigate])
+  }, [location, navigate, saveScrollPosition])
 
   const goBack = useCallback(() => {
     if (!effectiveDir) return
@@ -289,13 +384,15 @@ export default function Gallery({
       setDirItems((prev) => prev.filter((it) => !ids.includes(it.id)))
       if (onRemoveItems) onRemoveItems(ids)
       clearSelection()
+      // Clear cache when content changes
+      clearDirCache()
       loadItems()
       alert(`已删除 ${data.results?.moved?.length || ids.length} 个文件`)
     } catch (e) {
       console.error(e)
       alert('批量删除失败')
     }
-  }, [selectedIds, onRemoveItems, clearSelection, loadItems])
+  }, [selectedIds, onRemoveItems, clearSelection, loadItems, clearDirCache])
 
   // Rename handler
   const handleRenameConfirm = useCallback(async (newName: string) => {
@@ -321,6 +418,7 @@ export default function Gallery({
         )
       )
       // Clear cache to force reload
+      clearDirCache()
       loadItems()
       alert('重命名成功')
       setRenameItem(null)
@@ -328,7 +426,7 @@ export default function Gallery({
       console.error(e)
       alert('重命名失败')
     }
-  }, [renameItem, loadItems])
+  }, [renameItem, loadItems, clearDirCache])
 
   // Handle rename selected (called from Tabs when one item is selected)
   const handleRenameSelected = useCallback(() => {
@@ -339,6 +437,43 @@ export default function Gallery({
       setRenameItem(itemToRename)
     }
   }, [selectedIds, displayItems])
+
+  // Check if current directory has only one subdirectory (no files)
+  const singleSubdir = React.useMemo(() => {
+    if (!effectiveDir || displayItems.length !== 1) return null
+    const item = displayItems[0]
+    if (item.isDir) return item
+    return null
+  }, [effectiveDir, displayItems])
+
+  // Flatten directory: move all files from subdirectory to parent, then delete the empty subdirectory
+  const handleFlattenDirectory = useCallback(async () => {
+    if (!singleSubdir || !effectiveDir) return
+    if (!confirm(`确定要将 "${singleSubdir.name}" 中的所有文件移动到上一级目录，并删除该目录吗？`)) return
+
+    try {
+      const res = await fetch('/api/flatten-dir', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          dirPath: singleSubdir.relativePath,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        alert(`操作失败: ${data.error || res.statusText}`)
+        return
+      }
+      // Clear cache when content changes
+      clearDirCache()
+      // Reload items to reflect the changes
+      loadItems(0)
+      alert('目录已打平，文件已移动到上一级')
+    } catch (e) {
+      console.error('Flatten directory failed:', e)
+      alert('操作失败')
+    }
+  }, [singleSubdir, effectiveDir, loadItems, clearDirCache])
 
   // Column distribution and infinite scroll (row-major layout for masonry)
   // 按行优先分配：1,2,3,4 在第一行，5,6,7,8 在第二行，等等
@@ -440,7 +575,7 @@ export default function Gallery({
   const bottomPaddingHeight = isMobile ? 52 : 60
 
   return (
-    <div>
+    <div ref={galleryContainerRef}>
       <Tabs
         tab={tab}
         setTab={setTab}
@@ -454,6 +589,8 @@ export default function Gallery({
         onDeleteSelected={deleteSelected}
         onClearSelection={clearSelection}
         onRenameSelected={handleRenameSelected}
+        singleSubdir={singleSubdir}
+        onFlattenDirectory={handleFlattenDirectory}
       />
 
       <FilterBar
@@ -516,6 +653,8 @@ export default function Gallery({
             if (effectiveDir) setDirItems((prev) => prev.filter((it) => it.id !== id))
             if (onRemoveItems) onRemoveItems([id])
             else onRemoveItem(id)
+            // Clear cache when content changes
+            clearDirCache()
             loadItems()
           }}
         />

@@ -341,19 +341,9 @@ button:active:not(:disabled) {
     flex: 1
 }
 
-.video-controls input[type=range] {
-    -webkit-appearance: none;
-    height: 6px;
-    background: #ddd;
-    border-radius: 4px
-}
-
-.video-controls input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 14px;
-    height: 14px;
-    background: #333;
-    border-radius: 50%
+/* Custom progress bar styles */
+.video-controls > div[style*="flex"] {
+    position: relative;
 }
 
 /* Slide container for smooth vertical transition */
@@ -537,4 +527,24 @@ button:active:not(:disabled) {
 
 .modal-inner.is-fullscreen .video-controls input {
     flex: 1
+}
+/* Enhanced custom draggable progress bar */
+.video-controls > div[style*="flex: 1"][style*="margin"] {
+    cursor: grab !important;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.video-controls > div[style*="flex: 1"][style*="margin"]:active {
+    cursor: grabbing !important;
+}
+
+/* Hover state: brighten track and enlarge thumb */
+.video-controls > div[style*="flex: 1"][style*="margin"]:hover > div > div:first-child {
+    background: rgba(255, 255, 255, 0.5) !important;
+}
+
+.video-controls > div[style*="flex: 1"][style*="margin"]:hover > div > div:last-child {
+    width: 14px !important;
+    height: 14px !important;
 }

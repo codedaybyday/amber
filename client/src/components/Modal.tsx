@@ -95,6 +95,9 @@ export default function Modal({
     setDirection(dir)
     setTransitioning(true)
     setEntering(false)
+    // Reset video playback state for next item
+    setCurrent(0)
+    setDuration(0)
 
     // ensure initial transform is applied before we toggle entering
     requestAnimationFrame(() => {
@@ -136,34 +139,139 @@ export default function Modal({
   }
 
   function onVideoRef(v: HTMLVideoElement | null) {
-    if (!v) return
-    mediaRef.current = v
-    v.addEventListener('play', () => setPlaying(true))
-    v.addEventListener('pause', () => setPlaying(false))
-    v.addEventListener('loadedmetadata', () => {
-      setDuration(v.duration || 0)
-      // Restore saved playback position when metadata is loaded
-      const savedPos = getSavedPosition(item.id)
-      if (savedPos > 0 && savedPos < v.duration) {
-        v.currentTime = savedPos
-      }
-    })
-    v.addEventListener('timeupdate', () => {
-      const currentTime = v.currentTime || 0
-      setCurrent(currentTime)
-      // Save position every second to avoid too frequent writes
-      if (Math.round(currentTime) % 1 === 0) {
-        savePosition(item.id, currentTime)
-      }
-    })
-    // autoplay is triggered on mount / navigation finish
+    if (v) {
+      mediaRef.current = v
+    }
   }
 
   function seekTo(seconds: number) {
     const v = mediaRef.current as unknown as HTMLVideoElement | null
     if (!v) return
-    v.currentTime = seconds
+    const validTime = Math.max(0, Math.min(seconds, v.duration || 0))
+    v.currentTime = validTime
+    // Update UI immediately during drag
+    setCurrent(validTime)
   }
+
+  // Setup video event listeners with proper cleanup
+  React.useEffect(() => {
+    const v = mediaRef.current as unknown as HTMLVideoElement | null
+    if (!v || item.type === 'image') return
+
+    // Create event handlers
+    const handlePlay = () => setPlaying(true)
+    const handlePause = () => setPlaying(false)
+    const handleLoadedMetadata = () => {
+      setDuration(v.duration || 0)
+      // Reset current time to 0 on new video load
+      setCurrent(0)
+      // Restore saved playback position when metadata is loaded
+      const savedPos = getSavedPosition(item.id)
+      if (savedPos > 0 && savedPos < v.duration) {
+        v.currentTime = savedPos
+        setCurrent(savedPos)
+      }
+    }
+    const handleTimeUpdate = () => {
+      const currentTime = v.currentTime || 0
+      // Only update UI if not dragging (dragging updates are handled in seekTo)
+      if (!isDraggingProgressRef.current) {
+        setCurrent(currentTime)
+      }
+      // Save position periodically (skip if dragging to reduce writes)
+      if (!isDraggingProgressRef.current && Math.round(currentTime) % 1 === 0) {
+        savePosition(item.id, currentTime)
+      }
+    }
+
+    // Add event listeners
+    v.addEventListener('play', handlePlay)
+    v.addEventListener('pause', handlePause)
+    v.addEventListener('loadedmetadata', handleLoadedMetadata)
+    v.addEventListener('timeupdate', handleTimeUpdate)
+
+    // Cleanup: remove event listeners when video changes
+    return () => {
+      v.removeEventListener('play', handlePlay)
+      v.removeEventListener('pause', handlePause)
+      v.removeEventListener('loadedmetadata', handleLoadedMetadata)
+      v.removeEventListener('timeupdate', handleTimeUpdate)
+    }
+  }, [item.id, item.type])
+
+  // Progress bar interaction handlers (mouse/touch drag)
+  const getTimeFromEvent = (clientX: number): number => {
+    if (!progressBarRef.current) return 0
+    const rect = progressBarRef.current.getBoundingClientRect()
+    const percentage = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
+    return percentage * (duration || 0)
+  }
+
+  const handleProgressMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault()
+    isDraggingProgressRef.current = true
+    const v = mediaRef.current as unknown as HTMLVideoElement | null
+    if (v) videoBeforeDragTimeRef.current = v.currentTime
+    seekTo(getTimeFromEvent(e.clientX))
+    resetControlsTimeout()
+  }
+
+  const handleProgressTouchStart = (e: React.TouchEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    isDraggingProgressRef.current = true
+    const v = mediaRef.current as unknown as HTMLVideoElement | null
+    if (v) videoBeforeDragTimeRef.current = v.currentTime
+    seekTo(getTimeFromEvent(e.touches[0].clientX))
+    resetControlsTimeout()
+  }
+
+  // Global handlers for drag end and move
+  React.useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isDraggingProgressRef.current) return
+      e.preventDefault()
+      seekTo(getTimeFromEvent(e.clientX))
+    }
+
+    const handleMouseUp = () => {
+      if (isDraggingProgressRef.current) {
+        // Save position after dragging ends
+        const v = mediaRef.current as unknown as HTMLVideoElement | null
+        if (v) savePosition(item.id, v.currentTime)
+      }
+      isDraggingProgressRef.current = false
+    }
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!isDraggingProgressRef.current) return
+      e.preventDefault()
+      seekTo(getTimeFromEvent(e.touches[0].clientX))
+    }
+
+    const handleTouchEnd = () => {
+      if (isDraggingProgressRef.current) {
+        // Save position after dragging ends
+        const v = mediaRef.current as unknown as HTMLVideoElement | null
+        if (v) savePosition(item.id, v.currentTime)
+      }
+      isDraggingProgressRef.current = false
+    }
+
+    if (isDraggingProgressRef.current) {
+      document.addEventListener('mousemove', handleMouseMove)
+      document.addEventListener('mouseup', handleMouseUp)
+      document.addEventListener('touchmove', handleTouchMove, { passive: false })
+      document.addEventListener('touchend', handleTouchEnd)
+    }
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove)
+      document.removeEventListener('mouseup', handleMouseUp)
+      document.removeEventListener('touchmove', handleTouchMove)
+      document.removeEventListener('touchend', handleTouchEnd)
+    }
+  }, [duration, item.id])
 
   // Auto fullscreen when modal mounts; exit on unmount
   React.useEffect(() => {
@@ -182,14 +290,6 @@ export default function Modal({
     }
     // intentionally only run on mount/unmount to keep fullscreen during item changes
   }, [])
-
-
-
-  // play when item changes (no toggling fullscreen)
-  React.useEffect(() => {
-    const v = mediaRef.current as unknown as HTMLVideoElement | null
-    if (item.type === 'video' && v) v.play().catch(() => {})
-  }, [item])
 
   // keyboard navigation
   React.useEffect(() => {
@@ -281,6 +381,11 @@ export default function Modal({
   const doubleTapTimerRef = React.useRef<number | null>(null)
   const doubleTapCountRef = React.useRef(0)
   const longPressTimerRef = React.useRef<number | null>(null)
+  
+  // Progress bar drag state
+  const progressBarRef = React.useRef<HTMLDivElement | null>(null)
+  const isDraggingProgressRef = React.useRef(false)
+  const videoBeforeDragTimeRef = React.useRef(0)
 
   const resetControlsTimeout = () => {
     if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current)
@@ -516,15 +621,66 @@ export default function Modal({
             <div style={{ minWidth: '40px', textAlign: 'center' }}>
               {Math.floor(current / 60)}:{String(Math.floor(current % 60)).padStart(2, '0')}
             </div>
-            <input
-              type="range"
-              min={0}
-              max={duration || 0}
-              step={0.01}
-              value={current}
-              onChange={(e) => seekTo(Number(e.target.value))}
-              style={{ flex: 1, margin: '0 4px', minWidth: '100px' }}
-            />
+            {/* Custom draggable progress bar */}
+            <div
+              ref={progressBarRef}
+              onMouseDown={handleProgressMouseDown}
+              onTouchStart={handleProgressTouchStart}
+              style={{
+                flex: 1,
+                margin: '0 4px',
+                minWidth: '100px',
+                height: '20px',
+                display: 'flex',
+                alignItems: 'center',
+                cursor: 'pointer',
+                userSelect: 'none',
+                WebkitUserSelect: 'none',
+              }}
+            >
+              {/* Progress track background */}
+              <div
+                style={{
+                  position: 'relative',
+                  width: '100%',
+                  height: '4px',
+                  background: 'rgba(255,255,255,0.3)',
+                  borderRadius: '2px',
+                  overflow: 'hidden',
+                }}
+              >
+                {/* Filled progress bar */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    height: '100%',
+                    width: `${duration > 0 ? (current / duration) * 100 : 0}%`,
+                    background: '#1976d2',
+                    borderRadius: '2px',
+                    transition: isDraggingProgressRef.current ? 'none' : 'width 0.1s linear',
+                  }}
+                />
+              </div>
+              {/* Draggable thumb */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: `${duration > 0 ? (current / duration) * 100 : 0}%`,
+                  top: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  width: '12px',
+                  height: '12px',
+                  background: '#fff',
+                  borderRadius: '50%',
+                  boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
+                  pointerEvents: 'none',
+                  transition: isDraggingProgressRef.current ? 'none' : 'transform 0.1s ease',
+                  transformOrigin: 'center',
+                }}
+              />
+            </div>
             <div style={{ minWidth: '40px', textAlign: 'center' }}>
               {Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, '0')}
             </div>

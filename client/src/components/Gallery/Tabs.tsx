@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { MediaItem } from './types'
 
 interface TabsProps {
   tab: 'all' | 'image' | 'video'
@@ -13,6 +14,8 @@ interface TabsProps {
   onDeleteSelected?: () => void
   onClearSelection?: () => void
   onRenameSelected?: () => void
+  singleSubdir?: MediaItem | null
+  onFlattenDirectory?: () => void
 }
 
 export function Tabs({
@@ -28,6 +31,8 @@ export function Tabs({
   onDeleteSelected,
   onClearSelection,
   onRenameSelected,
+  singleSubdir,
+  onFlattenDirectory,
 }: TabsProps) {
   const [isMobile, setIsMobile] = useState(window.innerWidth < 700)
   
@@ -127,22 +132,43 @@ export function Tabs({
         }}
       >
         {effectiveDir && (
-          <button 
-            onClick={onGoBack}
-            style={{
-              fontSize: isMobile ? '12px' : '14px',
-              padding: isMobile ? '6px 12px' : '8px 16px',
-              background: '#1976d2',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontWeight: '500',
-              flexShrink: 0,
-            }}
-          >
-            ← 返回
-          </button>
+          <>
+            <button 
+              onClick={onGoBack}
+              style={{
+                fontSize: isMobile ? '12px' : '14px',
+                padding: isMobile ? '6px 12px' : '8px 16px',
+                background: '#1976d2',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                fontWeight: '500',
+                flexShrink: 0,
+              }}
+            >
+              ← 返回
+            </button>
+            {singleSubdir && onFlattenDirectory && (
+              <button
+                onClick={onFlattenDirectory}
+                style={{
+                  fontSize: isMobile ? '12px' : '14px',
+                  padding: isMobile ? '6px 12px' : '8px 16px',
+                  background: '#4caf50',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                  fontWeight: '500',
+                  flexShrink: 0,
+                }}
+                title="将该目录中的文件移至上一级，并删除该目录"
+              >
+                📁 打平
+              </button>
+            )}
+          </>
         )}
 
         <button 

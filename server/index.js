@@ -60,6 +60,8 @@ const videoExts = new Set([".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v"]);
 async function scanDir(dir, base = dir) {
   let results = [];
   const entries = await fs.readdir(dir, { withFileTypes: true });
+  // fs.readdir 的返回顺序在不同操作系统上可能不同
+  // 但这不影响，因为后来都要排序
   for (const ent of entries) {
     const absolute = path.join(dir, ent.name);
     if (ent.isDirectory()) {
@@ -374,20 +376,32 @@ app.get('/api/items', async (req, res) => {
       ]
     }
 
-    // 排序函数
+    // 排序函数（使用稳定排序键确保分页一致性）
     function sortItems(items) {
       const itemsCopy = [...items]
       const multiplier = sortOrder === 'asc' ? 1 : -1
 
       itemsCopy.sort((a, b) => {
+        let cmp = 0
+        
+        // Primary sort key
         if (sortBy === 'name') {
-          return multiplier * a.name.localeCompare(b.name)
+          cmp = a.name.localeCompare(b.name)
         } else if (sortBy === 'size') {
-          return multiplier * ((a.size || 0) - (b.size || 0))
+          cmp = (a.size || 0) - (b.size || 0)
+          // If sizes are equal, use name as secondary sort key for stability
+          if (cmp === 0) {
+            cmp = a.name.localeCompare(b.name)
+          }
         } else if (sortBy === 'date') {
-          return multiplier * ((a.mtime || 0) - (b.mtime || 0))
+          cmp = (a.mtime || 0) - (b.mtime || 0)
+          // If dates are equal, use name as secondary sort key for stability
+          if (cmp === 0) {
+            cmp = a.name.localeCompare(b.name)
+          }
         }
-        return 0
+        
+        return multiplier * cmp
       })
 
       return itemsCopy
@@ -666,6 +680,78 @@ app.post('/api/dislike', async (req, res) => {
   } catch (err) {
     console.error('dislike error', err)
     res.status(500).json({ error: 'dislike failed', details: String(err) })
+  }
+});
+
+// Flatten directory endpoint: moves all files from a subdirectory to parent and deletes the empty directory
+// Accepts { dirPath } where dirPath is the relative path of the directory to flatten
+app.post('/api/flatten-dir', async (req, res) => {
+  try {
+    const { dirPath } = req.body
+    
+    if (!dirPath) {
+      return res.status(400).json({ error: 'missing dirPath' })
+    }
+    
+    // Resolve and validate the subdirectory path
+    const subdirAbs = safeResolveRel(String(dirPath))
+    const stat = await fs.stat(subdirAbs)
+    
+    if (!stat.isDirectory()) {
+      return res.status(400).json({ error: 'path is not a directory' })
+    }
+    
+    // Get the parent directory
+    const parentAbs = path.dirname(subdirAbs)
+    
+    // Recursively copy all files/subdirectories from subdirectory to parent
+    async function copyContents(src, dst) {
+      const entries = await fs.readdir(src, { withFileTypes: true })
+      for (const entry of entries) {
+        const srcPath = path.join(src, entry.name)
+        const dstPath = path.join(dst, entry.name)
+        
+        // Skip if target already exists
+        if (existsSync(dstPath)) {
+          console.warn(`Skipping ${entry.name}: target already exists`)
+          continue
+        }
+        
+        if (entry.isDirectory()) {
+          // Create subdirectory in parent
+          await fs.mkdir(dstPath, { recursive: true })
+          // Recursively copy contents
+          await copyContents(srcPath, dstPath)
+        } else if (entry.isFile()) {
+          // Copy file to parent
+          await fs.copyFile(srcPath, dstPath)
+        }
+      }
+    }
+    
+    // Move all contents from subdirectory to parent
+    await copyContents(subdirAbs, parentAbs)
+    
+    // Remove the now-empty subdirectory (and any empty subdirectories inside it)
+    await fs.rm(subdirAbs, { recursive: true })
+    
+    // Invalidate cache
+    cachedFiles = null
+    cacheAt = 0
+    
+    res.json({
+      ok: true,
+      message: `Successfully flattened directory ${dirPath}`,
+    })
+  } catch (err) {
+    console.error('flatten-dir error', err)
+    if (err.code === 'ENOENT') {
+      res.status(404).json({ error: 'directory not found', details: String(err) })
+    } else if (err.code === 'ENOTDIR') {
+      res.status(400).json({ error: 'path is not a directory', details: String(err) })
+    } else {
+      res.status(500).json({ error: 'flatten-dir failed', details: String(err) })
+    }
   }
 });
 
