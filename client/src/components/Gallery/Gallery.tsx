@@ -55,10 +55,6 @@ export default function Gallery({
   const scrollPositionRef = useRef<Map<string, number>>(new Map())
   const galleryContainerRef = useRef<HTMLDivElement | null>(null)
   
-  // 缓存键包含排序参数
-  const getCacheKey = (dir, sortBy, sortOrder) => 
-    `${dir}:::${sortBy}:${sortOrder}`
-
   // Cache: directory+sort -> { dirItems, totalItems, hasMore }
   const dataCacheRef = useRef<Map<string, {
     dirItems: MediaItem[]
@@ -225,13 +221,14 @@ export default function Gallery({
       }
     }
     console.log('[clearDirCache] Cleared cache for:', dir, 'and parents')
-  }, [effectiveDir, getCacheKey])
+  }, [effectiveDir])
 
   // Initialize or reinitialize data when entering directory or changing mode/tab
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     console.log('[useEffect loadItems] Triggered with:', { groupByFolder, effectiveDir, tab, sortBy, sortOrder })
     
-    const cacheKey = getCacheKey(effectiveDir, sortBy, sortOrder)
+    const cacheKey = `${effectiveDir || 'root'}:::${sortBy}:${sortOrder}`
     const cached = dataCacheRef.current.get(cacheKey)
     
     if (cached) {
@@ -250,11 +247,11 @@ export default function Gallery({
       setHasMore(true)
       loadItems(0)
     }
-  }, [groupByFolder, effectiveDir, tab, sortBy, sortOrder, loadItems, getCacheKey])
+  }, [groupByFolder, effectiveDir, tab, sortBy, sortOrder])
 
   // Cache data for current directory (including sort parameters in key)
   useEffect(() => {
-    const cacheKey = getCacheKey(effectiveDir, sortBy, sortOrder)
+    const cacheKey = `${effectiveDir || 'root'}:::${sortBy}:${sortOrder}`
     dataCacheRef.current.set(cacheKey, {
       dirItems,
       totalItems,
@@ -267,7 +264,7 @@ export default function Gallery({
       hasMore,
       fileOffset 
     })
-  }, [dirItems, totalItems, hasMore, fileOffset, effectiveDir, sortBy, sortOrder, getCacheKey])
+  }, [dirItems, totalItems, hasMore, fileOffset, effectiveDir, sortBy, sortOrder])
 
   // Restore scroll position after items are loaded or when directory changes
   useEffect(() => {
@@ -609,16 +606,6 @@ export default function Gallery({
       />
 
       <div style={{ marginTop: effectiveDir ? 0 : 16, paddingBottom: bottomPaddingHeight }}>
-        {(() => {
-          console.log('[Render] State:', {
-            groupByFolder,
-            effectiveDir,
-            displayItemsLength: displayItems.length,
-            hasMore,
-          })
-          return null
-        })()}
-
         <FileGallery
           columns={columns}
           columnGlobalIndices={columnGlobalIndices}
