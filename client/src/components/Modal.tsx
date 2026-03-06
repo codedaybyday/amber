@@ -1,5 +1,6 @@
 import React from 'react'
 import ImageViewer from './ImageViewer'
+import { useToast } from '../hooks/useToast'
 
 type Item = {
   id: string
@@ -21,6 +22,7 @@ export default function Modal({
   onClose: () => void
   onRemoveItem?: (id: string) => void
 }) {
+  const toast = useToast()
   const mediaRef = React.useRef<HTMLVideoElement | HTMLImageElement | null>(null)
   const innerRef = React.useRef<HTMLDivElement | null>(null)
   const touchStartYRef = React.useRef<number | null>(null)
@@ -35,6 +37,7 @@ export default function Modal({
   const doubleTapTimerRef = React.useRef<number | null>(null)
   const doubleTapCountRef = React.useRef(0)
   const controlsTimeoutRef = React.useRef<number | null>(null)
+  const isMultiTouchRef = React.useRef(false)  // Track if multi-touch is active
   const TOUCH_MOVE_THRESHOLD = 10 // 移动超过 10 像素则认为是平移，不触发长按
 
   const [isFullscreen, setIsFullscreen] = React.useState(false)
@@ -318,10 +321,19 @@ export default function Modal({
   }, [index, items, transitioning])
 
   function onTouchStart(e: React.TouchEvent) {
-    // 如果是多点触控（捏合），直接返回让 ImageViewer 处理
+    // 如果是多点触控（捏合），标记并取消长按，让 ImageViewer 处理
     if (e.touches.length > 1) {
+      isMultiTouchRef.current = true
+      // 立即取消长按定时器
+      if (longPressTimerRef.current) {
+        clearTimeout(longPressTimerRef.current)
+        longPressTimerRef.current = null
+      }
       return
     }
+    
+    // 单指触控，重置多触标记
+    isMultiTouchRef.current = false
     
     // if touch starts on a control (close button or video controls), don't treat it as navigation
     const target = e.target as HTMLElement
@@ -344,18 +356,29 @@ export default function Modal({
     
     resetControlsTimeout()
 
-    // 处理长按删除（1秒），但要检测是否在平移
+    // 处理长按删除（1秒），但要检测是否在平移或多触
     if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current)
     longPressTimerRef.current = window.setTimeout(() => {
-      // 只在没有移动过的情况下才执行删除
-      if (!longPressMoveTrackRef.current.hasMoved && !disliking && onRemoveItem) {
+      // 只在没有移动过、没有多触、且不在删除中的情况下才执行删除
+      if (!longPressMoveTrackRef.current.hasMoved && !isMultiTouchRef.current && !disliking && onRemoveItem) {
         doDislike()
       }
       longPressTimerRef.current = null
     }, 1000)
   }
   function onTouchMove(e: React.TouchEvent) {
-    // 检测是否超过移动阈值
+    // 检测多点触控（捏合操作开始）
+    if (e.touches.length > 1) {
+      isMultiTouchRef.current = true
+      // 立即取消长按定时器，防止多点触控中的长按删除
+      if (longPressTimerRef.current) {
+        clearTimeout(longPressTimerRef.current)
+        longPressTimerRef.current = null
+      }
+      return
+    }
+    
+    // 单指移动，检测是否超过移动阈值
     if (e.touches.length === 1 && longPressTimerRef.current) {
       const deltaX = Math.abs(e.touches[0].clientX - longPressMoveTrackRef.current.x)
       const deltaY = Math.abs(e.touches[0].clientY - longPressMoveTrackRef.current.y)
@@ -458,7 +481,7 @@ export default function Modal({
   async function doDislike(){
     if (disliking) return
     if (!onRemoveItem) return
-    if (!confirm('确定标记为“不喜欢”并将文件移至回收目录吗？')) return
+    if (!confirm('确定标记为"不喜欢"并将文件移至回收目录吗？')) return
     setDisliking(true)
     try{
       const res = await fetch('/api/dislike', {
@@ -468,16 +491,16 @@ export default function Modal({
       })
       const data = await res.json().catch(()=>({}))
       if (!res.ok) {
-        alert('移除失败: ' + (data?.error || res.status))
+        toast.error('移除失败: ' + (data?.error || res.status))
         setDisliking(false)
         return
       }
       // inform parent to remove from UI and close modal
       onRemoveItem(item.id)
-      alert('已标记为“不喜欢”，文件已移动到回收目录')
+      toast.success('已标记为"不喜欢"，文件已移动到回收目录')
     }catch(e){
       console.error('dislike failed', e)
-      alert('移除失败')
+      toast.error('移除失败')
     }finally{
       setDisliking(false)
     }

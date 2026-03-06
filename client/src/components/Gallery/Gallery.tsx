@@ -7,6 +7,7 @@ import Modal from '../Modal'
 import RenameDialog from '../RenameDialog'
 import { BreadcrumbNav } from '../BreadcrumbNav'
 import { SkeletonLoader } from '../SkeletonLoader'
+import { useToast } from '../../hooks/useToast'
 import { GalleryProps, MediaItem } from './types'
 import { DEBUG_USE_PLACEHOLDERS } from './types'
 const COL_BATCH = 8
@@ -24,6 +25,7 @@ export default function Gallery({
   const location = useLocation()
   const modalCloseTimeRef = useRef<number>(0)
   const MODAL_CLOSE_DEBOUNCE = 300
+  const toast = useToast()
 
   // Folder view state - enable groupByFolder by default for better UX
   const [groupByFolder, setGroupByFolder] = useState(true)
@@ -451,7 +453,7 @@ export default function Gallery({
       })
       const data = await res.json()
       if (!res.ok) {
-        alert('批量删除失败')
+        toast.error('批量删除失败')
         return
       }
       setDirItems((prev) => prev.filter((it) => !ids.includes(it.id)))
@@ -460,12 +462,12 @@ export default function Gallery({
       // Clear cache when content changes
       clearDirCache()
       loadItems()
-      alert(`已删除 ${data.results?.moved?.length || ids.length} 个文件`)
+      toast.success(`已删除 ${data.results?.moved?.length || ids.length} 个文件`)
     } catch (e) {
       console.error(e)
-      alert('批量删除失败')
+      toast.error('批量删除失败')
     }
-  }, [selectedIds, onRemoveItems, clearSelection, loadItems, clearDirCache])
+  }, [selectedIds, onRemoveItems, clearSelection, loadItems, clearDirCache, toast])
 
   // Rename handler
   const handleRenameConfirm = useCallback(async (newName: string) => {
@@ -481,7 +483,7 @@ export default function Gallery({
       })
       const data = await res.json()
       if (!res.ok) {
-        alert(`重命名失败: ${data.error}`)
+        toast.error(`重命名失败: ${data.error}`)
         return
       }
       // Update item in dirItems
@@ -493,13 +495,13 @@ export default function Gallery({
       // Clear cache to force reload
       clearDirCache()
       loadItems()
-      alert('重命名成功')
+      toast.success('重命名成功')
       setRenameItem(null)
     } catch (e) {
       console.error(e)
-      alert('重命名失败')
+      toast.error('重命名失败')
     }
-  }, [renameItem, loadItems, clearDirCache])
+  }, [renameItem, loadItems, clearDirCache, toast])
 
   // Handle rename selected (called from Tabs when one item is selected)
   const handleRenameSelected = useCallback(() => {
@@ -534,19 +536,19 @@ export default function Gallery({
       })
       const data = await res.json()
       if (!res.ok) {
-        alert(`操作失败: ${data.error || res.statusText}`)
+        toast.error(`操作失败: ${data.error || res.statusText}`)
         return
       }
       // Clear cache when content changes
       clearDirCache()
       // Reload items to reflect the changes
       loadItems(0)
-      alert('目录已打平，文件已移动到上一级')
+      toast.success('目录已打平，文件已移动到上一级')
     } catch (e) {
       console.error('Flatten directory failed:', e)
-      alert('操作失败')
+      toast.error('操作失败')
     }
-  }, [singleSubdir, effectiveDir, loadItems, clearDirCache])
+  }, [singleSubdir, effectiveDir, loadItems, clearDirCache, toast])
 
   // Column distribution and infinite scroll (row-major layout for masonry)
   // 按行优先分配：1,2,3,4 在第一行，5,6,7,8 在第二行，等等
@@ -687,7 +689,7 @@ export default function Gallery({
       />
 
       <div style={{ marginTop: effectiveDir ? 0 : 16, paddingBottom: bottomPaddingHeight }}>
-        {dirItems.length === 0 && !loadingMore ? (
+        {dirItems.length === 0 && loadingMore ? (
           <SkeletonLoader count={12} cols={cols} />
         ) : (
           <FileGallery
