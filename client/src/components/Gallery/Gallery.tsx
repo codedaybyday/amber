@@ -5,6 +5,8 @@ import { FileGallery } from './FileGallery'
 import { FilterBar, SortBy, SortOrder } from './FilterBar'
 import Modal from '../Modal'
 import RenameDialog from '../RenameDialog'
+import { BreadcrumbNav } from '../BreadcrumbNav'
+import { SkeletonLoader } from '../SkeletonLoader'
 import { GalleryProps, MediaItem } from './types'
 import { DEBUG_USE_PLACEHOLDERS } from './types'
 const COL_BATCH = 8
@@ -31,6 +33,9 @@ export default function Gallery({
   const [totalItems, setTotalItems] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(true)
+  
+  // Track all items in directory (for determining if folders exist, regardless of tab/filter)
+  const [allDirItems, setAllDirItems] = useState<MediaItem[]>([])
 
   // Selection mode state
   const [selectionMode, setSelectionMode] = useState(false)
@@ -62,6 +67,10 @@ export default function Gallery({
     hasMore: boolean
     fileOffset: number
   }>>(new Map())
+  
+  // Track whether each directory has folders (directory -> boolean)
+  // This persists even when tab/filter changes
+  const dirHasFoldersRef = useRef<Map<string, boolean>>(new Map())
 
   // Responsive columns
   useEffect(() => {
@@ -80,6 +89,28 @@ export default function Gallery({
   const effectiveDir = currentDir
   // Use unified API for both modes: dirItems contains the loaded data
   let displayItems = dirItems.length > 0 ? dirItems : items
+
+  // Check if there are any folders in the directory
+  // Strategy: Use the ref to remember if we've ever seen folders in this directory
+  // This way, even if current tab filters out folders, we still show the toggle button
+  let hasFolders = false
+  
+  const dirKey = effectiveDir || 'root'
+  
+  // 1. First check allDirItems (independent loading of all types)
+  if (allDirItems.length > 0) {
+    hasFolders = allDirItems.some((item) => item.isDir)
+    dirHasFoldersRef.current.set(dirKey, hasFolders)
+  }
+  // 2. Then check displayItems (current tab data)
+  else if (displayItems.some((item) => item.isDir)) {
+    hasFolders = true
+    dirHasFoldersRef.current.set(dirKey, true)
+  }
+  // 3. Finally check ref (remember if we've seen folders in this directory before)
+  else {
+    hasFolders = dirHasFoldersRef.current.get(dirKey) ?? false
+  }
 
   // Apply client-side filtering based on user preferences
   displayItems = displayItems.filter((item) => {
@@ -223,13 +254,57 @@ export default function Gallery({
     console.log('[clearDirCache] Cleared cache for:', dir, 'and parents')
   }, [effectiveDir])
 
+  // Load items to check if directory has folders (independent of current tab and mode)
+  const loadAllItemsForFolderCheck = useCallback(async () => {
+    try {
+      const params = new URLSearchParams()
+      params.set('type', 'all')  // Always fetch all types to check for folders
+      params.set('offset', '0')
+      params.set('limit', '100')  // Limit for performance, we just need to know if folders exist
+      params.set('mode', 'folder')  // Always use 'folder' mode to ensure we get folders in response
+      
+      if (effectiveDir) {
+        params.set('dir', effectiveDir)
+      }
+      
+      const url = `/api/items?${params.toString()}`
+      const r = await fetch(url)
+      const data = await r.json()
+      const items = data.items || []
+      
+      const mappedItems: MediaItem[] = items.map((item: any) => ({
+        id: item.id,
+        name: item.name,
+        url: item.url,
+        type: item.type,
+        relativePath: item.relativePath,
+        isDir: item.isDir,
+        count: item.count,
+        thumb: item.thumb,
+        ext: item.ext,
+        size: item.size,
+      }))
+      
+      setAllDirItems(mappedItems)
+      console.log('[loadAllItemsForFolderCheck] Found', mappedItems.length, 'items, has folders:', mappedItems.some(it => it.isDir))
+    } catch (e) {
+      console.error('[loadAllItemsForFolderCheck] Error:', e)
+    }
+  }, [effectiveDir])
+
   // Initialize or reinitialize data when entering directory or changing mode/tab
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     console.log('[useEffect loadItems] Triggered with:', { groupByFolder, effectiveDir, tab, sortBy, sortOrder })
     
-    // 缓存键需要包含 groupByFolder，因为不同模式返回不同数据
-    const cacheKey = `${effectiveDir || 'root'}:::${groupByFolder ? 'folder' : 'flat'}:::${sortBy}:${sortOrder}`
+    // When entering a new directory, load all items to check for folders
+    if (effectiveDir !== undefined) {
+      setAllDirItems([])
+      loadAllItemsForFolderCheck()
+    }
+    
+    // 缓存键需要包含 groupByFolder 和 tab，因为不同模式/tab 返回不同数据
+    const cacheKey = `${effectiveDir || 'root'}:::${groupByFolder ? 'folder' : 'flat'}:::${sortBy}:${sortOrder}:::${tab}`
     const cached = dataCacheRef.current.get(cacheKey)
     
     if (cached) {
@@ -250,9 +325,9 @@ export default function Gallery({
     }
   }, [groupByFolder, effectiveDir, tab, sortBy, sortOrder])
 
-  // Cache data for current directory (including sort parameters in key)
+  // Cache data for current directory (including sort parameters AND tab in key)
   useEffect(() => {
-    const cacheKey = `${effectiveDir || 'root'}:::${groupByFolder ? 'folder' : 'flat'}:::${sortBy}:${sortOrder}`
+    const cacheKey = `${effectiveDir || 'root'}:::${groupByFolder ? 'folder' : 'flat'}:::${sortBy}:${sortOrder}:::${tab}`
     dataCacheRef.current.set(cacheKey, {
       dirItems,
       totalItems,
@@ -265,7 +340,7 @@ export default function Gallery({
       hasMore,
       fileOffset 
     })
-  }, [dirItems, totalItems, hasMore, fileOffset, effectiveDir, groupByFolder, sortBy, sortOrder])
+  }, [dirItems, totalItems, hasMore, fileOffset, effectiveDir, groupByFolder, sortBy, sortOrder, tab])
 
   // Restore scroll position after items are loaded or when directory changes
   useEffect(() => {
@@ -589,7 +664,12 @@ export default function Gallery({
         onRenameSelected={handleRenameSelected}
         singleSubdir={singleSubdir}
         onFlattenDirectory={handleFlattenDirectory}
+        hasFolders={hasFolders}
       />
+
+      {effectiveDir && (
+        <BreadcrumbNav currentPath={effectiveDir} onNavigate={navigateToDir} />
+      )}
 
       <FilterBar
         sortBy={sortBy}
@@ -607,17 +687,21 @@ export default function Gallery({
       />
 
       <div style={{ marginTop: effectiveDir ? 0 : 16, paddingBottom: bottomPaddingHeight }}>
-        <FileGallery
-          columns={columns}
-          columnGlobalIndices={columnGlobalIndices}
-          visiblePerCol={visiblePerCol}
-          selectionMode={selectionMode}
-          effectiveDir={effectiveDir}
-          selectedIds={selectedIds}
-          onToggleSelect={toggleSelect}
-          onCardClick={handleCardClick}
-          onCardLongPress={handleCardLongPress}
-        />
+        {dirItems.length === 0 && !loadingMore ? (
+          <SkeletonLoader count={12} cols={cols} />
+        ) : (
+          <FileGallery
+            columns={columns}
+            columnGlobalIndices={columnGlobalIndices}
+            visiblePerCol={visiblePerCol}
+            selectionMode={selectionMode}
+            effectiveDir={effectiveDir}
+            selectedIds={selectedIds}
+            onToggleSelect={toggleSelect}
+            onCardClick={handleCardClick}
+            onCardLongPress={handleCardLongPress}
+          />
+        )}
 
         <div style={{ textAlign: 'center', padding: '12px' }}>
           {loadingMore && <div className="loading">加载中…</div>}

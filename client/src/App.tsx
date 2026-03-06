@@ -1,6 +1,7 @@
 import React from 'react'
 import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom'
 import Gallery from './components/Gallery'
+import { ToastContainer } from './components/Toast/ToastContainer'
 
 // 带有路由逻辑的主页面组件
 function AppContent() {
@@ -42,6 +43,7 @@ function AppContent() {
 export default function App() {
   return (
     <BrowserRouter basename="/">
+      <ToastContainer />
       <Routes>
         <Route path="*" element={<AppContent />} />
       </Routes>

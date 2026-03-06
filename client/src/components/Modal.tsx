@@ -1,4 +1,5 @@
 import React from 'react'
+import ImageViewer from './ImageViewer'
 
 type Item = {
   id: string
@@ -26,11 +27,23 @@ export default function Modal({
   const touchingControlRef = React.useRef(false)
   const lastNavTimeRef = React.useRef(0)
   const NAV_COOLDOWN = 400
+  
+  // Gesture and touch event refs
+  const touchStartXRef = React.useRef(0)
+  const longPressMoveTrackRef = React.useRef({ x: 0, y: 0, hasMoved: false })
+  const longPressTimerRef = React.useRef<number | null>(null)
+  const doubleTapTimerRef = React.useRef<number | null>(null)
+  const doubleTapCountRef = React.useRef(0)
+  const controlsTimeoutRef = React.useRef<number | null>(null)
+  const TOUCH_MOVE_THRESHOLD = 10 // 移动超过 10 像素则认为是平移，不触发长按
 
   const [isFullscreen, setIsFullscreen] = React.useState(false)
   const [playing, setPlaying] = React.useState(false)
   const [duration, setDuration] = React.useState(0)
   const [current, setCurrent] = React.useState(0)
+  const [disliking, setDisliking] = React.useState(false)
+  const [showControls, setShowControls] = React.useState(true)
+  const [isGestureActive, setIsGestureActive] = React.useState(false)
 
   const item = items[index]
   const currentIsImage = item.type === 'image'
@@ -305,6 +318,11 @@ export default function Modal({
   }, [index, items, transitioning])
 
   function onTouchStart(e: React.TouchEvent) {
+    // 如果是多点触控（捏合），直接返回让 ImageViewer 处理
+    if (e.touches.length > 1) {
+      return
+    }
+    
     // if touch starts on a control (close button or video controls), don't treat it as navigation
     const target = e.target as HTMLElement
     if (target && target.closest && target.closest('.video-controls, .topbar')) {
@@ -314,18 +332,46 @@ export default function Modal({
     }
     touchingControlRef.current = false
     e.stopPropagation()
-    touchStartYRef.current = e.touches[0].clientY
+    
+    // 记录触摸开始位置，用于检测是否移动
+    const startX = e.touches[0].clientX
+    const startY = e.touches[0].clientY
+    touchStartXRef.current = startX
+    touchStartYRef.current = startY
+    
+    // 初始化长按移动追踪
+    longPressMoveTrackRef.current = { x: startX, y: startY, hasMoved: false }
+    
     resetControlsTimeout()
 
-    // 处理长按删除（1秒）
+    // 处理长按删除（1秒），但要检测是否在平移
     if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current)
     longPressTimerRef.current = window.setTimeout(() => {
-      if (!disliking && onRemoveItem) {
+      // 只在没有移动过的情况下才执行删除
+      if (!longPressMoveTrackRef.current.hasMoved && !disliking && onRemoveItem) {
         doDislike()
       }
       longPressTimerRef.current = null
     }, 1000)
   }
+  function onTouchMove(e: React.TouchEvent) {
+    // 检测是否超过移动阈值
+    if (e.touches.length === 1 && longPressTimerRef.current) {
+      const deltaX = Math.abs(e.touches[0].clientX - longPressMoveTrackRef.current.x)
+      const deltaY = Math.abs(e.touches[0].clientY - longPressMoveTrackRef.current.y)
+      const totalDelta = Math.sqrt(deltaX * deltaX + deltaY * deltaY)
+      
+      if (totalDelta > TOUCH_MOVE_THRESHOLD) {
+        // 移动超过阈值，标记为已移动，取消长按定时器
+        longPressMoveTrackRef.current.hasMoved = true
+        if (longPressTimerRef.current) {
+          clearTimeout(longPressTimerRef.current)
+          longPressTimerRef.current = null
+        }
+      }
+    }
+  }
+
   function onTouchEnd(e: React.TouchEvent) {
     // 清除长按计时器
     if (longPressTimerRef.current) {
@@ -337,9 +383,22 @@ export default function Modal({
       touchingControlRef.current = false
       return
     }
+    
+    // 如果捏合手势活跃，不处理导航
+    if (isGestureActive) {
+      touchStartYRef.current = null
+      touchStartXRef.current = 0
+      return
+    }
+    
     if (transitioning) return
     e.stopPropagation()
 
+    // 检测移动距离 - 如果移动超过阈值，说明是平移/滑动，不是长按
+    const deltaX = Math.abs(e.changedTouches[0].clientX - touchStartXRef.current)
+    const deltaY = Math.abs(e.changedTouches[0].clientY - (touchStartYRef.current ?? 0))
+    const totalDelta = Math.sqrt(deltaX * deltaX + deltaY * deltaY)
+    
     // 处理双击关闭
     const now = Date.now()
     if (!doubleTapTimerRef.current) {
@@ -364,24 +423,18 @@ export default function Modal({
     }
 
     if (touchStartYRef.current == null) return
-    const delta = e.changedTouches[0].clientY - touchStartYRef.current
-    if (Math.abs(delta) > 50 && now - lastNavTimeRef.current > NAV_COOLDOWN) {
+    const deltaSwipe = e.changedTouches[0].clientY - touchStartYRef.current
+    if (Math.abs(deltaSwipe) > 50 && now - lastNavTimeRef.current > NAV_COOLDOWN) {
       // only prevent default if we actually perform a swipe navigation
       e.preventDefault()
-      if (delta < 0) next()
+      if (deltaSwipe < 0) next()
       else prev()
       lastNavTimeRef.current = now
     }
     touchStartYRef.current = null
+    touchStartXRef.current = 0
   }
 
-  const [disliking, setDisliking] = React.useState(false)
-  const [showControls, setShowControls] = React.useState(true)
-  const controlsTimeoutRef = React.useRef<number | null>(null)
-  const doubleTapTimerRef = React.useRef<number | null>(null)
-  const doubleTapCountRef = React.useRef(0)
-  const longPressTimerRef = React.useRef<number | null>(null)
-  
   // Progress bar drag state
   const progressBarRef = React.useRef<HTMLDivElement | null>(null)
   const isDraggingProgressRef = React.useRef(false)
@@ -448,7 +501,7 @@ export default function Modal({
         ref={innerRef}
         onClick={(e) => e.stopPropagation()}
         onTouchStart={onTouchStart}
-        onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
+        onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         onWheel={onWheel}
       >
@@ -558,7 +611,12 @@ export default function Modal({
             >
               {item.type === 'image' ? (
                 <div className="image-wrap" ref={(el) => (mediaRef.current = el as any)}>
-                  <img src={item.url} alt={item.name} />
+                  <ImageViewer 
+                    src={item.url} 
+                    alt={item.name}
+                    onGestureStart={() => setIsGestureActive(true)}
+                    onGestureEnd={() => setIsGestureActive(false)}
+                  />
                 </div>
               ) : (
                 <div className="video-wrap">
