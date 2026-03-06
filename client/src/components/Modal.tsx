@@ -1,6 +1,6 @@
 import React from 'react'
 import ImageViewer from './ImageViewer'
-import { useToast } from '../hooks/useToast'
+import { useToast, useConfirm } from '../hooks/useToast'
 
 type Item = {
   id: string
@@ -23,6 +23,7 @@ export default function Modal({
   onRemoveItem?: (id: string) => void
 }) {
   const toast = useToast()
+  const confirm = useConfirm()
   const mediaRef = React.useRef<HTMLVideoElement | HTMLImageElement | null>(null)
   const innerRef = React.useRef<HTMLDivElement | null>(null)
   const touchStartYRef = React.useRef<number | null>(null)
@@ -321,6 +322,9 @@ export default function Modal({
   }, [index, items, transitioning])
 
   function onTouchStart(e: React.TouchEvent) {
+    // 立即阻止默认行为，防止文本选择、放大等浏览器默认行为
+    e.preventDefault()
+    
     // 如果是多点触控（捏合），标记并取消长按，让 ImageViewer 处理
     if (e.touches.length > 1) {
       isMultiTouchRef.current = true
@@ -361,7 +365,17 @@ export default function Modal({
     longPressTimerRef.current = window.setTimeout(() => {
       // 只在没有移动过、没有多触、且不在删除中的情况下才执行删除
       if (!longPressMoveTrackRef.current.hasMoved && !isMultiTouchRef.current && !disliking && onRemoveItem) {
-        doDislike()
+        // 使用同步 ask() 方法立即显示确认对话框
+        confirm.ask(
+          '确定标记为"不喜欢"并将文件移至回收目录吗？',
+          '删除确认',
+          {
+            isDangerous: true,
+            onConfirm: () => {
+              performDislike()
+            }
+          }
+        )
       }
       longPressTimerRef.current = null
     }, 1000)
@@ -478,10 +492,10 @@ export default function Modal({
     }
   }, [])
 
-  async function doDislike(){
+  // 实际执行删除的逻辑
+  async function performDislike(){
     if (disliking) return
     if (!onRemoveItem) return
-    if (!confirm('确定标记为"不喜欢"并将文件移至回收目录吗？')) return
     setDisliking(true)
     try{
       const res = await fetch('/api/dislike', {
@@ -506,6 +520,19 @@ export default function Modal({
     }
   }
 
+  // 弹出确认对话框后删除
+  async function doDislike(){
+    if (disliking) return
+    if (!onRemoveItem) return
+    const confirmed = await confirm.show(
+      '确定标记为"不喜欢"并将文件移至回收目录吗？',
+      '删除确认',
+      { isDangerous: true }
+    )
+    if (!confirmed) return
+    performDislike()
+  }
+
   function onWheel(e: React.WheelEvent) {
     if (transitioning) return
     e.stopPropagation()
@@ -527,6 +554,12 @@ export default function Modal({
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         onWheel={onWheel}
+        style={{
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          WebkitTouchCallout: 'none',
+          touchAction: 'manipulation',
+        }}
       >
         {/* 顶部快速访问按钮 - 需要时可开启 */}
         {false && (

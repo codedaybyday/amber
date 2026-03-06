@@ -7,7 +7,7 @@ import Modal from '../Modal'
 import RenameDialog from '../RenameDialog'
 import { BreadcrumbNav } from '../BreadcrumbNav'
 import { SkeletonLoader } from '../SkeletonLoader'
-import { useToast } from '../../hooks/useToast'
+import { useToast, useConfirm } from '../../hooks/useToast'
 import { GalleryProps, MediaItem } from './types'
 import { DEBUG_USE_PLACEHOLDERS } from './types'
 const COL_BATCH = 8
@@ -26,6 +26,7 @@ export default function Gallery({
   const modalCloseTimeRef = useRef<number>(0)
   const MODAL_CLOSE_DEBOUNCE = 300
   const toast = useToast()
+  const confirm = useConfirm()
 
   // Folder view state - enable groupByFolder by default for better UX
   const [groupByFolder, setGroupByFolder] = useState(true)
@@ -443,7 +444,12 @@ export default function Gallery({
 
   const deleteSelected = useCallback(async () => {
     if (selectedIds.size === 0) return
-    if (!confirm(`确定删除 ${selectedIds.size} 个文件吗？（将移至回收目录）`)) return
+    const confirmed = await confirm.show(
+      `确定删除 ${selectedIds.size} 个文件吗？（将移至回收目录）`,
+      '删除确认',
+      { isDangerous: true }
+    )
+    if (!confirmed) return
     const ids = Array.from(selectedIds)
     try {
       const res = await fetch('/api/dislike', {
@@ -467,7 +473,7 @@ export default function Gallery({
       console.error(e)
       toast.error('批量删除失败')
     }
-  }, [selectedIds, onRemoveItems, clearSelection, loadItems, clearDirCache, toast])
+  }, [selectedIds, onRemoveItems, clearSelection, loadItems, clearDirCache, toast, confirm])
 
   // Rename handler
   const handleRenameConfirm = useCallback(async (newName: string) => {
@@ -524,7 +530,12 @@ export default function Gallery({
   // Flatten directory: move all files from subdirectory to parent, then delete the empty subdirectory
   const handleFlattenDirectory = useCallback(async () => {
     if (!singleSubdir || !effectiveDir) return
-    if (!confirm(`确定要将 "${singleSubdir.name}" 中的所有文件移动到上一级目录，并删除该目录吗？`)) return
+    const confirmed = await confirm.show(
+      `确定要将 "${singleSubdir.name}" 中的所有文件移动到上一级目录，并删除该目录吗？`,
+      '目录打平确认',
+      { isDangerous: true }
+    )
+    if (!confirmed) return
 
     try {
       const res = await fetch('/api/flatten-dir', {
@@ -548,7 +559,7 @@ export default function Gallery({
       console.error('Flatten directory failed:', e)
       toast.error('操作失败')
     }
-  }, [singleSubdir, effectiveDir, loadItems, clearDirCache, toast])
+  }, [singleSubdir, effectiveDir, loadItems, clearDirCache, toast, confirm])
 
   // Column distribution and infinite scroll (row-major layout for masonry)
   // 按行优先分配：1,2,3,4 在第一行，5,6,7,8 在第二行，等等
