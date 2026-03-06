@@ -228,7 +228,8 @@ export default function Gallery({
   useEffect(() => {
     console.log('[useEffect loadItems] Triggered with:', { groupByFolder, effectiveDir, tab, sortBy, sortOrder })
     
-    const cacheKey = `${effectiveDir || 'root'}:::${sortBy}:${sortOrder}`
+    // 缓存键需要包含 groupByFolder，因为不同模式返回不同数据
+    const cacheKey = `${effectiveDir || 'root'}:::${groupByFolder ? 'folder' : 'flat'}:::${sortBy}:${sortOrder}`
     const cached = dataCacheRef.current.get(cacheKey)
     
     if (cached) {
@@ -251,7 +252,7 @@ export default function Gallery({
 
   // Cache data for current directory (including sort parameters in key)
   useEffect(() => {
-    const cacheKey = `${effectiveDir || 'root'}:::${sortBy}:${sortOrder}`
+    const cacheKey = `${effectiveDir || 'root'}:::${groupByFolder ? 'folder' : 'flat'}:::${sortBy}:${sortOrder}`
     dataCacheRef.current.set(cacheKey, {
       dirItems,
       totalItems,
@@ -264,7 +265,7 @@ export default function Gallery({
       hasMore,
       fileOffset 
     })
-  }, [dirItems, totalItems, hasMore, fileOffset, effectiveDir, sortBy, sortOrder])
+  }, [dirItems, totalItems, hasMore, fileOffset, effectiveDir, groupByFolder, sortBy, sortOrder])
 
   // Restore scroll position after items are loaded or when directory changes
   useEffect(() => {

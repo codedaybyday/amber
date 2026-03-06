@@ -1,4 +1,4 @@
-export const DEBUG_USE_PLACEHOLDERS = false;
+export const DEBUG_USE_PLACEHOLDERS = true;
 
 // 统一的文件/文件夹类型
 export interface MediaItem {

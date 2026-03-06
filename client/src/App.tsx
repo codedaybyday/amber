@@ -41,7 +41,7 @@ function AppContent() {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/">
       <Routes>
         <Route path="*" element={<AppContent />} />
       </Routes>

@@ -98,8 +98,9 @@ export function Tabs({
             <button 
               onClick={onToggleGroupByFolder}
               style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
+              title={groupByFolder ? '切换到平铺文件视图' : '切换到文件夹聚合视图'}
             >
-              {groupByFolder ? '按文件' : '按文件夹'}
+              {groupByFolder ? '📁 文件夹' : '📄 文件'}
             </button>
           </div>
         </div>
