@@ -498,10 +498,15 @@ export default function Modal({
     if (!onRemoveItem) return
     setDisliking(true)
     try{
+      // 使用 relativePath 而不是 id，确保收藏 tab 中的文件也能正确删除
+      const deletePayload = item.relativePath 
+        ? { path: item.relativePath }
+        : { id: item.id }
+      
       const res = await fetch('/api/dislike', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: item.id })
+        body: JSON.stringify(deletePayload)
       })
       const data = await res.json().catch(()=>({}))
       if (!res.ok) {

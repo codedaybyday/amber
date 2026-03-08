@@ -11,16 +11,18 @@ function AppContent() {
 
   // 从 URL 参数中获取 type 和 dir
   const searchParams = new URLSearchParams(location.search)
-  const type = (searchParams.get('type') as 'all' | 'image' | 'video') || 'all'
+  const type = (searchParams.get('type') as 'all' | 'image' | 'video' | 'favorite') || 'all'
   const dir = searchParams.get('dir') || null
 
-  function handleSetType(t: 'all' | 'image' | 'video') {
+  function handleSetType(t: 'all' | 'image' | 'video' | 'favorite') {
     const params = new URLSearchParams(searchParams)
     if (t === 'all') {
       params.delete('type')
     } else {
       params.set('type', t)
     }
+    // 切换到收藏 tab 时保留 dir 参数，以支持在收藏文件夹中导航
+    // 不删除 dir 参数 - 允许在收藏 tab 中进行目录导航
     navigate({ search: params.toString() })
   }
 

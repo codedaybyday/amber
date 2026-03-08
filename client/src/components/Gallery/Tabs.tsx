@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react'
 import { MediaItem } from './types'
 
 interface TabsProps {
-  tab: 'all' | 'image' | 'video'
-  setTab: (t: 'all' | 'image' | 'video') => void
+  tab: 'all' | 'image' | 'video' | 'favorite'
+  setTab: (t: 'all' | 'image' | 'video' | 'favorite') => void
   groupByFolder: boolean
   onToggleGroupByFolder: () => void
   effectiveDir: string | null
@@ -96,6 +96,13 @@ export function Tabs({
               style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
             >
               视频
+            </button>
+            <button
+              className={`tab ${tab === 'favorite' ? 'active' : ''}`}
+              onClick={() => setTab('favorite')}
+              style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
+            >
+              ⭐ 收藏
             </button>
           </div>
 

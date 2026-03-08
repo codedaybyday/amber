@@ -155,9 +155,14 @@ export default function Gallery({
 
     try {
       const params = new URLSearchParams()
-      params.set('type', tab)
-      params.set('offset', String(offset))
-      params.set('limit', String(fileLimit))
+      const offset_val = String(offset)
+      const limit_val = String(fileLimit)
+      
+      // Add sort parameters
+      params.set('sortBy', sortBy)
+      params.set('sortOrder', sortOrder)
+      params.set('offset', offset_val)
+      params.set('limit', limit_val)
       
       // Set mode based on groupByFolder
       // - groupByFolder=true: mode=folder (return folders + direct files)
@@ -165,15 +170,24 @@ export default function Gallery({
       const mode = groupByFolder ? 'folder' : 'flat'
       params.set('mode', mode)
       
-      // Add sort parameters
-      params.set('sortBy', sortBy)
-      params.set('sortOrder', sortOrder)
+      let url: string
       
-      if (effectiveDir) {
-        params.set('dir', effectiveDir)
+      if (tab === 'favorite') {
+        // 收藏 tab 使用 /api/favorites 端点
+        params.set('type', 'all')
+        // 支持在收藏 tab 中导航到收藏文件夹的内容
+        if (effectiveDir) {
+          params.set('dir', effectiveDir)
+        }
+        url = `/api/favorites?${params.toString()}`
+      } else {
+        // 其他 tab 使用 /api/items 端点
+        params.set('type', tab)
+        if (effectiveDir) {
+          params.set('dir', effectiveDir)
+        }
+        url = `/api/items?${params.toString()}`
       }
-      
-      const url = `/api/items?${params.toString()}`
       
       console.log('[loadItems] Loading items:', {
         url,
@@ -208,6 +222,7 @@ export default function Gallery({
         thumb: item.thumb,
         ext: item.ext,
         size: item.size,
+        isFavorite: item.isFavorite,
       }))
 
       if (offset === 0) {
@@ -257,8 +272,28 @@ export default function Gallery({
     console.log('[clearDirCache] Cleared cache for:', dir, 'and parents')
   }, [effectiveDir])
 
+  // Clear cache and refresh data when tab changes
+  useEffect(() => {
+    console.log('[useEffect tab change] Tab changed to:', tab)
+    // Clear all cached data for current directory when tab changes to force refresh
+    const cacheKeyPrefix = effectiveDir || 'root'
+    for (const key of dataCacheRef.current.keys()) {
+      // Clear cache entries for the current directory regardless of tab
+      if (key.startsWith(cacheKeyPrefix + ':::')) {
+        dataCacheRef.current.delete(key)
+        console.log('[useEffect tab change] Cleared cache key:', key)
+      }
+    }
+  }, [tab])
+
   // Load items to check if directory has folders (independent of current tab and mode)
   const loadAllItemsForFolderCheck = useCallback(async () => {
+    // 收藏 tab 不需要检查文件夹
+    if (tab === 'favorite') {
+      setAllDirItems([])
+      return
+    }
+    
     try {
       const params = new URLSearchParams()
       params.set('type', 'all')  // Always fetch all types to check for folders
@@ -293,7 +328,7 @@ export default function Gallery({
     } catch (e) {
       console.error('[loadAllItemsForFolderCheck] Error:', e)
     }
-  }, [effectiveDir])
+  }, [effectiveDir, tab])
 
   // Initialize or reinitialize data when entering directory or changing mode/tab
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -310,6 +345,7 @@ export default function Gallery({
     const cacheKey = `${effectiveDir || 'root'}:::${groupByFolder ? 'folder' : 'flat'}:::${sortBy}:${sortOrder}:::${tab}`
     const cached = dataCacheRef.current.get(cacheKey)
     
+    // 切换 tab 时，清除缓存并强制刷新数据
     if (cached) {
       // Restore from cache
       console.log('[useEffect] Restoring from cache for:', cacheKey)
@@ -561,6 +597,42 @@ export default function Gallery({
     }
   }, [singleSubdir, effectiveDir, loadItems, clearDirCache, toast, confirm])
 
+  // Toggle favorite status for an item
+  const handleToggleFavorite = useCallback(async (path: string, isFavorite: boolean) => {
+    try {
+      const res = await fetch('/api/favorite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          path,
+          isFavorite,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        toast.error(`操作失败: ${data.error}`)
+        return
+      }
+      
+      if (isFavorite) {
+        // 添加到收藏：只更新状态
+        setDirItems((prev) =>
+          prev.map((it) =>
+            it.relativePath === path ? { ...it, isFavorite } : it
+          )
+        )
+        toast.success('已添加到收藏')
+      } else {
+        // 取消收藏：删除该项（从列表中移除）
+        setDirItems((prev) => prev.filter((it) => it.relativePath !== path))
+        toast.success('已从收藏中移除')
+      }
+    } catch (e) {
+      console.error('Toggle favorite failed:', e)
+      toast.error('操作失败')
+    }
+  }, [toast])
+
   // Column distribution and infinite scroll (row-major layout for masonry)
   // 按行优先分配：1,2,3,4 在第一行，5,6,7,8 在第二行，等等
   // 而不是列优先：1,5,9 在第一列，2,6,10 在第二列
@@ -609,7 +681,7 @@ export default function Gallery({
       toggleSelect(item.id)
     } else {
       if (item.isDir) {
-        // Navigate into folder
+        // Navigate into folder - support in all tabs including favorite
         navigateToDir(item.relativePath || null)
       } else {
         // Prevent reopening modal if just closed (avoid event bubble)
@@ -713,6 +785,7 @@ export default function Gallery({
             onToggleSelect={toggleSelect}
             onCardClick={handleCardClick}
             onCardLongPress={handleCardLongPress}
+            onToggleFavorite={handleToggleFavorite}
           />
         )}
 

@@ -13,12 +13,13 @@ export interface MediaItem {
   ext?: string
   size?: number  // 文件大小（字节），或文件夹中所有文件的总大小
   mtime?: number  // 修改时间戳
+  isFavorite?: boolean  // 是否为收藏项
 }
 
 export interface GalleryProps {
   items: MediaItem[]
-  tab: 'all' | 'image' | 'video'
-  setTab: (t: 'all' | 'image' | 'video') => void
+  tab: 'all' | 'image' | 'video' | 'favorite'
+  setTab: (t: 'all' | 'image' | 'video' | 'favorite') => void
   currentDir: string | null
   onRemoveItem: (id: string) => void
   onRemoveItems?: (ids: string[]) => void

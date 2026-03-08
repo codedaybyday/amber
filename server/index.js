@@ -624,11 +624,14 @@ app.post('/api/dislike', async (req, res) => {
     if (ids.length === 0 && paths.length === 0) return res.status(400).json({ error: 'missing id(s) or path(s)' })
 
     const results = { moved: [], failed: [] }
+    const metadata = await getCachedMetadata()
+    let metadataChanged = false
 
     // helper to process a single abs path (supports both files and directories)
     async function processAbs(abs) {
       try {
         const stat = await fs.stat(abs)
+        const relPath = path.relative(MEDIA_ROOT, abs).split(path.sep).join('/')
         
         // Handle both files and directories
         if (stat.isFile()) {
@@ -639,6 +642,23 @@ app.post('/api/dislike', async (req, res) => {
           } catch (e) {}
         } else if (!stat.isDirectory()) {
           throw new Error('not a file or directory')
+        }
+        
+        // Remove from favorites if it exists
+        if (metadata.favorites.has(relPath)) {
+          metadata.favorites.delete(relPath)
+          metadataChanged = true
+        }
+        
+        // Also remove any favorites that are children of this directory
+        if (stat.isDirectory()) {
+          const prefix = relPath + '/'
+          for (const favPath of metadata.favorites) {
+            if (favPath.startsWith(prefix)) {
+              metadata.favorites.delete(favPath)
+              metadataChanged = true
+            }
+          }
         }
         
         const dest = await moveToTrash(abs)
@@ -670,6 +690,11 @@ app.post('/api/dislike', async (req, res) => {
       } catch (e) {
         results.failed.push({ path: p, error: String(e) })
       }
+    }
+
+    // Save metadata if changed
+    if (metadataChanged) {
+      await saveMetadata(metadata)
     }
 
     // invalidate cache so subsequent /api/files won't return these
@@ -752,6 +777,278 @@ app.post('/api/flatten-dir', async (req, res) => {
     } else {
       res.status(500).json({ error: 'flatten-dir failed', details: String(err) })
     }
+  }
+});
+
+// Metadata storage for favorites (stored in .metadata file in server directory)
+const METADATA_FILE = path.join(__dirname, '.metadata.json');
+
+async function loadMetadata() {
+  try {
+    if (existsSync(METADATA_FILE)) {
+      const content = await fs.readFile(METADATA_FILE, 'utf-8')
+      return JSON.parse(content)
+    }
+  } catch (e) {
+    console.warn('Failed to load metadata:', e.message)
+  }
+  return { favorites: new Set() }
+}
+
+async function saveMetadata(metadata) {
+  try {
+    // Convert Set to Array for JSON serialization
+    const data = {
+      favorites: Array.from(metadata.favorites)
+    }
+    await fs.writeFile(METADATA_FILE, JSON.stringify(data, null, 2))
+  } catch (e) {
+    console.error('Failed to save metadata:', e.message)
+  }
+}
+
+// Cache metadata in memory
+let cachedMetadata = null
+
+async function getCachedMetadata() {
+  if (!cachedMetadata) {
+    const data = await loadMetadata()
+    cachedMetadata = {
+      favorites: new Set(data.favorites || [])
+    }
+  }
+  return cachedMetadata
+}
+
+// Favorite endpoint: mark/unmark file or folder as favorite
+// Accepts { path, isFavorite } where path is relative path, isFavorite is boolean
+app.post('/api/favorite', async (req, res) => {
+  try {
+    const { path: relativePath, isFavorite } = req.body
+    
+    if (!relativePath) {
+      return res.status(400).json({ error: 'missing path' })
+    }
+    
+    const abs = safeResolveRel(String(relativePath))
+    const stat = await fs.stat(abs)
+    
+    // Support both files and directories
+    if (!stat.isFile() && !stat.isDirectory()) {
+      return res.status(400).json({ error: 'path is neither a file nor directory' })
+    }
+    
+    const metadata = await getCachedMetadata()
+    const pathKey = String(relativePath)
+    
+    if (isFavorite) {
+      metadata.favorites.add(pathKey)
+    } else {
+      metadata.favorites.delete(pathKey)
+    }
+    
+    await saveMetadata(metadata)
+    
+    res.json({
+      ok: true,
+      path: relativePath,
+      isFavorite,
+      message: isFavorite ? 'Added to favorites' : 'Removed from favorites'
+    })
+  } catch (err) {
+    console.error('favorite error', err)
+    if (err.code === 'ENOENT') {
+      res.status(404).json({ error: 'path not found', details: String(err) })
+    } else {
+      res.status(500).json({ error: 'favorite operation failed', details: String(err) })
+    }
+  }
+});
+
+// Get favorites endpoint: returns all favorited files and folders
+// Accepts query params: type (all/image/video), mode (folder/flat), offset, limit, sortBy, sortOrder, dir (optional)
+app.get('/api/favorites', async (req, res) => {
+  try {
+    const type = String(req.query.type || 'all')
+    const mode = String(req.query.mode || 'folder')
+    const offset = Math.max(0, parseInt(req.query.offset) || 0)
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 500)
+    const sortBy = String(req.query.sortBy || 'name')
+    const sortOrder = String(req.query.sortOrder || 'asc')
+    const dirQuery = req.query.dir ? String(req.query.dir) : null
+    const normalized = dirQuery ? decodeURIComponent(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/') : ''
+    
+    const files = await getCachedFiles()
+    const metadata = await getCachedMetadata()
+    
+    console.log('[/api/favorites] Request:', { type, mode, offset, limit, sortBy, sortOrder, dirQuery, normalized })
+    
+    let allItems = []
+    
+    // Filter files and folders to only favorites
+    const favoriteFilesMap = new Map()
+    const favoriteFoldersMap = new Map()
+    
+    for (const favPath of metadata.favorites) {
+      // If dir is specified, filter to only items within that directory
+      let shouldInclude = true
+      if (normalized) {
+        // Include if:
+        // 1. The favorite is a file directly in this directory (favPath === normalized || favPath.startsWith(normalized + '/'))
+        // 2. The favorite is a folder directly in this directory
+        const prefix = normalized + '/'
+        
+        // Check if this favorite is directly in the specified directory
+        if (favPath === normalized) {
+          // This is the directory itself, skip
+          shouldInclude = false
+        } else if (favPath.startsWith(prefix)) {
+          // This is a file/folder within the directory
+          // Only include if it's a direct child (no nested slashes)
+          const rest = favPath.slice(prefix.length)
+          const parts = rest.split('/')
+          // Only include direct children
+          if (parts.length > 1) {
+            shouldInclude = false
+          }
+        } else {
+          shouldInclude = false
+        }
+      }
+      
+      if (!shouldInclude) continue
+      
+      // Check if this favorite path exists and is a file or folder
+      let isFile = false
+      let isFolder = false
+      let fileObj = null
+      
+      // 1. Direct file match
+      const directFile = files.find((f) => f.relativePath === favPath)
+      if (directFile) {
+        isFile = true
+        fileObj = directFile
+      } else {
+        // 2. Check if it's a folder by looking for files under it
+        const filesUnderPath = files.filter((f) => {
+          return f.relativePath.startsWith(favPath + '/')
+        })
+        if (filesUnderPath.length > 0) {
+          isFolder = true
+          // For folders, we'll use the matching files
+          if (type === 'all' || filesUnderPath.some((f) => f.type === type)) {
+            favoriteFoldersMap.set(favPath, filesUnderPath.filter((f) => type === 'all' || f.type === type))
+          }
+        }
+      }
+      
+      // Add direct files to favoriteFilesMap if type matches
+      if (isFile && fileObj) {
+        if (type === 'all' || fileObj.type === type) {
+          favoriteFilesMap.set(favPath, fileObj)
+        }
+      }
+    }
+    
+    // Build items based on mode
+    if (mode === 'flat') {
+      // Flat mode: all favorite files
+      allItems = Array.from(favoriteFilesMap.values()).map((f) => {
+        const urlPath = "/media/" + f.relativePath.split('/').map(encodeURIComponent).join('/')
+        return {
+          ...f,
+          url: urlPath,
+          isDir: false,
+          isFavorite: true
+        }
+      })
+    } else {
+      // Folder mode: favorite folders + favorite files
+      const folders = Array.from(favoriteFoldersMap.entries()).map(([folderPath, filesInFolder]) => {
+        const abs = safeResolveRel(folderPath)
+        const id = Buffer.from(abs).toString('base64')
+        const sample = filesInFolder[0]
+        const thumb = '/api/thumb?path=' + encodeURIComponent(sample.relativePath)
+        
+        return {
+          id,
+          name: path.basename(folderPath),
+          relativePath: folderPath,
+          count: filesInFolder.length,
+          thumb,
+          type: 'folder',
+          isDir: true,
+          size: filesInFolder.reduce((sum, f) => sum + (f.size || 0), 0),
+          isFavorite: true
+        }
+      })
+      
+      const favoriteFiles = Array.from(favoriteFilesMap.values()).map((f) => {
+        const urlPath = "/media/" + f.relativePath.split('/').map(encodeURIComponent).join('/')
+        return {
+          ...f,
+          url: urlPath,
+          isDir: false,
+          isFavorite: true
+        }
+      })
+      
+      allItems = [...folders, ...favoriteFiles]
+    }
+    
+    // Sort items
+    function sortItems(items) {
+      const itemsCopy = [...items]
+      const multiplier = sortOrder === 'asc' ? 1 : -1
+      
+      itemsCopy.sort((a, b) => {
+        let cmp = 0
+        
+        if (sortBy === 'name') {
+          cmp = a.name.localeCompare(b.name)
+        } else if (sortBy === 'size') {
+          cmp = (a.size || 0) - (b.size || 0)
+          if (cmp === 0) {
+            cmp = a.name.localeCompare(b.name)
+          }
+        } else if (sortBy === 'date') {
+          cmp = (a.mtime || 0) - (b.mtime || 0)
+          if (cmp === 0) {
+            cmp = a.name.localeCompare(b.name)
+          }
+        }
+        
+        return multiplier * cmp
+      })
+      
+      return itemsCopy
+    }
+    
+    allItems = sortItems(allItems)
+    
+    // Paginate
+    const paginatedItems = allItems.slice(offset, offset + limit)
+    const hasMore = offset + paginatedItems.length < allItems.length
+    
+    console.log('[/api/favorites] Response:', {
+      mode,
+      offset,
+      limit,
+      totalItems: allItems.length,
+      returnedItems: paginatedItems.length,
+      hasMore,
+    })
+    
+    res.json({
+      items: paginatedItems,
+      total: allItems.length,
+      offset,
+      limit,
+      hasMore,
+    })
+  } catch (err) {
+    console.error('favorites error', err)
+    res.status(500).json({ error: 'failed to list favorites', details: String(err) })
   }
 });
 

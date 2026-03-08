@@ -12,6 +12,7 @@ interface FileGalleryProps {
   onToggleSelect: (id: string) => void
   onCardClick: (index: number) => void
   onCardLongPress?: (id: string) => void  // 长按回调
+  onToggleFavorite?: (path: string, isFavorite: boolean) => void  // 收藏切换回调
 }
 
 export function FileGallery({
@@ -24,6 +25,7 @@ export function FileGallery({
   onToggleSelect,
   onCardClick,
   onCardLongPress,
+  onToggleFavorite,
 }: FileGalleryProps) {
   return (
     <div className="gallery gallery-cols">
@@ -41,6 +43,7 @@ export function FileGallery({
                 onToggleSelect={onToggleSelect}
                 onClick={() => globalIndex !== undefined ? onCardClick(globalIndex) : undefined}
                 onLongPress={onCardLongPress}
+                onToggleFavorite={onToggleFavorite}
               />
             )
           })}

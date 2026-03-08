@@ -9,6 +9,7 @@ interface FileCardProps {
   onToggleSelect: (id: string) => void
   onClick: () => void
   onLongPress?: (id: string) => void  // 长按回调（用于进入选择模式）
+  onToggleFavorite?: (path: string, isFavorite: boolean) => void  // 收藏切换回调
 }
 
 // 调试模式：生成调试名称
@@ -43,6 +44,7 @@ export function FileCard({
   onToggleSelect,
   onClick,
   onLongPress,
+  onToggleFavorite,
 }: FileCardProps) {
   const rel = item.relativePath || item.name
   const thumbUrl = item.isDir ? item.thumb : `/api/thumb?path=${encodeURIComponent(rel)}`
@@ -193,6 +195,45 @@ export function FileCard({
             }}
           />
         </label>
+      )}
+      {!selectionMode && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation()
+            if (onToggleFavorite && item.relativePath) {
+              onToggleFavorite(item.relativePath, !item.isFavorite)
+            }
+          }}
+          style={{
+            position: 'absolute',
+            right: 8,
+            top: 8,
+            zIndex: 12,
+            background: 'rgba(255, 255, 255, 0.8)',
+            border: 'none',
+            borderRadius: '50%',
+            width: 32,
+            height: 32,
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '18px',
+            transition: 'all 0.2s ease',
+            backdropFilter: 'blur(2px)',
+          }}
+          onMouseEnter={(e) => {
+            (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255, 255, 255, 1)'
+            ;(e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.1)'
+          }}
+          onMouseLeave={(e) => {
+            (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255, 255, 255, 0.8)'
+            ;(e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)'
+          }}
+          title={item.isFavorite ? '取消收藏' : '加入收藏'}
+        >
+          {item.isFavorite ? '⭐' : '☆'}
+        </button>
       )}
       <div 
         className="media-wrap"
