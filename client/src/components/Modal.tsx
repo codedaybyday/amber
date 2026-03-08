@@ -15,12 +15,14 @@ export default function Modal({
   onIndexChange,
   onClose,
   onRemoveItem,
+  onNeedMoreItems,
 }: {
   items: any[] // MediaItem[] but with url guaranteed (filtered by parent)
   index: number
   onIndexChange: (i: number) => void
   onClose: () => void
   onRemoveItem?: (id: string) => void
+  onNeedMoreItems?: () => void  // 当用户试图超出范围时触发
 }) {
   const toast = useToast()
   const confirm = useConfirm()
@@ -50,6 +52,12 @@ export default function Modal({
   const [isGestureActive, setIsGestureActive] = React.useState(false)
 
   const item = items[index]
+  
+  // 防护：如果 items 为空或 index 超出范围，返回空组件
+  if (!item) {
+    return <div className="modal" onClick={onClose}></div>
+  }
+  
   const currentIsImage = item.type === 'image'
   const targetIsImage = (targetIndex: number | null) => (targetIndex !== null ? items[targetIndex].type === 'image' : false)
 
@@ -138,10 +146,18 @@ export default function Modal({
     }, TRANS_DUR)
   }
   function next() {
-    if (index < items.length - 1) doNavigate(index + 1, 'next')
+    if (index < items.length - 1) {
+      doNavigate(index + 1, 'next')
+    } else if (index === items.length - 1) {
+      // 用户试图继续下滑，但已到达最后一项 - 触发加载更多
+      onNeedMoreItems?.()
+    }
   }
   function prev() {
-    if (index > 0) doNavigate(index - 1, 'prev')
+    if (index > 0) {
+      doNavigate(index - 1, 'prev')
+    }
+    // 无需处理上滑超出范围的情况，因为没有"前面还有数据"的概念
   }
 
   function toggleFullscreen() {
@@ -447,13 +463,15 @@ export default function Modal({
     } else {
       doubleTapCountRef.current++
       if (doubleTapCountRef.current === 2) {
-        // 双击关闭 - 阻止事件穿透
+        // 双击关闭 - 阻止事件穿透，并确保将最新的索引传回父组件
         e.stopPropagation()
         e.preventDefault()
         clearTimeout(doubleTapTimerRef.current)
         doubleTapTimerRef.current = null
         doubleTapCountRef.current = 0
         document.exitFullscreen?.()
+        // 在关闭前，确保将当前索引同步到父组件
+        onIndexChange(index)
         onClose()
         return
       }

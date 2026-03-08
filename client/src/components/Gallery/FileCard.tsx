@@ -163,6 +163,7 @@ export function FileCard({
   return (
     <div
       className="card"
+      data-item-id={item.id}
       onClick={handleClick}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}

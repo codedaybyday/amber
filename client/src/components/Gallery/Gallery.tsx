@@ -690,25 +690,38 @@ export default function Gallery({
           console.log('[handleCardClick] Ignoring click - modal just closed')
           return
         }
+        // 在打开 Modal 前，立即冻结当前状态
+        const frozenDisplay = displayItems
+        const frozenFiles = frozenDisplay.filter(item => !item.isDir)
+        console.log('[handleCardClick] Freezing state before opening Modal:', { totalItems: frozenDisplay.length, fileItems: frozenFiles.length })
+        setFrozenDisplayItemsForModal(frozenDisplay)
+        setFrozenModalItems(frozenFiles)
         // Open media modal
         setSelectedIndex(index)
       }
     }
   }, [displayItems, selectionMode, toggleSelect, navigateToDir])
 
+  // Freeze modal items and index mapping when modal is open to prevent index mismatch
+  // when displayItems changes during infinite scroll
+  const [frozenModalItems, setFrozenModalItems] = React.useState<MediaItem[]>([])
+  const [frozenDisplayItemsForModal, setFrozenDisplayItemsForModal] = React.useState<MediaItem[]>([])
+
   // Get items for modal (filter out folders)
-  const modalItems = displayItems.filter(item => !item.isDir)
+  const modalItems = selectedIndex !== null ? frozenModalItems : displayItems.filter(item => !item.isDir)
 
   // Calculate modal index based on filtered items
   const getModalIndex = useCallback((displayIndex: number): number => {
-    return displayItems.slice(0, displayIndex).filter(item => !item.isDir).length
-  }, [displayItems])
+    const itemsToSearch = selectedIndex !== null ? frozenDisplayItemsForModal : displayItems
+    return itemsToSearch.slice(0, displayIndex).filter(item => !item.isDir).length
+  }, [displayItems, frozenDisplayItemsForModal, selectedIndex])
 
   // Handle modal index change (convert back to display index)
   const handleModalIndexChange = useCallback((modalIdx: number) => {
+    const itemsToSearch = selectedIndex !== null ? frozenDisplayItemsForModal : displayItems
     let fileCount = 0
-    for (let i = 0; i < displayItems.length; i++) {
-      if (!displayItems[i].isDir) {
+    for (let i = 0; i < itemsToSearch.length; i++) {
+      if (!itemsToSearch[i].isDir) {
         if (fileCount === modalIdx) {
           setSelectedIndex(i)
           return
@@ -716,7 +729,16 @@ export default function Gallery({
         fileCount++
       }
     }
-  }, [displayItems])
+  }, [displayItems, frozenDisplayItemsForModal, selectedIndex])
+
+  // Clear frozen state when modal closes
+  React.useEffect(() => {
+    if (selectedIndex === null) {
+      // Modal is closing, clear frozen state
+      setFrozenDisplayItemsForModal([])
+      setFrozenModalItems([])
+    }
+  }, [selectedIndex])
 
   // Responsive bottom padding for action bar
   const [isMobile, setIsMobile] = React.useState(window.innerWidth < 700)
@@ -801,8 +823,32 @@ export default function Gallery({
           items={modalItems}
           index={getModalIndex(selectedIndex)}
           onIndexChange={handleModalIndexChange}
+          onNeedMoreItems={() => {
+            // 用户在 Modal 中试图超出范围，加载更多数据
+            if (hasMore && !loadingMore) {
+              loadMoreItems()
+            }
+          }}
           onClose={() => {
             modalCloseTimeRef.current = Date.now()
+            // 关闭 Modal 时，滚动到当前查看的媒体项
+            if (selectedIndex !== null && frozenDisplayItemsForModal.length > 0) {
+              // 获取当前查看的媒体项
+              const currentItem = frozenDisplayItemsForModal[selectedIndex]
+              // 在实时的 displayItems 中找到对应的项
+              const currentDisplayIndex = displayItems.findIndex(item => item.id === currentItem.id)
+              if (currentDisplayIndex >= 0) {
+                // 使用 scrollIntoView 将元素滚动到可视区
+                requestAnimationFrame(() => {
+                  const selector = `[data-item-id="${currentItem.id}"]`
+                  const element = document.querySelector(selector)
+                  if (element) {
+                    // 使用 block: 'center' 将元素居中显示，而不是 'nearest'
+                    element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                  }
+                })
+              }
+            }
             setSelectedIndex(null)
           }}
           onRemoveItem={(id: string) => {
@@ -813,7 +859,8 @@ export default function Gallery({
             else onRemoveItem(id)
             // Clear cache when content changes
             clearDirCache()
-            loadItems()
+            // Don't reload from offset 0 - this would reset hasMore and lose pagination state
+            // The item is already removed from the UI above
           }}
         />
       )}
