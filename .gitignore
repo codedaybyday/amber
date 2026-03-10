@@ -1,5 +1,37 @@
+# Dependencies
 node_modules/
+pnpm-lock.yaml
+
+# Build outputs
 dist/
+client/dist/
+*.tsbuildinfo
+
+# Environment variables
 .env
+.env.local
+.env.*.local
+
+# Server cache
 server/.thumbs/
 server/.trash/
+server/.metadata.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Testing
+coverage/
+.nyc_output/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

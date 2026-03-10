@@ -1,13 +1,32 @@
 {
   "name": "tv-server",
   "private": true,
+  "version": "1.0.0",
   "packageManager": "pnpm@8.12.0",
   "workspaces": [
     "server",
     "client"
   ],
   "scripts": {
+    "dev": "pnpm run dev:server & pnpm run dev:client",
     "dev:server": "pnpm -C server dev",
-    "dev:client": "pnpm -C client dev"
+    "dev:client": "pnpm -C client dev",
+    "build": "pnpm -C client build",
+    "start": "pnpm -C server start",
+    "lint": "pnpm -C server lint && pnpm -C client lint",
+    "lint:fix": "pnpm -C server lint:fix && pnpm -C client lint:fix",
+    "format": "pnpm -C server format && pnpm -C client format",
+    "type-check": "pnpm -C client type-check",
+    "test": "pnpm -C client test",
+    "test:ui": "pnpm -C client test:ui",
+    "test:coverage": "pnpm -C client test:coverage",
+    "validate": "node .scripts/validate-env.js",
+    "setup": "pnpm install && pnpm -C server install && pnpm -C client install",
+    "clean": "pnpm -C client clean && pnpm -C server clean",
+    "prepare": "husky install"
+  },
+  "devDependencies": {
+    "husky": "^8.0.0",
+    "lint-staged": "^15.2.0"
   }
 }

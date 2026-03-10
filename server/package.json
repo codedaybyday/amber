@@ -6,7 +6,11 @@
   "license": "MIT",
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js"
+    "dev": "nodemon index.js",
+    "lint": "eslint . --ext .js",
+    "lint:fix": "eslint . --ext .js --fix",
+    "format": "prettier --write \"*.js\"",
+    "clean": "rm -rf node_modules .thumbs .trash .metadata.json"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -15,6 +19,9 @@
     "ffmpeg-static": "^4.4.0"
   },
   "devDependencies": {
-    "nodemon": "^2.0.22"
+    "eslint": "^8.56.0",
+    "eslint-config-prettier": "^9.1.0",
+    "nodemon": "^2.0.22",
+    "prettier": "^3.2.0"
   }
 }

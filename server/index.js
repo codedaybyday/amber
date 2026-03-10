@@ -45,7 +45,8 @@ async function ensureFfmpeg() {
 
 // Use ESM top-level; node >= 18 recommended
 // Default media root (change via MEDIA_ROOT env var)
-const CLIENT_ROOT = path.join(import.meta.dirname, '../client/dist/');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const CLIENT_ROOT = path.join(__dirname, '../client/dist/');
 // const MEDIA_ROOT = '/Users/liubeijing/Downloads/蚂蚁摄影 基础课' //
 
 const MEDIA_ROOT = '/Users/liubeijing/Downloads/v'
@@ -440,7 +441,6 @@ app.get('/api/items', async (req, res) => {
 });
 
 // Thumbnails: generate cached JPEG thumbnails for images and videos
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const THUMB_DIR = path.join(__dirname, '.thumbs');
 (async () => { try { await fs.mkdir(THUMB_DIR, { recursive: true }) } catch (e) {} })();
 

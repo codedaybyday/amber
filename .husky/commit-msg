@@ -1,0 +1,24 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+# Validate commit message format
+# Format: type(scope): subject
+# Example: feat(gallery): add folder aggregation mode
+
+if ! head -1 "$1" | grep -qE '^(feat|fix|perf|refactor|style|docs|test|chore)(\(.+\))?:.+'; then
+  echo "❌ Commit message format is invalid"
+  echo ""
+  echo "Format: type(scope): subject"
+  echo "Example: feat(gallery): add folder aggregation mode"
+  echo ""
+  echo "Allowed types:"
+  echo "  - feat: 新功能"
+  echo "  - fix: 错误修复"
+  echo "  - perf: 性能优化"
+  echo "  - refactor: 代码重构"
+  echo "  - style: 代码风格"
+  echo "  - docs: 文档更新"
+  echo "  - test: 测试相关"
+  echo "  - chore: 维护任务"
+  exit 1
+fi
