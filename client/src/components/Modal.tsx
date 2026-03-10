@@ -207,10 +207,8 @@ export default function Modal({
     }
     const handleTimeUpdate = () => {
       const currentTime = v.currentTime || 0
-      // Only update UI if not dragging (dragging updates are handled in seekTo)
-      if (!isDraggingProgressRef.current) {
-        setCurrent(currentTime)
-      }
+      // Always update current time display
+      setCurrent(currentTime)
       // Save position periodically (skip if dragging to reduce writes)
       if (!isDraggingProgressRef.current && Math.round(currentTime) % 1 === 0) {
         savePosition(item.id, currentTime)
@@ -236,7 +234,11 @@ export default function Modal({
   const getTimeFromEvent = (clientX: number): number => {
     if (!progressBarRef.current) return 0
     const rect = progressBarRef.current.getBoundingClientRect()
-    const percentage = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
+    // Account for padding: 12px on both sides = 24px total
+    const paddingX = 12
+    const clickX = clientX - rect.left - paddingX
+    const usableWidth = rect.width - paddingX * 2
+    const percentage = Math.max(0, Math.min(1, clickX / usableWidth))
     return percentage * (duration || 0)
   }
 
@@ -728,65 +730,48 @@ export default function Modal({
             className="video-controls"
             style={{
               position: 'fixed',
-              left: '50%',
-              bottom: 'calc(16px + env(safe-area-inset-bottom))',
-              transform: 'translateX(-50%)',
+              left: 0,
+              right: 0,
+              bottom: 0,
               zIndex: 70,
               display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '6px 10px',
-              background: 'rgba(0,0,0,0.45)',
-              borderRadius: 8,
+              flexDirection: 'column',
+              background: 'linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0.5), transparent)',
               color: '#fff',
-              maxWidth: 'min(95vw, 760px)',
               fontSize: '12px',
+              paddingBottom: 'env(safe-area-inset-bottom)',
             }}
           >
-            <button
-              onClick={() => {
-                const v = mediaRef.current as unknown as HTMLVideoElement | null
-                if (!v) return
-                if (v.paused) v.play()
-                else v.pause()
-              }}
-              aria-label={playing ? 'Pause' : 'Play'}
-              style={{ background: 'transparent', color: 'inherit', border: 'none', cursor: 'pointer', padding: '2px 4px' }}
-            >
-              {playing ? '⏸' : '▶'}
-            </button>
-            <div style={{ minWidth: '40px', textAlign: 'center' }}>
-              {Math.floor(current / 60)}:{String(Math.floor(current % 60)).padStart(2, '0')}
-            </div>
-            {/* Custom draggable progress bar */}
+            {/* Progress bar row - full width, takes up its own space */}
             <div
               ref={progressBarRef}
               onMouseDown={handleProgressMouseDown}
               onTouchStart={handleProgressTouchStart}
               style={{
-                flex: 1,
-                margin: '0 4px',
-                minWidth: '100px',
-                height: '20px',
+                width: '100%',
+                height: '36px',
                 display: 'flex',
                 alignItems: 'center',
                 cursor: 'pointer',
                 userSelect: 'none',
                 WebkitUserSelect: 'none',
+                padding: '8px 12px',
+                boxSizing: 'border-box',
+                position: 'relative',
               }}
             >
-              {/* Progress track background */}
+              {/* Progress track - simple and clean */}
               <div
                 style={{
+                  flex: 1,
+                  height: '6px',
+                  background: 'rgba(255,255,255,0.25)',
+                  borderRadius: '3px',
+                  overflow: 'visible',
                   position: 'relative',
-                  width: '100%',
-                  height: '4px',
-                  background: 'rgba(255,255,255,0.3)',
-                  borderRadius: '2px',
-                  overflow: 'hidden',
                 }}
               >
-                {/* Filled progress bar */}
+                {/* Filled progress */}
                 <div
                   style={{
                     position: 'absolute',
@@ -794,40 +779,90 @@ export default function Modal({
                     top: 0,
                     height: '100%',
                     width: `${duration > 0 ? (current / duration) * 100 : 0}%`,
-                    background: '#1976d2',
-                    borderRadius: '2px',
+                    background: '#ef4444',
+                    borderRadius: '3px',
                     transition: isDraggingProgressRef.current ? 'none' : 'width 0.1s linear',
                   }}
                 />
+                
+                {/* Thumb - positioned inside track */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: `${duration > 0 ? (current / duration) * 100 : 0}%`,
+                    top: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    width: '12px',
+                    height: '12px',
+                    background: '#fff',
+                    borderRadius: '50%',
+                    boxShadow: '0 2px 4px rgba(0,0,0,0.6)',
+                    pointerEvents: 'none',
+                    transition: isDraggingProgressRef.current ? 'none' : 'left 0.05s linear',
+                    zIndex: 10,
+                  }}
+                />
               </div>
-              {/* Draggable thumb */}
-              <div
-                style={{
-                  position: 'absolute',
-                  left: `${duration > 0 ? (current / duration) * 100 : 0}%`,
-                  top: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  width: '12px',
-                  height: '12px',
-                  background: '#fff',
-                  borderRadius: '50%',
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
-                  pointerEvents: 'none',
-                  transition: isDraggingProgressRef.current ? 'none' : 'transform 0.1s ease',
-                  transformOrigin: 'center',
-                }}
-              />
             </div>
-            <div style={{ minWidth: '40px', textAlign: 'center' }}>
-              {Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, '0')}
-            </div>
-            <button 
-              onClick={toggleFullscreen} 
-              aria-label="Toggle fullscreen" 
-              style={{ background: 'transparent', color: 'inherit', border: 'none', cursor: 'pointer', padding: '2px 4px' }}
+
+            {/* Control buttons row */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '8px 12px',
+                gap: 8,
+              }}
             >
-              {isFullscreen ? '🗖' : '⛶'}
-            </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <button
+                  onClick={() => {
+                    const v = mediaRef.current as unknown as HTMLVideoElement | null
+                    if (!v) return
+                    if (v.paused) v.play()
+                    else v.pause()
+                  }}
+                  aria-label={playing ? 'Pause' : 'Play'}
+                  style={{ 
+                    background: 'transparent', 
+                    color: '#fff',
+                    border: 'none', 
+                    cursor: 'pointer', 
+                    padding: '6px',
+                    fontSize: '18px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    lineHeight: 1,
+                  }}
+                >
+                  {playing ? '⏸' : '▶'}
+                </button>
+                <div style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums', minWidth: '60px' }}>
+                  {Math.floor(current / 60)}:{String(Math.floor(current % 60)).padStart(2, '0')} / {Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, '0')}
+                </div>
+              </div>
+
+              <button 
+                onClick={toggleFullscreen} 
+                aria-label="Toggle fullscreen" 
+                style={{ 
+                  background: 'transparent', 
+                  color: '#fff',
+                  border: 'none', 
+                  cursor: 'pointer', 
+                  padding: '6px',
+                  fontSize: '18px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  lineHeight: 1,
+                }}
+              >
+                {isFullscreen ? '🗖' : '⛶'}
+              </button>
+            </div>
           </div>
         )}
         <div className="modal-caption">

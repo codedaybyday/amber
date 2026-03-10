@@ -3,9 +3,7 @@ import { MediaItem } from './types'
 import { FileCard } from './FileCard'
 
 interface FileGalleryProps {
-  columns: MediaItem[][]
-  columnGlobalIndices: number[][]
-  visiblePerCol: number[]
+  items: MediaItem[]
   selectionMode: boolean
   effectiveDir: string | null
   selectedIds: Set<string>
@@ -16,9 +14,7 @@ interface FileGalleryProps {
 }
 
 export function FileGallery({
-  columns,
-  columnGlobalIndices,
-  visiblePerCol,
+  items,
   selectionMode,
   effectiveDir,
   selectedIds,
@@ -29,25 +25,18 @@ export function FileGallery({
 }: FileGalleryProps) {
   return (
     <div className="gallery gallery-cols">
-      {columns.map((col, ci) => (
-        <div key={ci} className="gallery-col">
-          {col.slice(0, visiblePerCol[ci] || 0).map((item, idx) => {
-            const globalIndex = columnGlobalIndices[ci]?.[idx]
-            return (
-              <FileCard
-                key={item.id}
-                item={item}
-                index={idx}
-                selectionMode={selectionMode}
-                selected={selectedIds.has(item.id)}
-                onToggleSelect={onToggleSelect}
-                onClick={() => globalIndex !== undefined ? onCardClick(globalIndex) : undefined}
-                onLongPress={onCardLongPress}
-                onToggleFavorite={onToggleFavorite}
-              />
-            )
-          })}
-        </div>
+      {items.map((item, idx) => (
+        <FileCard
+          key={item.id}
+          item={item}
+          index={idx}
+          selectionMode={selectionMode}
+          selected={selectedIds.has(item.id)}
+          onToggleSelect={onToggleSelect}
+          onClick={() => onCardClick(idx)}
+          onLongPress={onCardLongPress}
+          onToggleFavorite={onToggleFavorite}
+        />
       ))}
     </div>
   )

@@ -27,19 +27,32 @@ header {
     padding-bottom: 0;
 }
 
-/* Columnized, left-to-right masonry: each column is a vertical stack */
+/* CSS Grid with consistent aspect ratio for predictable layout */
 .gallery.gallery-cols {
-    display: flex;
+    display: grid;
     gap: var(--gap);
     padding: 16px;
+    grid-template-columns: repeat(4, 1fr);
+    /* Items maintain consistent aspect ratio to avoid row height stretching */
+    grid-auto-rows: auto;
+    grid-auto-flow: row;
 }
 
+@media (max-width: 1000px) {
+    .gallery.gallery-cols {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 700px) {
+    .gallery.gallery-cols {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* Column wrapper - not used in grid layout, kept for compatibility */
 .gallery-col {
-    flex: 1 1 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap);
-    min-width: 0;
+    display: contents;
 }
 
 @media (max-width:1000px) {
@@ -143,9 +156,6 @@ button:active:not(:disabled) {
 }
 
 .card {
-    /* minimum height prevents huge batches of small items from appearing at once */
-    min-height: 140px;
-    margin-bottom: var(--gap);
     background: #fff;
     border: 1px solid #eee;
     border-radius: 6px;
@@ -153,16 +163,23 @@ button:active:not(:disabled) {
     cursor: pointer;
     display: flex;
     flex-direction: column;
+    /* Square aspect ratio ensures consistent height across all cards */
+    /* This prevents row height misalignment in grid layout */
+    aspect-ratio: 1;
 }
 
 .card .media-wrap {
-    min-height: 100px;
-    display: block;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #f5f5f5;
 }
 
 .card .media-wrap img {
     width: 100%;
-    height: auto;
+    height: 100%;
     display: block;
     object-fit: cover;
 }
@@ -548,3 +565,5 @@ button:active:not(:disabled) {
     width: 14px !important;
     height: 14px !important;
 }
+
+

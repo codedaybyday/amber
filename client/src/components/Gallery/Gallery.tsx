@@ -55,9 +55,8 @@ export default function Gallery({
   const [minSize, setMinSize] = useState(0) // in MB
   const [maxSize, setMaxSize] = useState(Infinity) // in MB
 
-  // Column layout state
+  // Column layout state (for responsive design and SkeletonLoader)
   const [cols, setCols] = useState(4)
-  const [visiblePerCol, setVisiblePerCol] = useState<number[]>(new Array(4).fill(COL_BATCH))
 
   // Scroll position and data cache by directory
   const scrollPositionRef = useRef<Map<string, number>>(new Map())
@@ -129,23 +128,6 @@ export default function Gallery({
     return true
   })
 
-  // Reset visible items when cols or items change
-  // 根据模式决定显示多少项目
-  // - 聚合模式：只显示已加载的数据（由 dirItems 控制）
-  // - 非聚合模式：显示所有数据
-  useEffect(() => {
-    let totalCount = 0
-    if (groupByFolder) {
-      totalCount = dirItems.length
-    } else {
-      totalCount = displayItems.length
-    }
-    
-    // 行优先布局：每列显示 ceil(totalCount / cols) 个项目
-    const itemsPerCol = Math.ceil(totalCount / cols)
-    const perCol = new Array(cols).fill(itemsPerCol)
-    setVisiblePerCol(perCol)
-  }, [cols, displayItems.length, dirItems.length, groupByFolder])
 
   // Load items using unified API (supports both folders and files)
   const loadItems = useCallback(async (offset = 0) => {
@@ -633,19 +615,6 @@ export default function Gallery({
     }
   }, [toast])
 
-  // Column distribution and infinite scroll (row-major layout for masonry)
-  // 按行优先分配：1,2,3,4 在第一行，5,6,7,8 在第二行，等等
-  // 而不是列优先：1,5,9 在第一列，2,6,10 在第二列
-  const columns: MediaItem[][] = Array.from({ length: cols }, () => [])
-  const columnGlobalIndices: number[][] = Array.from({ length: cols }, () => [])
-  
-  // 行优先算法：计算每项应该分配到哪一列
-  // item index i 在第 row = floor(i / cols) 行，col = i % cols 列
-  displayItems.forEach((it, i) => {
-    const col = i % cols  // 项目的列索引：0, 1, 2, 3, 0, 1, 2, 3, ...
-    columns[col].push(it)
-    columnGlobalIndices[col].push(i)
-  })
 
   // IntersectionObserver for infinite scroll (similar to App.tsx)
   // 使用 IntersectionObserver 实现自动加载更多，与文件模式保持一致
@@ -707,26 +676,33 @@ export default function Gallery({
   const [frozenModalItems, setFrozenModalItems] = React.useState<MediaItem[]>([])
   const [frozenDisplayItemsForModal, setFrozenDisplayItemsForModal] = React.useState<MediaItem[]>([])
 
-  // Get items for modal (filter out folders)
+  // Get items for modal (filter out folders) - only files
   const modalItems = selectedIndex !== null ? frozenModalItems : displayItems.filter(item => !item.isDir)
 
-  // Calculate modal index based on filtered items
+  // Calculate modal index: find position of file in modal items list
   const getModalIndex = useCallback((displayIndex: number): number => {
-    const itemsToSearch = selectedIndex !== null ? frozenDisplayItemsForModal : displayItems
-    return itemsToSearch.slice(0, displayIndex).filter(item => !item.isDir).length
-  }, [displayItems, frozenDisplayItemsForModal, selectedIndex])
+    // Get the item at displayIndex
+    const displayItemsToSearch = selectedIndex !== null ? frozenDisplayItemsForModal : displayItems
+    const item = displayItemsToSearch[displayIndex]
+    if (!item || item.isDir) return 0
+    
+    // Find the position of this item in modalItems (only files)
+    const itemsToSearch = selectedIndex !== null ? frozenModalItems : displayItems.filter(it => !it.isDir)
+    const modalIndex = itemsToSearch.findIndex(it => it.id === item.id)
+    return modalIndex >= 0 ? modalIndex : 0
+  }, [displayItems, frozenDisplayItemsForModal, frozenModalItems, selectedIndex])
 
-  // Handle modal index change (convert back to display index)
+  // Handle modal index change: convert modal index back to display index
   const handleModalIndexChange = useCallback((modalIdx: number) => {
     const itemsToSearch = selectedIndex !== null ? frozenDisplayItemsForModal : displayItems
-    let fileCount = 0
-    for (let i = 0; i < itemsToSearch.length; i++) {
-      if (!itemsToSearch[i].isDir) {
-        if (fileCount === modalIdx) {
-          setSelectedIndex(i)
-          return
-        }
-        fileCount++
+    const fileItems = itemsToSearch.filter(item => !item.isDir)
+    const file = fileItems[modalIdx]
+    
+    if (file) {
+      // Find this file's index in displayItems
+      const displayIdx = itemsToSearch.findIndex(it => it.id === file.id)
+      if (displayIdx >= 0) {
+        setSelectedIndex(displayIdx)
       }
     }
   }, [displayItems, frozenDisplayItemsForModal, selectedIndex])
@@ -798,9 +774,7 @@ export default function Gallery({
           <SkeletonLoader count={12} cols={cols} />
         ) : (
           <FileGallery
-            columns={columns}
-            columnGlobalIndices={columnGlobalIndices}
-            visiblePerCol={visiblePerCol}
+            items={displayItems}
             selectionMode={selectionMode}
             effectiveDir={effectiveDir}
             selectedIds={selectedIds}
@@ -819,16 +793,16 @@ export default function Gallery({
       </div>
 
       {selectedIndex !== null && (
-        <Modal
-          items={modalItems}
-          index={getModalIndex(selectedIndex)}
-          onIndexChange={handleModalIndexChange}
-          onNeedMoreItems={() => {
-            // 用户在 Modal 中试图超出范围，加载更多数据
-            if (hasMore && !loadingMore) {
-              loadMoreItems()
-            }
-          }}
+          <Modal
+            items={modalItems}
+            index={getModalIndex(selectedIndex)}
+            onIndexChange={handleModalIndexChange}
+            onNeedMoreItems={() => {
+              // 用户在 Modal 中试图超出范围，加载更多数据
+              if (hasMore && !loadingMore) {
+                loadMoreItems()
+              }
+            }}
           onClose={() => {
             modalCloseTimeRef.current = Date.now()
             // 关闭 Modal 时，滚动到当前查看的媒体项
