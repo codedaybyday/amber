@@ -12,45 +12,56 @@ import { execFile } from 'child_process';
 // Ensure ffmpeg binary is executable and provide fallback to system ffmpeg
 let FFMPEG_PATH = ffmpegStatic || null
 async function ensureFfmpeg() {
-  if (FFMPEG_PATH) {
+  // Try bundled ffmpeg-static first
+  if (FFMPEG_PATH && typeof FFMPEG_PATH === 'string' && FFMPEG_PATH.length > 0) {
     try {
-      // check executable bit
-      await fs.access(FFMPEG_PATH, fsConstants.X_OK)
-      return FFMPEG_PATH
-    } catch (e) {
-      // try to chmod +x
+      // Check if file exists and is executable
+      await fs.access(FFMPEG_PATH, fsConstants.F_OK)
+      // Try to ensure it's executable
       try {
         await fs.chmod(FFMPEG_PATH, 0o755)
-        return FFMPEG_PATH
-      } catch (err) {
-        console.warn('ffmpeg-static not executable, will try system ffmpeg:', err.message)
-        FFMPEG_PATH = null
+      } catch (e) {
+        // Ignore chmod errors, file might already be executable or on read-only filesystem
       }
+      console.log('[ffmpeg] Using bundled ffmpeg:', FFMPEG_PATH)
+      return FFMPEG_PATH
+    } catch (e) {
+      console.warn('[ffmpeg] Bundled ffmpeg not accessible:', String(e))
+      FFMPEG_PATH = null
     }
   }
-  // try system ffmpeg
+  
+  // Try system ffmpeg via 'which'
   return new Promise((resolve, reject) => {
-    execFile('which', ['ffmpeg'], (err, stdout) => {
+    execFile('which', ['ffmpeg'], (err, stdout, stderr) => {
       if (!err) {
         const p = String(stdout || '').trim()
-        if (p) {
+        if (p && p.length > 0) {
+          console.log('[ffmpeg] Using system ffmpeg:', p)
           FFMPEG_PATH = p
           return resolve(FFMPEG_PATH)
         }
       }
-      reject(new Error('ffmpeg binary not available'))
+      const errMsg = stderr || String(err) || 'ffmpeg not found'
+      reject(new Error(`FFmpeg binary not available: ${errMsg}`))
     })
   })
 }
 
 // Use ESM top-level; node >= 18 recommended
-// Default media root (change via MEDIA_ROOT env var)
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_ROOT = path.join(__dirname, '../client/dist/');
-// const MEDIA_ROOT = '/Users/liubeijing/Downloads/蚂蚁摄影 基础课' //
 
-const MEDIA_ROOT = '/Users/liubeijing/Downloads/v'
+// Configuration from environment variables
+const MEDIA_ROOT = process.env.MEDIA_ROOT || '/Users/liubeijing/Downloads/v';
+const MEDIA_TRASH = process.env.MEDIA_TRASH || path.join(__dirname, '.trash');
 const PORT = process.env.PORT || 4000;
+
+// Validate configuration
+if (!MEDIA_ROOT) {
+  console.error('❌ Error: MEDIA_ROOT is not set. Please set it in .env or MEDIA_ROOT environment variable.');
+  process.exit(1);
+}
 
 const app = express();
 app.use(cors());
@@ -296,6 +307,7 @@ app.get('/api/items', async (req, res) => {
         .map((f) => ({
           ...f,
           isDir: false,
+          thumb: `/api/thumb?path=${encodeURIComponent(f.relativePath)}`,
         }))
     } else {
       // 文件夹聚合模式：返回文件夹 + 直接文件
@@ -313,6 +325,7 @@ app.get('/api/items', async (req, res) => {
             directFiles.push({
               ...f,
               isDir: false,
+              thumb: `/api/thumb?path=${encodeURIComponent(f.relativePath)}`,
             })
           }
           // 子文件夹
@@ -330,6 +343,7 @@ app.get('/api/items', async (req, res) => {
             directFiles.push({
               ...f,
               isDir: false,
+              thumb: `/api/thumb?path=${encodeURIComponent(f.relativePath)}`,
             })
           }
           // 子文件夹
@@ -463,8 +477,17 @@ async function generateImageThumb(absPath, outPath) {
 }
 
 async function generateVideoThumb(absPath, outPath) {
-  const ff = await ensureFfmpeg().catch((e) => null)
-  if (!ff) throw new Error('ffmpeg binary not available')
+  let ff
+  try {
+    ff = await ensureFfmpeg()
+  } catch (e) {
+    throw new Error(`ffmpeg binary not available: ${String(e)}`)
+  }
+  
+  if (!ff || typeof ff !== 'string') {
+    throw new Error('ffmpeg binary not available or invalid path')
+  }
+  
   return new Promise((resolve, reject) => {
     // seek to ~1s, extract single frame, scale to 640 width, overwrite
     const args = [
@@ -476,8 +499,11 @@ async function generateVideoThumb(absPath, outPath) {
       '-y',
       outPath
     ]
-    execFile(ff, args, { windowsHide: true }, (err) => {
-      if (err) return reject(err)
+    execFile(ff, args, { windowsHide: true }, (err, stdout, stderr) => {
+      if (err) {
+        const errMsg = stderr || String(err)
+        return reject(new Error(`ffmpeg error: ${errMsg}`))
+      }
       resolve()
     })
   })
@@ -519,12 +545,11 @@ app.get('/api/thumb', async (req, res) => {
 app.use(express.json());
 
 // Trash directory for soft-deleted ("disliked") files
-const TRASH_DIR = process.env.MEDIA_TRASH || path.join(__dirname, '.trash');
-(async () => { try { await fs.mkdir(TRASH_DIR, { recursive: true }) } catch (e) {} })();
+(async () => { try { await fs.mkdir(MEDIA_TRASH, { recursive: true }) } catch (e) {} })();
 
 async function moveToTrash(absPath) {
   const rel = path.relative(MEDIA_ROOT, absPath);
-  const dest = path.join(TRASH_DIR, rel);
+  const dest = path.join(MEDIA_TRASH, rel);
   await fs.mkdir(path.dirname(dest), { recursive: true });
   let finalDest = dest;
   if (existsSync(finalDest)) {
@@ -613,7 +638,7 @@ app.post('/api/rename', async (req, res) => {
   }
 });
 
-// Soft-delete endpoint: move file(s) to TRASH_DIR and remove thumbnail
+// Soft-delete endpoint: move file(s) to MEDIA_TRASH and remove thumbnail
 // Accepts { id } or { path } for single, or { ids: [...], paths: [...] } for batch
 app.post('/api/dislike', async (req, res) => {
   try {
@@ -959,7 +984,8 @@ app.get('/api/favorites', async (req, res) => {
           ...f,
           url: urlPath,
           isDir: false,
-          isFavorite: true
+          isFavorite: true,
+          thumb: `/api/thumb?path=${encodeURIComponent(f.relativePath)}`,
         }
       })
     } else {
@@ -989,7 +1015,8 @@ app.get('/api/favorites', async (req, res) => {
           ...f,
           url: urlPath,
           isDir: false,
-          isFavorite: true
+          isFavorite: true,
+          thumb: `/api/thumb?path=${encodeURIComponent(f.relativePath)}`,
         }
       })
       
@@ -1058,6 +1085,14 @@ app.use('/', express.static(CLIENT_ROOT, { index: ['index', 'index.html'] }));
 app.use('/media', express.static(MEDIA_ROOT, { index: false }));
 
 app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-  console.log(`Serving media from: ${MEDIA_ROOT}`);
+  console.log(`
+╔════════════════════════════════════════════╗
+║       📺 TV Server Started ✨              ║
+╠════════════════════════════════════════════╣
+║ 🌐 Server URL:  http://localhost:${PORT}
+║ 📁 Media Root:  ${MEDIA_ROOT}
+║ 🗑️  Trash Dir:   ${MEDIA_TRASH}
+║ 🚀 Ready to serve media files!            ║
+╚════════════════════════════════════════════╝
+  `);
 });

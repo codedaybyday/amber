@@ -14,15 +14,23 @@
 node .scripts/validate-env.js
 ```
 
-### 2️⃣ 配置媒体目录
+### 2️⃣ 配置环境变量
 
 ```bash
-# 复制环境文件
+# 复制环境文件模板
 cp .env.example .env
 
-# 编辑 .env，设置 MEDIA_ROOT 为你的媒体文件目录
+# 编辑 .env，配置以下变量：
+# MEDIA_ROOT - 媒体文件目录（必须）
 # 例如：MEDIA_ROOT=/path/to/your/media
+
+# 可选配置：
+# MEDIA_TRASH - 回收站目录（默认：server/.trash）
+# PORT - 后端端口（默认：4000）
+# VITE_API_URL - API 服务器地址（默认：http://localhost:4000）
 ```
+
+**重要提示：** 必须修改 `MEDIA_ROOT` 指向包含图片/视频的目录。默认值 `/Users/liubeijing/Downloads/v` 是开发者的本地路径。
 
 ### 3️⃣ 安装依赖
 

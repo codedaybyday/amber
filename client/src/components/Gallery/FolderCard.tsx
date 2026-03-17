@@ -125,7 +125,7 @@ export function FolderCard({
               )
             }
             const rel = it.relativePath || it.name
-            const thumbUrl = `/api/thumb?path=${encodeURIComponent(rel)}`
+            const thumbUrl = it.thumb || `/api/thumb?path=${encodeURIComponent(rel)}`
             return (
               <img
                 key={it.id}
