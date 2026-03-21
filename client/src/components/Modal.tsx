@@ -50,6 +50,7 @@ export default function Modal({
   const [disliking, setDisliking] = React.useState(false)
   const [showControls, setShowControls] = React.useState(true)
   const [isGestureActive, setIsGestureActive] = React.useState(false)
+  const [showLoadingDuringSwipe, setShowLoadingDuringSwipe] = React.useState(false)
 
   const item = items[index]
   
@@ -120,6 +121,7 @@ export default function Modal({
     setDirection(dir)
     setTransitioning(true)
     setEntering(false)
+    setShowLoadingDuringSwipe(true)
     // Reset video playback state for next item
     setCurrent(0)
     setDuration(0)
@@ -137,6 +139,7 @@ export default function Modal({
       setEntering(false)
       setTargetIndex(null)
       setDirection(null)
+      setShowLoadingDuringSwipe(false)
       // try to play new video if present
       setTimeout(() => {
         const v = mediaRef.current as unknown as HTMLVideoElement | null
@@ -720,6 +723,33 @@ export default function Modal({
                   // show a neutral placeholder during transition (no thumbnail fetch)
                   <div className="image-wrap poster-placeholder" aria-hidden="true" />
                 )}
+              </div>
+            )}
+            {/* Loading indicator shown during swipe transition */}
+            {showLoadingDuringSwipe && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  zIndex: 99,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <span
+                  style={{
+                    display: 'inline-block',
+                    width: '40px',
+                    height: '40px',
+                    border: '3px solid rgba(255,255,255,0.3)',
+                    borderTop: '3px solid #fff',
+                    borderRadius: '50%',
+                    animation: 'spin 0.8s linear infinite'
+                  }}
+                />
               </div>
             )}
           </div>
