@@ -1,0 +1,97 @@
+import path from 'path'
+import fs from 'fs/promises'
+import { config } from '../config.js'
+
+/** Supported image extensions */
+export const imageExts = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg'])
+
+/** Supported video extensions */
+export const videoExts = new Set(['.mp4', '.mkv', '.webm', '.mov', '.avi', '.m4v'])
+
+/**
+ * Recursively scan a directory for media files.
+ * @param {string} dir - Directory to scan
+ * @param {string} [base] - Base directory for relative path calculation
+ * @returns {Promise<Array<object>>}
+ */
+export async function scanDir(dir, base = dir) {
+  /** @type {Array<object>} */
+  const results = []
+
+  const entries = await fs.readdir(dir, { withFileTypes: true })
+
+  for (const ent of entries) {
+    const absolute = path.join(dir, ent.name)
+
+    if (ent.isDirectory()) {
+      const nested = await scanDir(absolute, base)
+      results.push(...nested)
+    } else if (ent.isFile()) {
+      const ext = path.extname(ent.name).toLowerCase()
+      const rel = path.relative(base, absolute)
+      const normalizedRel = rel.split(path.sep).join('/')
+
+      const type = imageExts.has(ext) ? 'image' : videoExts.has(ext) ? 'video' : 'other'
+      if (type === 'other' || normalizedRel.includes('扫码')) continue
+
+      const urlPath =
+        '/media/' + normalizedRel.split('/').map(encodeURIComponent).join('/')
+
+      const stat = await fs.stat(absolute)
+
+      results.push({
+        id: Buffer.from(absolute).toString('base64'),
+        name: ent.name,
+        relativePath: normalizedRel,
+        url: urlPath,
+        type,
+        ext,
+        size: stat.size,
+        mtime: stat.mtimeMs,
+      })
+    }
+  }
+
+  return results
+}
+
+// In-memory cache
+let cachedFiles = null
+let cacheAt = 0
+
+/**
+ * Get cached file list, refreshing if TTL has expired.
+ * @returns {Promise<Array<object>>}
+ */
+export async function getCachedFiles() {
+  const now = Date.now()
+  if (!cachedFiles || now - cacheAt > config.fileCacheTTL) {
+    cachedFiles = await scanDir(config.mediaRoot)
+    cachedFiles.sort((a, b) => a.name.localeCompare(b.name))
+    cacheAt = now
+  }
+  return cachedFiles
+}
+
+/**
+ * Clear the file cache (call after mutations like rename/delete).
+ */
+export function clearFileCache() {
+  cachedFiles = null
+  cacheAt = 0
+}
+
+/**
+ * Resolve and validate a relative path against MEDIA_ROOT.
+ * Throws if the resolved path escapes MEDIA_ROOT.
+ *
+ * @param {string} rel - Relative path (may be URI-encoded)
+ * @returns {string} Absolute path
+ */
+export function safeResolveRel(rel) {
+  if (!rel || typeof rel !== 'string') throw new Error('missing path')
+  const decoded = decodeURIComponent(rel)
+  const abs = path.normalize(path.join(config.mediaRoot, decoded))
+  if (!abs.startsWith(config.mediaRoot)) throw new Error('invalid path')
+  return abs
+}

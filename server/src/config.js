@@ -1,0 +1,50 @@
+import path from 'path'
+import { fileURLToPath } from 'url'
+import { z } from 'zod'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+const envSchema = z.object({
+  MEDIA_ROOT: z.string().min(1).optional(),
+  MEDIA_TRASH: z.string().optional(),
+  PORT: z.coerce.number().int().positive().optional(),
+  CORS_ORIGIN: z.string().optional(),
+  NODE_ENV: z.enum(['development', 'production', 'test']).optional(),
+})
+
+function loadConfig() {
+  const parsed = envSchema.safeParse(process.env)
+
+  if (!parsed.success) {
+    console.error('❌ Invalid configuration:')
+    for (const issue of parsed.error.issues) {
+      console.error(`  - ${issue.path.join('.')}: ${issue.message}`)
+    }
+    process.exit(1)
+  }
+
+  const env = parsed.data
+
+  return {
+    // Server
+    port: env.PORT || 4000,
+    nodeEnv: env.NODE_ENV || 'development',
+    corsOrigin: env.CORS_ORIGIN || '*',
+
+    // Paths
+    mediaRoot: env.MEDIA_ROOT || '/Users/liubeijing/Downloads/v',
+    mediaTrash: env.MEDIA_TRASH || path.join(__dirname, '..', '.trash'),
+    clientRoot: path.join(__dirname, '..', '..', 'client', 'dist'),
+    thumbDir: path.join(__dirname, '..', '.thumbs'),
+    metadataFile: path.join(__dirname, '..', '.metadata.json'),
+
+    // Cache
+    fileCacheTTL: 30 * 1000, // 30s
+
+    // Security
+    rateLimitWindow: 15 * 60 * 1000, // 15 min
+    rateLimitMax: 1000,
+  }
+}
+
+export const config = loadConfig()
