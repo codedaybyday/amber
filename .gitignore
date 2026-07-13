@@ -15,6 +15,7 @@ client/dist/
 # Server cache
 server/.thumbs/
 server/.trash/
+server/.transcode/
 server/.metadata.json
 
 # IDE
