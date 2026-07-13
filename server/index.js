@@ -907,13 +907,93 @@ app.get('/api/favorites', async (req, res) => {
     const metadata = await getCachedMetadata()
     
     console.log('[/api/favorites] Request:', { type, mode, offset, limit, sortBy, sortOrder, dirQuery, normalized })
-    
+
     let allItems = []
-    
-    // Filter files and folders to only favorites
-    const favoriteFilesMap = new Map()
-    const favoriteFoldersMap = new Map()
-    
+
+    // Check if current directory or any ancestor is favorited
+    // If so, return ALL items within that directory (favoriting a folder
+    // implies interest in its entire contents, not just individually favorited items)
+    let dirIsFavorite = false
+    if (normalized) {
+      if (metadata.favorites.has(normalized)) {
+        dirIsFavorite = true
+      } else {
+        const parts = normalized.split('/')
+        for (let i = parts.length - 1; i >= 0; i--) {
+          const ancestor = parts.slice(0, i + 1).join('/')
+          if (metadata.favorites.has(ancestor)) {
+            dirIsFavorite = true
+            break
+          }
+        }
+      }
+    }
+
+    if (dirIsFavorite) {
+      // Browsing inside a favorited folder: return ALL items within the directory
+      const directFiles = []
+      const buckets = new Map()
+
+      for (const f of files) {
+        if (!(f.relativePath === normalized || f.relativePath.startsWith(normalized + '/'))) continue
+        const rest = f.relativePath.slice(normalized.length)
+        const parts = rest.split('/').filter(Boolean)
+        if (parts.length === 0) continue
+
+        // Direct files
+        if (parts.length === 1 && (type === 'all' || f.type === type)) {
+          directFiles.push({
+            ...f,
+            isDir: false,
+            isFavorite: metadata.favorites.has(f.relativePath),
+            thumb: `/api/thumb?path=${encodeURIComponent(f.relativePath)}`,
+          })
+        }
+
+        // Sub folders
+        if (parts.length > 1) {
+          const bucket = parts[0]
+          if (type !== 'all' && f.type !== type) continue
+          if (!buckets.has(bucket)) buckets.set(bucket, { count: 0, sample: f })
+          buckets.get(bucket).count++
+        }
+      }
+
+      // Build folder items
+      const folders = Array.from(buckets.entries()).map(([name, info]) => {
+        const rel = normalized ? normalized + '/' + name : name
+        const abs = path.join(MEDIA_ROOT, rel)
+        const id = Buffer.from(abs).toString('base64')
+        const thumb = '/api/thumb?path=' + encodeURIComponent(info.sample.relativePath)
+
+        let totalSize = 0
+        const prefix = rel + '/'
+        for (const f of files) {
+          if (f.relativePath === rel || f.relativePath.startsWith(prefix)) {
+            totalSize += f.size || 0
+          }
+        }
+
+        return {
+          id,
+          name,
+          relativePath: rel,
+          count: info.count,
+          thumb,
+          type: 'folder',
+          isDir: true,
+          size: totalSize,
+          isFavorite: metadata.favorites.has(rel),
+        }
+      })
+
+      allItems = [...folders, ...directFiles]
+    } else {
+      // No favorited directory context: filter to only individually favorited items
+      // Filter files and folders to only favorites
+      const favoriteFilesMap = new Map()
+      const favoriteFoldersMap = new Map()
+
     for (const favPath of metadata.favorites) {
       // If dir is specified, filter to only items within that directory
       let shouldInclude = true
@@ -1022,7 +1102,8 @@ app.get('/api/favorites', async (req, res) => {
       
       allItems = [...folders, ...favoriteFiles]
     }
-    
+    } // end else (non-favorited directory context)
+
     // Sort items
     function sortItems(items) {
       const itemsCopy = [...items]

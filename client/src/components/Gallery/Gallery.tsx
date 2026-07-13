@@ -604,16 +604,24 @@ export default function Gallery({
           )
         )
         toast.success('已添加到收藏')
-      } else {
-        // 取消收藏：删除该项（从列表中移除）
+      } else if (tab === 'favorite') {
+        // 在收藏 tab 中取消收藏：从列表中移除该项
         setDirItems((prev) => prev.filter((it) => it.relativePath !== path))
+        toast.success('已从收藏中移除')
+      } else {
+        // 在其他 tab 中取消收藏：只更新状态，不删除该项
+        setDirItems((prev) =>
+          prev.map((it) =>
+            it.relativePath === path ? { ...it, isFavorite: false } : it
+          )
+        )
         toast.success('已从收藏中移除')
       }
     } catch (e) {
       console.error('Toggle favorite failed:', e)
       toast.error('操作失败')
     }
-  }, [toast])
+  }, [toast, tab])
 
 
   // IntersectionObserver for infinite scroll (similar to App.tsx)
@@ -825,6 +833,7 @@ export default function Gallery({
             }
             setSelectedIndex(null)
           }}
+          onToggleFavorite={handleToggleFavorite}
           onRemoveItem={(id: string) => {
             modalCloseTimeRef.current = Date.now()
             setSelectedIndex(null)

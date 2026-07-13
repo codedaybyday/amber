@@ -16,6 +16,7 @@ export default function Modal({
   onClose,
   onRemoveItem,
   onNeedMoreItems,
+  onToggleFavorite,
 }: {
   items: any[] // MediaItem[] but with url guaranteed (filtered by parent)
   index: number
@@ -23,6 +24,7 @@ export default function Modal({
   onClose: () => void
   onRemoveItem?: (id: string) => void
   onNeedMoreItems?: () => void  // 当用户试图超出范围时触发
+  onToggleFavorite?: (path: string, isFavorite: boolean) => void  // 收藏切换回调
 }) {
   const toast = useToast()
   const confirm = useConfirm()
@@ -895,8 +897,42 @@ export default function Modal({
             </div>
           </div>
         )}
-        <div className="modal-caption">
-          {item.name} ({index + 1}/{items.length})
+        <div className="modal-caption" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
+          <span>{item.name} ({index + 1}/{items.length})</span>
+          {onToggleFavorite && item.relativePath && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                onToggleFavorite(item.relativePath, !item.isFavorite)
+              }}
+              style={{
+                background: 'rgba(255,255,255,0.15)',
+                border: 'none',
+                borderRadius: '50%',
+                width: 36,
+                height: 36,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '20px',
+                color: '#fff',
+                transition: 'all 0.2s ease',
+              }}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)'
+                ;(e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.1)'
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'
+                ;(e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)'
+              }}
+              title={item.isFavorite ? '取消收藏' : '加入收藏'}
+              aria-label={item.isFavorite ? '取消收藏' : '加入收藏'}
+            >
+              {item.isFavorite ? '⭐' : '☆'}
+            </button>
+          )}
         </div>
         
         {/* 手势提示 - 首次进入时显示 */}
