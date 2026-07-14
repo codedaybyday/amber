@@ -7,7 +7,7 @@ interface FileCardProps {
   selectionMode: boolean
   selected: boolean
   onToggleSelect: (id: string) => void
-  onClick: () => void
+  onClick: (shiftKey?: boolean) => void
   onLongPress?: (id: string) => void  // 长按回调（用于进入选择模式）
   onToggleFavorite?: (path: string, isFavorite: boolean) => void  // 收藏切换回调
 }
@@ -151,13 +151,13 @@ export function FileCard({
     e.stopPropagation()
   }
 
-  const handleClick = () => {
+  const handleClick = (e: React.MouseEvent) => {
     // 如果刚刚完成长按，则忽略此次点击
     if (longPressDoneRef.current) {
       longPressDoneRef.current = false
       return
     }
-    onClick()
+    onClick(e.shiftKey)
   }
 
   return (

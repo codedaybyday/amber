@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { useToastStore } from '../../hooks/useToast'
 const TOAST_ICONS = {
   success: '✓',
@@ -19,14 +19,24 @@ const TOAST_COLORS = {
 export function ToastContainer() {
   const toasts = useToastStore((state) => state.toasts)
   const removeToast = useToastStore((state) => state.removeToast)
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 700)
+
+  useEffect(() => {
+    const h = () => setIsMobile(window.innerWidth < 700)
+    window.addEventListener('resize', h)
+    return () => window.removeEventListener('resize', h)
+  }, [])
 
   return (
     <div
       style={{
         position: 'fixed',
-        bottom: 20,
-        left: 20,
-        right: 20,
+        top: isMobile ? 16 : undefined,
+        bottom: isMobile ? undefined : 20,
+        left: isMobile ? '50%' : 20,
+        right: isMobile ? undefined : 20,
+        transform: isMobile ? 'translateX(-50%)' : undefined,
+        maxWidth: 400,
         zIndex: 9999,
         display: 'flex',
         flexDirection: 'column',
@@ -55,7 +65,7 @@ export function ToastContainer() {
               boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
               pointerEvents: 'auto',
               cursor: 'pointer',
-              animation: 'slideIn 0.3s ease-out',
+              animation: 'slideInToast 0.3s ease-out',
               userSelect: 'none',
               WebkitUserSelect: 'none',
             }}
@@ -80,28 +90,6 @@ export function ToastContainer() {
           </div>
         )
       })}
-
-      <style>{`
-        @keyframes slideIn {
-          from {
-            transform: translateX(100%);
-            opacity: 0;
-          }
-          to {
-            transform: translateX(0);
-            opacity: 1;
-          }
-        }
-
-        @keyframes spin {
-          from {
-            transform: rotate(0deg);
-          }
-          to {
-            transform: rotate(360deg);
-          }
-        }
-      `}</style>
     </div>
   )
 }

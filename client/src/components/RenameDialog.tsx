@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 
 interface RenameDialogProps {
   isOpen: boolean
@@ -15,16 +16,8 @@ export default function RenameDialog({
 }: RenameDialogProps) {
   const [inputValue, setInputValue] = useState(currentName)
   const inputRef = useRef<HTMLInputElement>(null)
-  const [isMobile, setIsMobile] = React.useState(window.innerWidth < 700)
+  const { isMobile } = useMediaQuery()
   const isComposingRef = useRef(false)
-
-  React.useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 700)
-    }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
 
   useEffect(() => {
     setInputValue(currentName)

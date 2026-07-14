@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 export type SortBy = 'name' | 'size' | 'date'
 export type SortOrder = 'asc' | 'desc'
 

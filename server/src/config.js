@@ -1,11 +1,15 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { config as dotenvConfig } from 'dotenv'
 import { z } from 'zod'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
+// Load .env from server/ directory
+dotenvConfig({ path: path.join(__dirname, '..', '.env') })
+
 const envSchema = z.object({
-  MEDIA_ROOT: z.string().min(1).optional(),
+  MEDIA_ROOT: z.string().min(1),
   MEDIA_TRASH: z.string().optional(),
   PORT: z.coerce.number().int().positive().optional(),
   CORS_ORIGIN: z.string().optional(),
@@ -32,7 +36,7 @@ function loadConfig() {
     corsOrigin: env.CORS_ORIGIN || '*',
 
     // Paths
-    mediaRoot: env.MEDIA_ROOT || '/Users/liubeijing/Downloads/v',
+    mediaRoot: env.MEDIA_ROOT,
     mediaTrash: env.MEDIA_TRASH || path.join(__dirname, '..', '.trash'),
     clientRoot: path.join(__dirname, '..', '..', 'client', 'dist'),
     thumbDir: path.join(__dirname, '..', '.thumbs'),

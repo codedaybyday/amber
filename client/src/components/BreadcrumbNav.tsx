@@ -1,4 +1,5 @@
 import React from 'react'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 interface BreadcrumbNavProps {
   currentPath: string | null
   onNavigate: (path: string | null) => void
@@ -20,7 +21,7 @@ export function BreadcrumbNav({ currentPath, onNavigate }: BreadcrumbNavProps) {
     return items
   }, [currentPath])
 
-  const isMobile = window.innerWidth < 700
+  const { isMobile } = useMediaQuery()
 
   return (
     <div

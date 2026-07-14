@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import { MediaItem } from './types'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 
 interface TabsProps {
   tab: 'all' | 'image' | 'video' | 'favorite'
@@ -20,6 +21,7 @@ interface TabsProps {
 
 interface TabsPropsExtended extends TabsProps {
   hasFolders?: boolean
+  onSelectAll?: () => void
 }
 
 export function Tabs({
@@ -38,16 +40,9 @@ export function Tabs({
   singleSubdir,
   onFlattenDirectory,
   hasFolders,
+  onSelectAll,
 }: TabsPropsExtended) {
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 700)
-  
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 700)
-    }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+  const { isMobile } = useMediaQuery()
   
   return (
     <>
@@ -107,8 +102,16 @@ export function Tabs({
           </div>
 
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
+            {!effectiveDir && !selectionMode && (
+              <button
+                onClick={onToggleSelectionMode}
+                style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
+              >
+                □ 选择
+              </button>
+            )}
             {hasFolders !== false && (
-              <button 
+              <button
                 onClick={onToggleGroupByFolder}
                 style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
                 title={groupByFolder ? '切换到平铺文件视图' : '切换到文件夹聚合视图'}
@@ -120,7 +123,8 @@ export function Tabs({
         </div>
       </div>
 
-      {/* 底部操作栏 - 移动端最佳实践：将常用操作放在屏幕下方易触及的位置 */}
+      {/* 底部操作栏 — 仅在需要时显示，释放屏幕空间 */}
+      {(effectiveDir || selectionMode) && (
       <div
         className="bottom-action-bar"
         style={{
@@ -199,6 +203,22 @@ export function Tabs({
 
         {selectionMode && (
           <>
+            <button
+              onClick={onSelectAll}
+              style={{
+                fontSize: isMobile ? '12px' : '14px',
+                padding: isMobile ? '6px 12px' : '8px 16px',
+                background: '#1976d2',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                fontWeight: '500',
+                flexShrink: 0,
+              }}
+            >
+              ☐ 全选
+            </button>
             {selectedCount === 1 && (
               <button
                 onClick={onRenameSelected}
@@ -247,6 +267,7 @@ export function Tabs({
           </>
         )}
       </div>
+      )}
 
     </>
   )

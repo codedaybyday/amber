@@ -8,6 +8,7 @@ import RenameDialog from '../RenameDialog'
 import { BreadcrumbNav } from '../BreadcrumbNav'
 import { SkeletonLoader } from '../SkeletonLoader'
 import { useToast, useConfirm } from '../../hooks/useToast'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { GalleryProps, MediaItem } from './types'
 import { DEBUG_USE_PLACEHOLDERS } from './types'
 const COL_BATCH = 8
@@ -58,6 +59,9 @@ export default function Gallery({
   // Column layout state (for responsive design and SkeletonLoader)
   const [cols, setCols] = useState(4)
 
+  // Selection range tracking (for Shift+click)
+  const lastSelectedIndexRef = useRef<number | null>(null)
+
   // Scroll position and data cache by directory
   const scrollPositionRef = useRef<Map<string, number>>(new Map())
   const galleryContainerRef = useRef<HTMLDivElement | null>(null)
@@ -73,6 +77,8 @@ export default function Gallery({
   // Track whether each directory has folders (directory -> boolean)
   // This persists even when tab/filter changes
   const dirHasFoldersRef = useRef<Map<string, boolean>>(new Map())
+
+  const { isMobile } = useMediaQuery()
 
   // Responsive columns
   useEffect(() => {
@@ -436,7 +442,13 @@ export default function Gallery({
   const clearSelection = useCallback(() => {
     setSelectedIds(new Set())
     setSelectionMode(false)
+    lastSelectedIndexRef.current = null
   }, [])
+
+  const handleSelectAll = useCallback(() => {
+    const nonDirItems = displayItems.filter(it => !it.isDir)
+    setSelectedIds(new Set(nonDirItems.map(it => it.id)))
+  }, [displayItems])
 
   // 长按卡片处理：进入选择模式并选中该卡片
   const handleCardLongPress = useCallback((id: string) => {
@@ -647,15 +659,45 @@ export default function Gallery({
     return () => io.disconnect()
   }, [hasMore, loadingMore, fileOffset, loadMoreItems])
 
+  // Keyboard shortcuts: Ctrl/Cmd+A (select all), Escape (exit selection)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'a') {
+        if (selectionMode) {
+          e.preventDefault()
+          handleSelectAll()
+        }
+      } else if (e.key === 'Escape') {
+        if (selectionMode) {
+          e.preventDefault()
+          clearSelection()
+        }
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [selectionMode, handleSelectAll, clearSelection])
+
   // Handle card click - support both file and folder navigation
-  const handleCardClick = useCallback((index: number) => {
-    console.log('[handleCardClick] Clicked index:', index, 'displayItems.length:', displayItems.length, 'item:', displayItems[index])
+  const handleCardClick = useCallback((index: number, shiftKey = false) => {
     const item = displayItems[index]
     if (!item) return
 
     if (selectionMode) {
-      // In selection mode, both files and folders can be selected
-      toggleSelect(item.id)
+      if (shiftKey && lastSelectedIndexRef.current !== null) {
+        // Shift+click range selection
+        const start = Math.min(lastSelectedIndexRef.current, index)
+        const end = Math.max(lastSelectedIndexRef.current, index)
+        const rangeIds = displayItems.slice(start, end + 1).filter(it => !it.isDir).map(it => it.id)
+        setSelectedIds(prev => {
+          const next = new Set(prev)
+          rangeIds.forEach(id => next.add(id))
+          return next
+        })
+      } else {
+        toggleSelect(item.id)
+        lastSelectedIndexRef.current = index
+      }
     } else {
       if (item.isDir) {
         // Navigate into folder - support in all tabs including favorite
@@ -724,19 +766,9 @@ export default function Gallery({
     }
   }, [selectedIndex])
 
-  // Responsive bottom padding for action bar
-  const [isMobile, setIsMobile] = React.useState(window.innerWidth < 700)
-  
-  React.useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 700)
-    }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
-  
-  // Bottom action bar height: always show to support selection in root directory
-  const bottomPaddingHeight = isMobile ? 52 : 60
+  // Bottom padding: only when bar is visible
+  const showBottomBar = effectiveDir || selectionMode
+  const bottomPaddingHeight = showBottomBar ? (isMobile ? 52 : 60) : 0
 
   return (
     <div ref={galleryContainerRef}>
@@ -756,6 +788,7 @@ export default function Gallery({
         singleSubdir={singleSubdir}
         onFlattenDirectory={handleFlattenDirectory}
         hasFolders={hasFolders}
+        onSelectAll={handleSelectAll}
       />
 
       {effectiveDir && (
@@ -779,7 +812,7 @@ export default function Gallery({
 
       <div style={{ marginTop: effectiveDir ? 0 : 16, paddingBottom: bottomPaddingHeight }}>
         {dirItems.length === 0 && loadingMore ? (
-          <SkeletonLoader count={12} cols={cols} />
+          <SkeletonLoader count={12} />
         ) : (
           <FileGallery
             items={displayItems}

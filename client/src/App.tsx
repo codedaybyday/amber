@@ -29,7 +29,7 @@ function AppContent() {
   return (
     <div className="app">
       <header>
-        <h1>图片浏览器</h1>
+        <h1>📺 媒体浏览器</h1>
       </header>
       <Gallery
         items={[]}
