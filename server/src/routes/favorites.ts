@@ -29,10 +29,10 @@ const favoriteBody = z.object({
 
 // ── Helpers ──────────────────────────────────────────────────────────
 
-function sortItems(items, sortBy, sortOrder) {
+function sortItems(items: any[], sortBy: any, sortOrder: any) {
   const copy = [...items]
   const multiplier = sortOrder === 'asc' ? 1 : -1
-  copy.sort((a, b) => {
+  copy.sort((a: any, b: any) => {
     let cmp = 0
     if (sortBy === 'name') cmp = a.name.localeCompare(b.name)
     else if (sortBy === 'size') cmp = (a.size || 0) - (b.size || 0)
@@ -43,7 +43,7 @@ function sortItems(items, sortBy, sortOrder) {
   return copy
 }
 
-function isDirFavorite(normalized, favorites) {
+function isDirFavorite(normalized: any, favorites: any) {
   if (!normalized) return false
   if (favorites.has(normalized)) return true
   const parts = normalized.split('/')
@@ -59,7 +59,7 @@ function isDirFavorite(normalized, favorites) {
 router.get(
   '/favorites',
   validate({ query: favoritesQuery }),
-  asyncHandler(async (req, res) => {
+  asyncHandler(async (req: any, res: any): Promise<void> => {
     const { type, mode, offset, limit, sortBy, sortOrder, dir: dirQuery } = req.query
     const files = await getCachedFiles()
     const metadata = await getCachedMetadata()
@@ -90,7 +90,7 @@ router.get(
           directFiles.push({
             ...f,
             isDir: false,
-            isFavorite: metadata.favorites.has(f.relativePath),
+            isFavorite: metadata!.favorites.has(f.relativePath),
             thumb: `/api/thumb?path=${encodeURIComponent(f.relativePath)}`,
           })
         }
@@ -102,7 +102,7 @@ router.get(
         }
       }
 
-      const folders = Array.from(buckets.entries()).map(([name, info]) => {
+      const folders = Array.from(buckets.entries()).map(([name, info]: any) => {
         const rel = normalized ? normalized + '/' + name : name
         const abs = safeResolveRel(rel)
         const id = Buffer.from(abs).toString('base64')
@@ -123,7 +123,7 @@ router.get(
           type: 'folder',
           isDir: true,
           size: totalSize,
-          isFavorite: metadata.favorites.has(rel),
+          isFavorite: metadata!.favorites.has(rel),
         }
       })
 
@@ -149,20 +149,20 @@ router.get(
         }
         if (!shouldInclude) continue
 
-        const directFile = files.find((f) => f.relativePath === favPath)
+        const directFile = files.find((f: any) => f.relativePath === favPath)
         if (directFile) {
           if (type === 'all' || directFile.type === type) {
             favoriteFilesMap.set(favPath, directFile)
           }
         } else {
-          const filesUnderPath = files.filter((f) =>
+          const filesUnderPath = files.filter((f: any) =>
             f.relativePath.startsWith(favPath + '/')
           )
           if (filesUnderPath.length > 0) {
-            if (type === 'all' || filesUnderPath.some((f) => f.type === type)) {
+            if (type === 'all' || filesUnderPath.some((f: any) => f.type === type)) {
               favoriteFoldersMap.set(
                 favPath,
-                filesUnderPath.filter((f) => type === 'all' || f.type === type)
+                filesUnderPath.filter((f: any) => type === 'all' || f.type === type)
               )
             }
           }
@@ -170,7 +170,7 @@ router.get(
       }
 
       if (mode === 'flat') {
-        allItems = Array.from(favoriteFilesMap.values()).map((f) => ({
+        allItems = Array.from(favoriteFilesMap.values()).map((f: any) => ({
           ...f,
           url:
             '/media/' + f.relativePath.split('/').map(encodeURIComponent).join('/'),
@@ -194,13 +194,13 @@ router.get(
               thumb,
               type: 'folder',
               isDir: true,
-              size: filesInFolder.reduce((sum, f) => sum + (f.size || 0), 0),
+              size: filesInFolder.reduce((sum: any, f: any) => sum + (f.size || 0), 0),
               isFavorite: true,
             }
           }
         )
 
-        const favoriteFiles = Array.from(favoriteFilesMap.values()).map((f) => ({
+        const favoriteFiles = Array.from(favoriteFilesMap.values()).map((f: any) => ({
           ...f,
           url:
             '/media/' + f.relativePath.split('/').map(encodeURIComponent).join('/'),
@@ -232,14 +232,14 @@ router.get(
 router.post(
   '/favorite',
   validate({ body: favoriteBody }),
-  asyncHandler(async (req, res) => {
+  asyncHandler(async (req: any, res: any): Promise<void> => {
     const { path: relativePath, isFavorite } = req.body
 
     const abs = safeResolveRel(String(relativePath))
     const stat = await fs.stat(abs)
 
     if (!stat.isFile() && !stat.isDirectory()) {
-      return res.status(400).json({
+      res.status(400).json({
         error: { code: 'INVALID_PATH', message: 'path is neither a file nor directory' },
       })
     }
@@ -248,9 +248,9 @@ router.post(
     const pathKey = String(relativePath)
 
     if (isFavorite) {
-      metadata.favorites.add(pathKey)
+      metadata!.favorites.add(pathKey)
     } else {
-      metadata.favorites.delete(pathKey)
+      metadata!.favorites.delete(pathKey)
     }
 
     await saveMetadata(metadata)

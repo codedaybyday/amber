@@ -23,11 +23,11 @@ const listQuery = z.object({
 // ── Helpers ──────────────────────────────────────────────────────────
 
 /** @param {Array<object>} items */
-function sortItems(items, sortBy, sortOrder) {
+function sortItems(items: any[], sortBy: any, sortOrder: any) {
   const copy = [...items]
   const multiplier = sortOrder === 'asc' ? 1 : -1
 
-  copy.sort((a, b) => {
+  copy.sort((a: any, b: any) => {
     let cmp = 0
     if (sortBy === 'name') cmp = a.name.localeCompare(b.name)
     else if (sortBy === 'size') cmp = (a.size || 0) - (b.size || 0)
@@ -42,7 +42,7 @@ function sortItems(items, sortBy, sortOrder) {
 }
 
 /** Add `thumb` and `isDir: false` to a flat file object */
-function mapFile(f) {
+function mapFile(f: any) {
   return {
     ...f,
     isDir: false,
@@ -55,7 +55,7 @@ function mapFile(f) {
 router.get(
   '/items',
   validate({ query: listQuery }),
-  asyncHandler(async (req, res) => {
+  asyncHandler(async (req: any, res: any): Promise<void> => {
     const { type, dir: dirQuery, offset, limit, sortBy, sortOrder, mode } = req.query
     const files = await getCachedFiles()
     const normalized = dirQuery
@@ -66,7 +66,7 @@ router.get(
 
     if (mode === 'flat') {
       allItems = files
-        .filter((f) => {
+        .filter((f: any) => {
           if (type === 'image' || type === 'video') {
             if (f.type !== type) return false
           }
@@ -112,7 +112,7 @@ router.get(
         }
       }
 
-      const folders = Array.from(buckets.entries()).map(([name, info]) => {
+      const folders = Array.from(buckets.entries()).map(([name, info]: any) => {
         const rel = normalized ? normalized + '/' + name : name
         const abs = path.join(config.mediaRoot, rel)
         const id = Buffer.from(abs).toString('base64')
@@ -160,7 +160,7 @@ router.get(
 router.get(
   '/files',
   validate({ query: listQuery }),
-  asyncHandler(async (req, res) => {
+  asyncHandler(async (req: any, res: any): Promise<void> => {
     const { type, dir: dirQuery, offset, limit, recursive } = req.query
     let files = await getCachedFiles()
 
@@ -174,7 +174,7 @@ router.get(
             (f) => f.relativePath === normalized || f.relativePath.startsWith(prefix)
           )
         } else {
-          files = files.filter((f) => {
+          files = files.filter((f: any) => {
             if (!f.relativePath.startsWith(prefix)) return false
             const rest = f.relativePath.slice(prefix.length)
             const parts = rest.split('/').filter(Boolean)
@@ -185,7 +185,7 @@ router.get(
     }
 
     if (type === 'image' || type === 'video') {
-      files = files.filter((f) => f.type === type)
+      files = files.filter((f: any) => f.type === type)
     }
 
     const slice = files.slice(offset, offset + limit)
@@ -198,7 +198,7 @@ router.get(
 router.get(
   '/folders',
   validate({ query: listQuery }),
-  asyncHandler(async (req, res) => {
+  asyncHandler(async (req: any, res: any): Promise<void> => {
     const { type, dir: dirQuery, offset, limit } = req.query
     const files = await getCachedFiles()
     const normalized = dirQuery
@@ -242,7 +242,7 @@ router.get(
       }
     }
 
-    const folders = Array.from(buckets.entries()).map(([name, info]) => {
+    const folders = Array.from(buckets.entries()).map(([name, info]: any) => {
       const rel = normalized ? normalized + '/' + name : name
       const abs = path.join(config.mediaRoot, rel)
       const id = Buffer.from(abs).toString('base64')

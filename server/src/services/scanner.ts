@@ -14,7 +14,7 @@ export const videoExts = new Set(['.mp4', '.mkv', '.webm', '.mov', '.avi', '.m4v
  * @param {string} [base] - Base directory for relative path calculation
  * @returns {Promise<Array<object>>}
  */
-export async function scanDir(dir, base = dir) {
+export async function scanDir(dir: string, base = dir): Promise<any[]> {
   /** @type {Array<object>} */
   const results = []
 
@@ -56,18 +56,18 @@ export async function scanDir(dir, base = dir) {
 }
 
 // In-memory cache
-let cachedFiles = null
+let cachedFiles: any[] | null = null
 let cacheAt = 0
 
 /**
  * Get cached file list, refreshing if TTL has expired.
  * @returns {Promise<Array<object>>}
  */
-export async function getCachedFiles() {
+export async function getCachedFiles(): Promise<any[]> {
   const now = Date.now()
   if (!cachedFiles || now - cacheAt > config.fileCacheTTL) {
     cachedFiles = await scanDir(config.mediaRoot)
-    cachedFiles.sort((a, b) => a.name.localeCompare(b.name))
+    cachedFiles.sort((a: any, b: any) => a.name.localeCompare(b.name))
     cacheAt = now
   }
   return cachedFiles
@@ -88,7 +88,7 @@ export function clearFileCache() {
  * @param {string} rel - Relative path (may be URI-encoded)
  * @returns {string} Absolute path
  */
-export function safeResolveRel(rel) {
+export function safeResolveRel(rel: string) {
   if (!rel || typeof rel !== 'string') throw new Error('missing path')
   const decoded = decodeURIComponent(rel)
   const abs = path.normalize(path.join(config.mediaRoot, decoded))

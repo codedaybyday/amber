@@ -1,42 +1,41 @@
+import type { Request, Response, NextFunction } from 'express'
+import type { ZodSchema } from 'zod'
 import { ValidationError } from '../utils/errors.js'
 
-/**
- * Creates Express middleware that validates request data against a Zod schema.
- *
- * Usage:
- *   router.get('/path', validate({ query: myQuerySchema }), handler)
- *   router.post('/path', validate({ body: myBodySchema }), handler)
- *
- * @param {object} schemas - { query?, body?, params? } — Zod schemas for each part
- * @returns {Function} Express middleware
- */
-export function validate(schemas) {
-  return (req, _res, next) => {
+interface ValidateSchemas {
+  query?: ZodSchema
+  body?: ZodSchema
+  params?: ZodSchema
+}
+
+export function validate(schemas: ValidateSchemas) {
+  return (req: Request, _res: Response, next: NextFunction) => {
     try {
       if (schemas.query) {
         const result = schemas.query.safeParse(req.query)
         if (!result.success) {
           throw new ValidationError('Invalid query parameters', result.error.issues)
         }
-        req.query = result.data
+        // Zod validated data replaces raw query — cast for Express types
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        ;(req as any).query = result.data
       }
-
       if (schemas.body) {
         const result = schemas.body.safeParse(req.body)
         if (!result.success) {
           throw new ValidationError('Invalid request body', result.error.issues)
         }
-        req.body = result.data
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        ;(req as any).body = result.data
       }
-
       if (schemas.params) {
         const result = schemas.params.safeParse(req.params)
         if (!result.success) {
           throw new ValidationError('Invalid path parameters', result.error.issues)
         }
-        req.params = result.data
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        ;(req as any).params = result.data
       }
-
       next()
     } catch (err) {
       next(err)

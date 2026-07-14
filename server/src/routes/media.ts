@@ -17,7 +17,7 @@ const thumbQuery = z.object({
 router.get(
   '/thumb',
   validate({ query: thumbQuery }),
-  asyncHandler(async (req, res) => {
+  asyncHandler(async (req: any, res: any): Promise<void> => {
     await serveThumb(req, res)
   })
 )

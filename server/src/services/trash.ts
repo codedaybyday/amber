@@ -10,7 +10,7 @@ import { config } from '../config.js'
  * @param {string} absPath - Absolute path to the file/directory
  * @returns {Promise<string>} Final destination path in trash
  */
-export async function moveToTrash(absPath) {
+export async function moveToTrash(absPath: string) {
   const rel = path.relative(config.mediaRoot, absPath)
   const dest = path.join(config.mediaTrash, rel)
   await fs.mkdir(path.dirname(dest), { recursive: true })
@@ -26,7 +26,7 @@ export async function moveToTrash(absPath) {
     await fs.rename(absPath, finalDest)
   } catch (err) {
     // Cross-device fallback
-    if (err && err.code === 'EXDEV') {
+    if ((err as any).code === 'EXDEV') {
       const stat = await fs.stat(absPath)
       if (stat.isDirectory()) {
         await fs.cp(absPath, finalDest, { recursive: true })

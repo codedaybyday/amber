@@ -42,7 +42,7 @@ const flattenBody = z.object({
 router.post(
   '/rename',
   validate({ body: renameBody }),
-  asyncHandler(async (req, res) => {
+  asyncHandler(async (req: any, res: any): Promise<void> => {
     const { path: relativePath, newName } = req.body
 
     const oldAbs = safeResolveRel(String(relativePath))
@@ -85,7 +85,7 @@ router.post(
 router.post(
   '/dislike',
   validate({ body: dislikeBody }),
-  asyncHandler(async (req, res) => {
+  asyncHandler(async (req: any, res: any): Promise<void> => {
     const { ids, id, paths, path: singlePath } = req.body
 
     const idList = ids || (id ? [id] : [])
@@ -97,11 +97,11 @@ router.post(
 
     await ensureTrashDir()
 
-    const results = { moved: [], failed: [] }
+    const results: { moved: any[], failed: any[] } = { moved: [], failed: [] }
     const metadata = await getCachedMetadata()
     let metadataChanged = false
 
-    async function processAbs(abs) {
+    async function processAbs(abs: any) {
       try {
         const stat = await fs.stat(abs)
         const relPath = path.relative(config.mediaRoot, abs).split(path.sep).join('/')
@@ -117,8 +117,8 @@ router.post(
           throw new Error('not a file or directory')
         }
 
-        if (metadata.favorites.has(relPath)) {
-          metadata.favorites.delete(relPath)
+        if (metadata!.favorites.has(relPath)) {
+          metadata!.favorites.delete(relPath)
           metadataChanged = true
         }
 
@@ -126,7 +126,7 @@ router.post(
           const prefix = relPath + '/'
           for (const favPath of metadata.favorites) {
             if (favPath.startsWith(prefix)) {
-              metadata.favorites.delete(favPath)
+              metadata!.favorites.delete(favPath)
               metadataChanged = true
             }
           }
@@ -176,7 +176,7 @@ router.post(
 router.post(
   '/flatten-dir',
   validate({ body: flattenBody }),
-  asyncHandler(async (req, res) => {
+  asyncHandler(async (req: any, res: any): Promise<void> => {
     const { dirPath } = req.body
 
     const subdirAbs = safeResolveRel(String(dirPath))
@@ -193,7 +193,7 @@ router.post(
 
     const parentAbs = path.dirname(subdirAbs)
 
-    async function copyContents(src, dst) {
+    async function copyContents(src: any, dst: any) {
       const entries = await fs.readdir(src, { withFileTypes: true })
       for (const entry of entries) {
         const srcPath = path.join(src, entry.name)

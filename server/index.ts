@@ -8,11 +8,12 @@ function startServer() {
 
   server.on('listening', () => {
     const addr = server.address()
+    const port = addr && typeof addr === 'object' ? addr.port : config.port
     console.log(`
 ╔════════════════════════════════════════════╗
 ║       📺 TV Server Started ✨              ║
 ╠════════════════════════════════════════════╣
-║ 🌐 Server URL:  http://localhost:${addr.port}
+║ 🌐 Server URL:  http://localhost:${port}
 ║ 📁 Media Root:  ${config.mediaRoot}
 ║ 🗑️  Trash Dir:   ${config.mediaTrash}
 ║ 🚀 Ready to serve media files!            ║
@@ -20,11 +21,10 @@ function startServer() {
     `)
   })
 
-  server.on('error', (err) => {
+  server.on('error', (err: NodeJS.ErrnoException) => {
     if (err.code === 'EADDRINUSE') {
       console.log(`⚠️  Port ${config.port} in use, killing existing process...`)
       try { execSync(`lsof -ti:${config.port} | xargs kill -9`, { stdio: 'ignore' }) } catch {}
-      // Retry after a short delay
       setTimeout(() => {
         console.log('🔄 Retrying...')
         server.listen({ port: config.port, host: '0.0.0.0' })

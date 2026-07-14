@@ -12,7 +12,7 @@ import { imageExts, videoExts, safeResolveRel } from './scanner.js'
 ;(async () => {
   try {
     await fs.mkdir(config.thumbDir, { recursive: true })
-  } catch (e) {
+  } catch (e: any) {
     /* ignore */
   }
 })()
@@ -30,25 +30,25 @@ export async function ensureFfmpeg() {
       await fs.access(FFMPEG_PATH, fsConstants.F_OK)
       try {
         await fs.chmod(FFMPEG_PATH, 0o755)
-      } catch (e) {
+      } catch (e: any) {
         /* ignore */
       }
       console.log('[ffmpeg] Using bundled ffmpeg:', FFMPEG_PATH)
       return FFMPEG_PATH
-    } catch (e) {
+    } catch (e: any) {
       console.warn('[ffmpeg] Bundled ffmpeg not accessible:', String(e))
       FFMPEG_PATH = null
     }
   }
 
-  return new Promise((resolve, reject) => {
+  return new Promise<void>((resolve: () => void, reject) => {
     execFile('which', ['ffmpeg'], (err, stdout, stderr) => {
       if (!err) {
         const p = String(stdout || '').trim()
         if (p && p.length > 0) {
           console.log('[ffmpeg] Using system ffmpeg:', p)
           FFMPEG_PATH = p
-          return resolve(FFMPEG_PATH)
+          resolve()
         }
       }
       const errMsg = stderr || String(err) || 'ffmpeg not found'
@@ -63,7 +63,7 @@ export async function ensureFfmpeg() {
  * @param {number} mtimeMs
  * @returns {string}
  */
-export function thumbPathFor(absPath, mtimeMs) {
+export function thumbPathFor(absPath: string, mtimeMs: number) {
   const h = crypto
     .createHash('sha1')
     .update(absPath + '|' + String(mtimeMs))
@@ -77,7 +77,7 @@ export function thumbPathFor(absPath, mtimeMs) {
  * @param {string} outPath
  * @returns {Promise<void>}
  */
-export async function generateImageThumb(absPath, outPath) {
+export async function generateImageThumb(absPath: string, outPath: string) {
   await sharp(absPath).resize({ width: 640 }).jpeg({ quality: 80 }).toFile(outPath)
 }
 
@@ -87,14 +87,14 @@ export async function generateImageThumb(absPath, outPath) {
  * @param {string} outPath
  * @returns {Promise<void>}
  */
-export async function generateVideoThumb(absPath, outPath) {
+export async function generateVideoThumb(absPath: string, outPath: string) {
   const ff = await ensureFfmpeg()
 
   if (!ff || typeof ff !== 'string') {
     throw new Error('ffmpeg binary not available or invalid path')
   }
 
-  return new Promise((resolve, reject) => {
+  return new Promise<void>((resolve: () => void, reject) => {
     const args = [
       '-ss', '00:00:01',
       '-i', absPath,
@@ -119,7 +119,7 @@ export async function generateVideoThumb(absPath, outPath) {
  * @param {import('express').Request} req
  * @param {import('express').Response} res
  */
-export async function serveThumb(req, res) {
+export async function serveThumb(req: any, res: any) {
   const rel = req.query.path || req.query.p || req.query.id
   if (!rel) {
     return res.status(400).json({ error: { code: 'MISSING_PATH', message: 'missing path parameter' } })
