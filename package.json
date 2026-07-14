@@ -8,6 +8,7 @@
     "client"
   ],
   "scripts": {
+    "predev": "caffeinate -dims &",
     "dev": "pnpm run dev:server & pnpm run dev:client",
     "dev:server": "pnpm -C server dev",
     "dev:client": "pnpm -C client dev",

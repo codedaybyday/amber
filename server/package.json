@@ -5,7 +5,9 @@
   "main": "index.js",
   "license": "MIT",
   "scripts": {
+    "prestart": "lsof -ti:4000 | xargs kill -9 2>/dev/null; exit 0",
     "start": "node index.js",
+    "predev": "lsof -ti:4000 | xargs kill -9 2>/dev/null; exit 0",
     "dev": "nodemon index.js",
     "lint": "eslint . --ext .js",
     "lint:fix": "eslint . --ext .js --fix",

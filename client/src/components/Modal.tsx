@@ -53,6 +53,15 @@ export default function Modal({
   const [showControls, setShowControls] = React.useState(true)
   const [isGestureActive, setIsGestureActive] = React.useState(false)
   const [showLoadingDuringSwipe, setShowLoadingDuringSwipe] = React.useState(false)
+  const [justNavigated, setJustNavigated] = React.useState(false)  // 抑制 onIndexChange 后的二次过渡
+  const transitioningRef = React.useRef(false)  // 同步 transitioning 状态给事件回调
+  const [posterVisible, setPosterVisible] = React.useState(true)   // 封面可见（首帧渲染后隐藏）
+
+  // 手势跟随：抖音式滑动切换
+  const [dragY, setDragY] = React.useState(0)          // 当前手指位移 (px)
+  const [isDragging, setIsDragging] = React.useState(false)
+  const dragStartTimeRef = React.useRef(0)
+  const containerHeightRef = React.useRef(window.innerHeight)
 
   const item = items[index]
   
@@ -122,9 +131,12 @@ export default function Modal({
     setTargetIndex(newIndex)
     setDirection(dir)
     setTransitioning(true)
+    transitioningRef.current = true
     setEntering(false)
-    setShowLoadingDuringSwipe(true)
+    setShowLoadingDuringSwipe(false)
     // Reset video playback state for next item
+    setPlaying(false)
+    setPosterVisible(true)
     setCurrent(0)
     setDuration(0)
 
@@ -136,12 +148,21 @@ export default function Modal({
     })
 
     setTimeout(() => {
+      // 先禁止当前 slide-item 的 CSS 过渡，避免二次动画
+      setJustNavigated(true)
       onIndexChange(newIndex)
       setTransitioning(false)
+    transitioningRef.current = false
       setEntering(false)
       setTargetIndex(null)
       setDirection(null)
       setShowLoadingDuringSwipe(false)
+      setDragY(0)
+      setIsDragging(false)
+      // 下一帧恢复过渡
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setJustNavigated(false))
+      })
       // try to play new video if present
       setTimeout(() => {
         const v = mediaRef.current as unknown as HTMLVideoElement | null
@@ -214,6 +235,8 @@ export default function Modal({
       const currentTime = v.currentTime || 0
       // Always update current time display
       setCurrent(currentTime)
+      // 首帧渲染后隐藏封面
+      if (v.readyState >= 2 && !transitioningRef.current) setPosterVisible(false)
       // Save position periodically (skip if dragging to reduce writes)
       if (!isDraggingProgressRef.current && Math.round(currentTime) % 1 === 0) {
         savePosition(item.id, currentTime)
@@ -371,13 +394,15 @@ export default function Modal({
     }
     touchingControlRef.current = false
     e.stopPropagation()
-    
+
     // 记录触摸开始位置，用于检测是否移动
     const startX = e.touches[0].clientX
     const startY = e.touches[0].clientY
     touchStartXRef.current = startX
     touchStartYRef.current = startY
-    
+    dragStartTimeRef.current = Date.now()
+    containerHeightRef.current = window.innerHeight
+
     // 初始化长按移动追踪
     longPressMoveTrackRef.current = { x: startX, y: startY, hasMoved: false }
     
@@ -407,28 +432,45 @@ export default function Modal({
     // 检测多点触控（捏合操作开始）
     if (e.touches.length > 1) {
       isMultiTouchRef.current = true
-      // 立即取消长按定时器，防止多点触控中的长按删除
       if (longPressTimerRef.current) {
         clearTimeout(longPressTimerRef.current)
         longPressTimerRef.current = null
       }
       return
     }
-    
-    // 单指移动，检测是否超过移动阈值
+
+    // 单指移动，检测是否达到滑动阈值
     if (e.touches.length === 1 && longPressTimerRef.current) {
       const deltaX = Math.abs(e.touches[0].clientX - longPressMoveTrackRef.current.x)
       const deltaY = Math.abs(e.touches[0].clientY - longPressMoveTrackRef.current.y)
       const totalDelta = Math.sqrt(deltaX * deltaX + deltaY * deltaY)
-      
+
       if (totalDelta > TOUCH_MOVE_THRESHOLD) {
-        // 移动超过阈值，标记为已移动，取消长按定时器
         longPressMoveTrackRef.current.hasMoved = true
         if (longPressTimerRef.current) {
           clearTimeout(longPressTimerRef.current)
           longPressTimerRef.current = null
         }
       }
+    }
+
+    // 手势跟随：实时更新 dragY，视频跟随手指移动
+    if (!touchingControlRef.current && !isMultiTouchRef.current && !isGestureActive && !transitioning && touchStartYRef.current !== null) {
+      const rawDeltaY = e.touches[0].clientY - touchStartYRef.current
+
+      // 边界保护：不能滑出第一项或最后一项
+      let clampedDeltaY = rawDeltaY
+      if (rawDeltaY > 0 && index === 0) {
+        // 第一项向下拉：橡皮筋效果（30% 阻力）
+        clampedDeltaY = rawDeltaY * 0.3
+      } else if (rawDeltaY < 0 && index >= items.length - 1) {
+        // 最后一项向上拉：橡皮筋效果
+        clampedDeltaY = rawDeltaY * 0.3
+      }
+
+      setDragY(clampedDeltaY)
+      setIsDragging(true)
+      e.preventDefault()
     }
   }
 
@@ -443,24 +485,54 @@ export default function Modal({
       touchingControlRef.current = false
       return
     }
-    
+
     // 如果捏合手势活跃，不处理导航
     if (isGestureActive) {
       touchStartYRef.current = null
       touchStartXRef.current = 0
       return
     }
-    
+
     if (transitioning) return
     e.stopPropagation()
 
-    // 检测移动距离 - 如果移动超过阈值，说明是平移/滑动，不是长按
-    const deltaX = Math.abs(e.changedTouches[0].clientX - touchStartXRef.current)
-    const deltaY = Math.abs(e.changedTouches[0].clientY - (touchStartYRef.current ?? 0))
-    const totalDelta = Math.sqrt(deltaX * deltaX + deltaY * deltaY)
-    
-    // 处理双击关闭
+    // 处理双击关闭（仅在非拖拽时）
     const now = Date.now()
+
+    // 如果正在拖拽，处理手势跟随的吸附/回弹
+    if (isDragging) {
+      e.preventDefault()
+      const rawDeltaY = e.changedTouches[0].clientY - (touchStartYRef.current ?? 0)
+      const elapsed = now - dragStartTimeRef.current
+      const velocity = elapsed > 0 ? Math.abs(rawDeltaY) / elapsed : 0 // px/ms
+      const pct = containerHeightRef.current > 0 ? Math.abs(rawDeltaY) / containerHeightRef.current : 0
+
+      // 判定切换：位移 > 30% 或 速度 > 0.5 px/ms
+      const shouldCommit = pct > 0.3 || velocity > 0.5
+
+      if (shouldCommit) {
+        if (rawDeltaY < 0 && index < items.length - 1) {
+          // 向上滑 → 下一个
+          doNavigate(index + 1, 'next')
+        } else if (rawDeltaY > 0 && index > 0) {
+          // 向下滑 → 上一个
+          doNavigate(index - 1, 'prev')
+        } else {
+          // 边界外，回弹
+          setIsDragging(false)
+          setDragY(0)
+        }
+      } else {
+        // 位移不够，回弹到原位
+        setIsDragging(false)
+        setDragY(0)
+      }
+      touchStartYRef.current = null
+      touchStartXRef.current = 0
+      return
+    }
+
+    // 非拖拽：双击检测
     if (!doubleTapTimerRef.current) {
       doubleTapCountRef.current = 1
       doubleTapTimerRef.current = window.setTimeout(() => {
@@ -470,29 +542,18 @@ export default function Modal({
     } else {
       doubleTapCountRef.current++
       if (doubleTapCountRef.current === 2) {
-        // 双击关闭 - 阻止事件穿透，并确保将最新的索引传回父组件
         e.stopPropagation()
         e.preventDefault()
         clearTimeout(doubleTapTimerRef.current)
         doubleTapTimerRef.current = null
         doubleTapCountRef.current = 0
         document.exitFullscreen?.()
-        // 在关闭前，确保将当前索引同步到父组件
         onIndexChange(index)
         onClose()
         return
       }
     }
 
-    if (touchStartYRef.current == null) return
-    const deltaSwipe = e.changedTouches[0].clientY - touchStartYRef.current
-    if (Math.abs(deltaSwipe) > 50 && now - lastNavTimeRef.current > NAV_COOLDOWN) {
-      // only prevent default if we actually perform a swipe navigation
-      e.preventDefault()
-      if (deltaSwipe < 0) next()
-      else prev()
-      lastNavTimeRef.current = now
-    }
     touchStartYRef.current = null
     touchStartXRef.current = 0
   }
@@ -689,44 +750,140 @@ export default function Modal({
         </div>
         )}
         <div className="modal-body">
-          <div className="slide-container">
+          <div
+            className="slide-container"
+            style={{
+              transform: `translateY(${dragY}px)`,
+              transition: isDragging ? 'none' : 'transform 0.3s cubic-bezier(0.25, 0.1, 0.25, 1)',
+              // 拖拽时允许内容溢出容器边界，让下一项从底部露出
+              overflow: isDragging ? 'visible' : undefined,
+              contain: isDragging ? 'none' : undefined,
+            }}
+          >
+            {/* 拖拽时下一项预览 — target 类定位在 translateY(100%) 视口下方 */}
+            {isDragging && dragY < 0 && index < items.length - 1 && (() => {
+              const preview = items[index + 1]
+              const previewSrc = preview.type === 'image' ? preview.url : (preview.thumb || preview.url)
+              const isVideo = preview.type === 'video'
+              return (
+                <div
+                  className="slide-item target"
+                  style={{
+                    zIndex: 0,
+                    transition: 'none',
+                    opacity: Math.min(1, Math.abs(dragY) / 150),
+                    background: '#000',
+                  }}
+                >
+                  {isVideo ? (
+                    <div className="video-wrap">
+                      <img src={previewSrc} alt={preview.name}
+                        style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                    </div>
+                  ) : (
+                    <div className="image-wrap">
+                      <img src={previewSrc} alt={preview.name} />
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
+            {/* 拖拽时上一项预览 — enter-from-top 定位在 translateY(-100%) 视口上方 */}
+            {isDragging && dragY > 0 && index > 0 && (() => {
+              const preview = items[index - 1]
+              const previewSrc = preview.type === 'image' ? preview.url : (preview.thumb || preview.url)
+              const isVideo = preview.type === 'video'
+              return (
+                <div
+                  className="slide-item target enter-from-top"
+                  style={{
+                    zIndex: 0,
+                    transition: 'none',
+                    opacity: Math.min(1, Math.abs(dragY) / 150),
+                    background: '#000',
+                  }}
+                >
+                  {isVideo ? (
+                    <div className="video-wrap">
+                      <img src={previewSrc} alt={preview.name}
+                        style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                    </div>
+                  ) : (
+                    <div className="image-wrap">
+                      <img src={previewSrc} alt={preview.name} />
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
             {/* current item */}
             <div
               className={`slide-item current ${transitioning ? (direction === 'prev' ? 'move-up' : 'move-down') : 'active'}`}
-              style={{ transitionDuration: `${currentIsImage ? 0 : TRANS_DUR}ms` }}
+              style={{
+                transitionDuration: `${currentIsImage ? 0 : TRANS_DUR}ms`,
+                transition: (isDragging || justNavigated) ? 'none' : undefined,
+              }}
             >
               {item.type === 'image' ? (
                 <div className="image-wrap" ref={(el) => (mediaRef.current = el as any)}>
-                  <ImageViewer 
-                    src={item.url} 
+                  <ImageViewer
+                    src={item.url}
                     alt={item.name}
                     onGestureStart={() => setIsGestureActive(true)}
                     onGestureEnd={() => setIsGestureActive(false)}
                   />
                 </div>
               ) : (
-                <div className="video-wrap">
-                  <video ref={onVideoRef} src={item.url} playsInline preload="auto" style={{ maxWidth: '100%', pointerEvents: 'none' }} />
+                <div className="video-wrap" style={{ position: 'relative', background: '#000' }}>
+                  <video
+                    ref={onVideoRef}
+                    src={item.url}
+                    playsInline
+                    preload="auto"
+                    style={{ maxWidth: '100%', pointerEvents: 'none' }}
+                  />
+                  {/* 封面覆盖层 — 视频渲染首帧后隐藏 */}
+                  {posterVisible && item.thumb && (
+                    <img
+                      src={item.thumb}
+                      alt=""
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'contain',
+                        transition: 'opacity 0.15s',
+                        opacity: 1,
+                      }}
+                    />
+                  )}
                 </div>
               )}
             </div>
 
             {/* target item shown during transition */}
-            {transitioning && targetIndex !== null && (
-              <div
-                className={`slide-item target ${direction === 'next' ? 'enter-from-bottom' : 'enter-from-top'} ${entering ? 'entering' : ''}`}
-                style={{ transitionDuration: `${targetIsImage(targetIndex) ? 0 : TRANS_DUR}ms`, zIndex: 2 }}
-              >
-                {items[targetIndex].type === 'image' ? (
-                  <div className="image-wrap">
-                    <img src={items[targetIndex].url} alt={items[targetIndex].name} />
-                  </div>
-                ) : (
-                  // show a neutral placeholder during transition (no thumbnail fetch)
-                  <div className="image-wrap poster-placeholder" aria-hidden="true" />
-                )}
-              </div>
-            )}
+            {transitioning && targetIndex !== null && (() => {
+              const t = items[targetIndex]
+              const tSrc = t.type === 'image' ? t.url : (t.thumb || t.url)
+              return (
+                <div
+                  className={`slide-item target ${direction === 'next' ? 'enter-from-bottom' : 'enter-from-top'} ${entering ? 'entering' : ''}`}
+                  style={{ transitionDuration: `${targetIsImage(targetIndex) ? 0 : TRANS_DUR}ms`, zIndex: 2, background: '#000' }}
+                >
+                  {t.type === 'video' ? (
+                    <div className="video-wrap">
+                      <img src={tSrc} alt={t.name}
+                        style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                    </div>
+                  ) : (
+                    <div className="image-wrap">
+                      <img src={tSrc} alt={t.name} />
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
             {/* Loading indicator shown during swipe transition */}
             {showLoadingDuringSwipe && (
               <div
