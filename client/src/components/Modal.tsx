@@ -55,6 +55,7 @@ export default function Modal({
   const [showLoadingDuringSwipe, setShowLoadingDuringSwipe] = React.useState(false)
   const [justNavigated, setJustNavigated] = React.useState(false)  // 抑制 onIndexChange 后的二次过渡
   const transitioningRef = React.useRef(false)  // 同步 transitioning 状态给事件回调
+  const skipPositionRestoreRef = React.useRef(false)  // 滑动切换时跳过进度恢复
   const [posterVisible, setPosterVisible] = React.useState(true)   // 封面可见（首帧渲染后隐藏）
 
   // 手势跟随：抖音式滑动切换
@@ -136,6 +137,7 @@ export default function Modal({
     setShowLoadingDuringSwipe(false)
     // Reset video playback state for next item
     setPlaying(false)
+    skipPositionRestoreRef.current = true
     setPosterVisible(true)
     setCurrent(0)
     setDuration(0)
@@ -219,14 +221,15 @@ export default function Modal({
 
     // Create event handlers
     const handlePlay = () => setPlaying(true)
-    const handlePause = () => setPlaying(false)
+const handlePause = () => setPlaying(false)
     const handleLoadedMetadata = () => {
       setDuration(v.duration || 0)
       // Reset current time to 0 on new video load
       setCurrent(0)
       // Restore saved playback position when metadata is loaded
       const savedPos = getSavedPosition(item.id)
-      if (savedPos > 0 && savedPos < v.duration) {
+        const shouldSkip = skipPositionRestoreRef.current; skipPositionRestoreRef.current = false
+      if (!shouldSkip && savedPos > 0 && savedPos < v.duration) {
         v.currentTime = savedPos
         setCurrent(savedPos)
       }
