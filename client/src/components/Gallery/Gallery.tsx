@@ -37,6 +37,10 @@ export default function Gallery({
   const [totalItems, setTotalItems] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(true)
+
+  // Refs for race-condition-free async guards (avoid stale closures in useCallback)
+  const loadingRef = useRef(false)
+  const abortControllerRef = useRef<AbortController | null>(null)
   
   // Track all items in directory (for determining if folders exist, regardless of tab/filter)
   const [allDirItems, setAllDirItems] = useState<MediaItem[]>([])
@@ -137,9 +141,17 @@ export default function Gallery({
 
   // Load items using unified API (supports both folders and files)
   const loadItems = useCallback(async (offset = 0) => {
-    if (loadingMore) return
-
+    // Use ref to avoid stale closure on loadingMore
+    if (loadingRef.current) return
+    loadingRef.current = true
     setLoadingMore(true)
+
+    // Cancel any in-flight request before starting a new one
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
+    }
+    const abortController = new AbortController()
+    abortControllerRef.current = abortController
 
     try {
       const params = new URLSearchParams()
@@ -188,10 +200,10 @@ export default function Gallery({
         sortOrder,
       })
 
-      const r = await fetch(url)
+      const r = await fetch(url, { signal: abortController.signal })
       const data = await r.json()
       const items = data.items || []
-      
+
       console.log('[loadItems] Response:', {
         total: data.total,
         itemsCount: items.length,
@@ -222,10 +234,20 @@ export default function Gallery({
       
       setFileOffset(offset + mappedItems.length)
       setHasMore(data.hasMore !== false)
-    } catch (e) {
+    } catch (e: any) {
+      // Silently ignore aborted requests — they're expected during navigation
+      if (e.name === 'AbortError') {
+        console.log('[loadItems] Request aborted (navigation)')
+        return
+      }
       console.error('[loadItems] Error:', e)
+    } finally {
+      // Only clear loading state if this is still the active controller
+      if (abortControllerRef.current === abortController) {
+        loadingRef.current = false
+        setLoadingMore(false)
+      }
     }
-    setLoadingMore(false)
   }, [effectiveDir, tab, fileLimit, groupByFolder, sortBy, sortOrder])
 
   // Save scroll position before navigating away from current directory
@@ -384,9 +406,9 @@ export default function Gallery({
 
   // Load more items (for infinite scroll)
   const loadMoreItems = useCallback(() => {
-    if (!hasMore || loadingMore) return
+    if (!hasMore || loadingRef.current) return
     loadItems(fileOffset)
-  }, [hasMore, loadingMore, fileOffset, loadItems])
+  }, [hasMore, fileOffset, loadItems])
 
   // Check if effectiveDir is a file path
   useEffect(() => {

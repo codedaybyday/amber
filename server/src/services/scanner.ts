@@ -90,8 +90,9 @@ export function clearFileCache() {
  */
 export function safeResolveRel(rel: string) {
   if (!rel || typeof rel !== 'string') throw new Error('missing path')
-  const decoded = decodeURIComponent(rel)
-  const abs = path.normalize(path.join(config.mediaRoot, decoded))
+  // NOTE: Callers pass already-decoded paths (from req.body JSON or locally constructed).
+  // Calling decodeURIComponent here would corrupt paths containing literal %XX sequences.
+  const abs = path.normalize(path.join(config.mediaRoot, rel))
   if (!abs.startsWith(config.mediaRoot)) throw new Error('invalid path')
   return abs
 }

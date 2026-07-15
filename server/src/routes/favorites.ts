@@ -63,8 +63,9 @@ router.get(
     const { type, mode, offset, limit, sortBy, sortOrder, dir: dirQuery } = req.query
     const files = await getCachedFiles()
     const metadata = await getCachedMetadata()
+    // NOTE: Express already decodes req.query, so we must NOT call decodeURIComponent again.
     const normalized = dirQuery
-      ? decodeURIComponent(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/')
+      ? String(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/')
       : ''
 
     let allItems = []

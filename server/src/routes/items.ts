@@ -58,8 +58,9 @@ router.get(
   asyncHandler(async (req: any, res: any): Promise<void> => {
     const { type, dir: dirQuery, offset, limit, sortBy, sortOrder, mode } = req.query
     const files = await getCachedFiles()
+    // NOTE: Express already decodes req.query, so we must NOT call decodeURIComponent again.
     const normalized = dirQuery
-      ? decodeURIComponent(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/')
+      ? String(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/')
       : ''
 
     let allItems = []
@@ -165,8 +166,8 @@ router.get(
     let files = await getCachedFiles()
 
     if (dirQuery) {
-      const decoded = decodeURIComponent(dirQuery)
-      const normalized = decoded.replace(/^[/\\]+/, '').replace(/\\/g, '/')
+      // NOTE: Express already decodes req.query, so we must NOT call decodeURIComponent again.
+      const normalized = String(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/')
       if (normalized) {
         const prefix = normalized + '/'
         if (recursive !== 'false') {
@@ -201,8 +202,9 @@ router.get(
   asyncHandler(async (req: any, res: any): Promise<void> => {
     const { type, dir: dirQuery, offset, limit } = req.query
     const files = await getCachedFiles()
+    // NOTE: Express already decodes req.query, so we must NOT call decodeURIComponent again.
     const normalized = dirQuery
-      ? decodeURIComponent(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/')
+      ? String(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/')
       : ''
 
     const directFiles = []
