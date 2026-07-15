@@ -10,6 +10,7 @@ export const videoExts = new Set(['.mp4', '.mkv', '.webm', '.mov', '.avi', '.m4v
 
 /**
  * Recursively scan a directory for media files.
+ * Skips hidden directories (names starting with '.') and non-media files.
  * @param {string} dir - Directory to scan
  * @param {string} [base] - Base directory for relative path calculation
  * @returns {Promise<Array<object>>}
@@ -24,15 +25,19 @@ export async function scanDir(dir: string, base = dir): Promise<any[]> {
     const absolute = path.join(dir, ent.name)
 
     if (ent.isDirectory()) {
+      // Skip hidden directories (e.g. .XDM, .beta, .logs, .DS_Store)
+      if (ent.name.startsWith('.')) continue
       const nested = await scanDir(absolute, base)
       results.push(...nested)
     } else if (ent.isFile()) {
+      // Pre-filter by extension before any further processing
       const ext = path.extname(ent.name).toLowerCase()
+      const type = imageExts.has(ext) ? 'image' : videoExts.has(ext) ? 'video' : 'other'
+      if (type === 'other') continue
+
       const rel = path.relative(base, absolute)
       const normalizedRel = rel.split(path.sep).join('/')
-
-      const type = imageExts.has(ext) ? 'image' : videoExts.has(ext) ? 'video' : 'other'
-      if (type === 'other' || normalizedRel.includes('扫码')) continue
+      if (normalizedRel.includes('扫码')) continue
 
       const urlPath =
         '/media/' + normalizedRel.split('/').map(encodeURIComponent).join('/')

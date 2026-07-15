@@ -42,8 +42,8 @@ function loadConfig() {
     thumbDir: path.join(__dirname, '..', '.thumbs'),
     metadataFile: path.join(__dirname, '..', '.metadata.json'),
 
-    // Cache
-    fileCacheTTL: 30 * 1000, // 30s
+    // Cache — 5 min TTL avoids excessive rescans on large libraries (7k+ files)
+    fileCacheTTL: 5 * 60 * 1000,
 
     // Security
     rateLimitWindow: 15 * 60 * 1000, // 15 min
