@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>热力图设计说明</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #1a1a2e;
+    color: #e0e0e0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    padding: 40px;
+    min-height: 100vh;
+  }
+  h1 { font-size: 24px; margin-bottom: 8px; }
+  .subtitle { color: #888; margin-bottom: 40px; font-size: 14px; }
+
+  .section {
+    background: #222244;
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 32px;
+    max-width: 800px;
+  }
+  .section h2 { font-size: 16px; margin-bottom: 20px; color: #aaa; }
+
+  /* ═══════════════════════════════════════════════════
+     模拟视频播放器底部控制栏
+     ═══════════════════════════════════════════════════ */
+  .player {
+    background: #0a0a1a;
+    border-radius: 12px;
+    overflow: hidden;
+    max-width: 800px;
+    margin-bottom: 12px;
+  }
+  .video-area {
+    height: 200px;
+    display: flex; align-items: center; justify-content: center;
+    background: #111;
+    color: #555; font-size: 14px;
+  }
+  .controls {
+    padding: 12px 16px 16px;
+    background: linear-gradient(to top, rgba(0,0,0,0.9), rgba(0,0,0,0.6));
+  }
+
+  /* ── 进度条行 ── */
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .time { font-size: 12px; color: #aaa; font-variant-numeric: tabular-nums; min-width: 40px; text-align: center; }
+
+  /* ── 进度条轨道 ── */
+  .track {
+    flex: 1;
+    height: 6px;
+    background: rgba(255,255,255,0.25);
+    border-radius: 3px;
+    position: relative;
+    cursor: pointer;
+  }
+
+  /* ── 热力图覆盖层（div 竖条） ── */
+  .heatmap-layer {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    display: flex;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .heatmap-bar {
+    flex: 1;
+    min-width: 1px;
+    border-radius: 0 0 1px 1px;
+  }
+
+  /* ── 已播放进度（红色） ── */
+  .progress-fill {
+    position: absolute;
+    left: 0; top: 0;
+    height: 100%;
+    background: #ef4444;
+    border-radius: 3px;
+    z-index: 2;
+    transition: width 0.1s linear;
+  }
+
+  /* ── 拖拽滑块 ── */
+  .thumb {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 12px; height: 12px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.6);
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  /* ── 标注线 ── */
+  .annotations {
+    max-width: 800px;
+    margin-top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .anno {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .anno-swatch {
+    width: 40px; height: 6px; border-radius: 3px; flex-shrink: 0;
+  }
+
+  /* ── 对比示例 ── */
+  .comparison {
+    display: flex;
+    gap: 24px;
+    max-width: 800px;
+  }
+  .comparison .col {
+    flex: 1;
+    background: #222244;
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .comparison h3 {
+    font-size: 14px; color: #aaa; margin-bottom: 16px; text-align: center;
+  }
+
+  /* ── 数据表格 ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 16px;
+  }
+  th, td {
+    padding: 6px 12px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  th { color: #888; font-weight: normal; }
+  td { color: #ccc; }
+
+  /* ── 缩放热力条 ── */
+  .heatmap-large {
+    height: 32px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 6px;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    margin: 10px 0;
+  }
+</style>
+</head>
+<body>
+
+<h1>📊 视频播放热力图 — 设计说明</h1>
+<p class="subtitle">以下展示热力图在视频进度条上的实际呈现效果</p>
+
+<!-- ═══════════════════════════════════════════════
+     示例 1：播放中 — 热力图开始显现
+     ═══════════════════════════════════════════════ -->
+<div class="section">
+  <h2>示例 1：播放一段视频后，重新打开 — 热力图显示"哪些部分被反复观看"</h2>
+
+  <div class="player">
+    <div class="video-area">🎬 视频画面</div>
+    <div class="controls">
+      <div class="progress-row">
+        <span class="time">1:23</span>
+        <div class="track" id="track1">
+          <!-- 热力图层 -->
+          <div class="heatmap-layer" id="heatmap1"></div>
+          <!-- 播放进度 -->
+          <div class="progress-fill" style="width: 30%;"></div>
+          <!-- 滑块 -->
+          <div class="thumb" style="left: 30%;"></div>
+        </div>
+        <span class="time">4:36</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#ccc;">
+        <span>▶</span> <span>1:23 / 4:36</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="annotations">
+    <div class="anno"><div class="anno-swatch" style="background:#ef4444;"></div> 红色 = 当前播放进度（已看过的部分）</div>
+    <div class="anno"><div class="anno-swatch" style="background:rgba(255,255,255,0.5);"></div> 白色竖条 = 热力图，"高亮"区域表示被多次观看 / 回看的片段（精彩处）</div>
+    <div class="anno"><div class="anno-swatch" style="background:rgba(255,255,255,0.25);"></div> 灰色底 = 进度条轨道（未播放区域）</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     示例 2：对比 — 不同观看模式的热力图
+     ═══════════════════════════════════════════════ -->
+<div class="section">
+  <h2>示例 2：同一视频，不同观看模式产生的热力图对比</h2>
+
+  <div class="comparison">
+    <!-- 正常观看 -->
+    <div class="col">
+      <h3>📱 从头看到尾（1遍）</h3>
+      <div class="track" style="margin: 10px 0;">
+        <div class="heatmap-layer" id="heatmap-flat"></div>
+      </div>
+      <p style="font-size:12px;color:#888;margin-top:8px;">热力图均匀分布，没有明显峰值</p>
+    </div>
+
+    <!-- 反复回看 -->
+    <div class="col">
+      <h3>🔥 反复回看精彩片段</h3>
+      <div class="track" style="margin: 10px 0;">
+        <div class="heatmap-layer" id="heatmap-peak"></div>
+      </div>
+      <p style="font-size:12px;color:#888;margin-top:8px;">峰值处 = 精彩片段 / 关键画面</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     示例 3：放大细节
+     ═══════════════════════════════════════════════ -->
+<div class="section">
+  <h2>示例 3：进度条放大 — 热力图结构拆解</h2>
+
+  <p style="font-size:13px;color:#888;margin-bottom:20px;">
+    将 6px 高的进度条放大到 32px，展示热力图的内部层级关系
+  </p>
+
+  <!-- 层1: 轨道底 -->
+  <div style="margin-bottom:4px;font-size:11px;color:#888;">第 0 层：轨道背景 (z-index: auto)</div>
+  <div style="height:32px;background:rgba(255,255,255,0.25);border-radius:6px;margin-bottom:16px;"></div>
+
+  <!-- 层2: 热力图 -->
+  <div style="margin-bottom:4px;font-size:11px;color:#888;">第 1 层：热力图竖条 (z-index: 0) — 叠加在轨道上</div>
+  <div class="heatmap-large" id="heatmap-large"></div>
+
+  <!-- 层3: 播放进度 -->
+  <div style="margin-bottom:4px;font-size:11px;color:#888;">第 2 层：播放进度 (z-index: 2) — 覆盖在热力图上</div>
+  <div style="height:32px;background:rgba(255,255,255,0.25);border-radius:6px;position:relative;margin-bottom:16px;">
+    <div style="position:absolute;left:0;top:0;height:100%;width:40%;background:#ef4444;border-radius:6px;z-index:2;"></div>
+  </div>
+
+  <!-- 层4: 滑块 -->
+  <div style="margin-bottom:4px;font-size:11px;color:#888;">第 3 层：拖拽滑块 (z-index: 10)</div>
+  <div style="height:32px;background:rgba(255,255,255,0.25);border-radius:6px;position:relative;">
+    <div style="position:absolute;left:40%;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;background:#fff;border-radius:50%;box-shadow:0 2px 4px rgba(0,0,0,0.6);z-index:10;"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     数据存储说明
+     ═══════════════════════════════════════════════ -->
+<div class="section">
+  <h2>数据存储 — server/.playback.json</h2>
+  <table>
+    <tr><th>字段</th><th>说明</th><th>示例</th></tr>
+    <tr>
+      <td><code>playCount</code></td>
+      <td>累计播放次数</td>
+      <td>5</td>
+    </tr>
+    <tr>
+      <td><code>heatmap[0]</code></td>
+      <td>第 0 秒被观看的次数</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td><code>heatmap[42]</code></td>
+      <td>第 42 秒被观看的次数（回看则累加）</td>
+      <td>3</td>
+    </tr>
+    <tr>
+      <td><code>heatmap[120]</code></td>
+      <td>第 120 秒（2分钟）处 — 峰值 = 精彩片段</td>
+      <td style="color:#ef4444;font-weight:bold;">12</td>
+    </tr>
+  </table>
+</div>
+
+<script>
+// ── 生成模拟热力图数据 ──
+function generateHeatmap(length, peaks) {
+  const arr = new Array(length).fill(0)
+  // 基础均匀观看 (1遍)
+  for (let i = 0; i < length; i++) arr[i] = 1
+  // 叠加峰值（模拟反复回看）
+  for (const [center, width, height] of peaks) {
+    for (let i = Math.max(0, center - width); i < Math.min(length, center + width); i++) {
+      const dist = Math.abs(i - center) / width
+      arr[i] += Math.round(height * (1 - dist))
+    }
+  }
+  return arr
+}
+
+// ── 渲染热力图 bar ──
+function renderHeatmap(containerId, data) {
+  const container = document.getElementById(containerId)
+  if (!container) return
+  const max = Math.max(...data, 1)
+  container.innerHTML = data.map(v => {
+    const h = (v / max) * 100
+    return `<div class="heatmap-bar" style="height:${h}%;background:${v > 0 ? 'rgba(255,255,255,0.35)' : 'transparent'};"></div>`
+  }).join('')
+}
+
+// 示例1：5分钟视频 (300秒)，中间有峰值
+const data1 = generateHeatmap(300, [[90, 15, 8], [150, 10, 5], [220, 20, 10]])
+renderHeatmap('heatmap1', data1)
+
+// 示例2-flat：从头看到尾
+const flat = new Array(200).fill(1)
+renderHeatmap('heatmap-flat', flat)
+
+// 示例2-peak：有峰值
+const peak = generateHeatmap(200, [[60, 12, 6], [120, 18, 10], [170, 8, 4]])
+renderHeatmap('heatmap-peak', peak)
+
+// 示例3：放大
+const large = generateHeatmap(150, [[40, 15, 8], [90, 20, 12], [130, 10, 5]])
+renderHeatmap('heatmap-large', large)
+
+// 示例1 的进度条也画到 large 容器中
+renderHeatmap('heatmap-large', large)
+</script>
+
+</body>
+</html>

@@ -5,6 +5,7 @@ import { config } from '../config.js'
 import { asyncHandler } from '../middleware/asyncHandler.js'
 import { validate } from '../middleware/validate.js'
 import { getCachedFiles } from '../services/scanner.js'
+import { getCachedPlayStats } from '../services/playback.js'
 
 const router = Router()
 
@@ -41,12 +42,13 @@ function sortItems(items: any[], sortBy: any, sortOrder: any) {
   return copy
 }
 
-/** Add `thumb` and `isDir: false` to a flat file object */
-function mapFile(f: any) {
+/** Add `thumb`, `isDir: false`, and `playCount` to a flat file object */
+function mapFile(f: any, playStatsMap: Map<string, any>) {
   return {
     ...f,
     isDir: false,
     thumb: `/api/thumb?path=${encodeURIComponent(f.relativePath)}`,
+    playCount: playStatsMap.get(f.relativePath)?.playCount ?? 0,
   }
 }
 
@@ -58,6 +60,7 @@ router.get(
   asyncHandler(async (req: any, res: any): Promise<void> => {
     const { type, dir: dirQuery, offset, limit, sortBy, sortOrder, mode } = req.query
     const files = await getCachedFiles()
+    const playStatsMap = await getCachedPlayStats()
     // NOTE: Express already decodes req.query, so we must NOT call decodeURIComponent again.
     const normalized = dirQuery
       ? String(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/')
@@ -76,7 +79,7 @@ router.get(
           }
           return true
         })
-        .map(mapFile)
+        .map((f: any) => mapFile(f, playStatsMap))
     } else {
       const directFiles = []
       const buckets = new Map()
@@ -90,7 +93,7 @@ router.get(
           if (parts.length === 0) continue
 
           if (parts.length === 1 && (type === 'all' || f.type === type)) {
-            directFiles.push(mapFile(f))
+            directFiles.push(mapFile(f, playStatsMap))
           }
           if (parts.length > 1) {
             const bucket = parts[0]
@@ -102,7 +105,7 @@ router.get(
           const parts = f.relativePath.split('/').filter(Boolean)
           if (parts.length === 0) continue
           if (parts.length === 1 && (type === 'all' || f.type === type)) {
-            directFiles.push(mapFile(f))
+            directFiles.push(mapFile(f, playStatsMap))
           }
           if (parts.length > 1) {
             const bucket = parts[0]

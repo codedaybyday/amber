@@ -34,6 +34,10 @@ export default function Modal({
   const touchingControlRef = React.useRef(false)
   const lastNavTimeRef = React.useRef(0)
   const NAV_COOLDOWN = 400
+
+  // Playback tracking refs
+  const playCountSentRef = React.useRef(false)   // prevent duplicate play count sends
+  const tickSecondRef = React.useRef(-1)          // last second sent as tick
   
   // Gesture and touch event refs
   const touchStartXRef = React.useRef(0)
@@ -57,6 +61,7 @@ export default function Modal({
   const transitioningRef = React.useRef(false)  // 同步 transitioning 状态给事件回调
   const skipPositionRestoreRef = React.useRef(false)  // 滑动切换时跳过进度恢复
   const [posterVisible, setPosterVisible] = React.useState(true)   // 封面可见（首帧渲染后隐藏）
+  const [heatmapData, setHeatmapData] = React.useState<number[] | null>(null)  // 播放热力图
 
   // 手势跟随：抖音式滑动切换
   const [dragY, setDragY] = React.useState(0)          // 当前手指位移 (px)
@@ -125,6 +130,9 @@ export default function Modal({
 
   function doNavigate(newIndex: number, dir: 'next' | 'prev') {
     if (transitioning) return
+    // Reset playback tracking for new video
+    playCountSentRef.current = false
+    tickSecondRef.current = -1
     // set navigation timestamp to avoid immediate subsequent navigations
     lastNavTimeRef.current = Date.now()
     // debug: log navigation direction
@@ -240,6 +248,29 @@ const handlePause = () => setPlaying(false)
       setCurrent(currentTime)
       // 首帧渲染后隐藏封面
       if (v.readyState >= 2 && !transitioningRef.current) setPosterVisible(false)
+
+      // ── Playback tracking ──────────────────────────────────────────
+      // Send play count once on first real playback
+      if (!playCountSentRef.current && currentTime > 0.1 && item.relativePath) {
+        playCountSentRef.current = true
+        fetch('/api/playback/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: item.relativePath }),
+        }).catch(() => {})
+      }
+
+      // Send tick for heatmap (one per second)
+      const sec = Math.floor(currentTime)
+      if (sec > 0 && sec !== tickSecondRef.current && item.relativePath) {
+        tickSecondRef.current = sec
+        fetch('/api/playback/tick', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: item.relativePath, second: sec }),
+        }).catch(() => {})
+      }
+
       // Save position periodically (skip if dragging to reduce writes)
       if (!isDraggingProgressRef.current && Math.round(currentTime) % 1 === 0) {
         savePosition(item.id, currentTime)
@@ -260,6 +291,29 @@ const handlePause = () => setPlaying(false)
       v.removeEventListener('timeupdate', handleTimeUpdate)
     }
   }, [item.id, item.type])
+
+  // Fetch heatmap data when video item changes
+  React.useEffect(() => {
+    if (item.type !== 'video' || !item.relativePath) {
+      setHeatmapData(null)
+      return
+    }
+
+    const fetchHeatmap = () => {
+      fetch(`/api/playback/stats?path=${encodeURIComponent(item.relativePath)}`)
+        .then(r => r.json())
+        .then(data => {
+          setHeatmapData(data.heatmap ?? null)
+        })
+        .catch(() => {})
+    }
+
+    fetchHeatmap()
+
+    // Refresh heatmap periodically during playback
+    const interval = setInterval(fetchHeatmap, 10000)
+    return () => clearInterval(interval)
+  }, [item.id, item.type, item.relativePath])
 
   // Progress bar interaction handlers (mouse/touch drag)
   const getTimeFromEvent = (clientX: number): number => {
@@ -963,6 +1017,46 @@ const handlePause = () => setPlaying(false)
                   position: 'relative',
                 }}
               >
+                {/* Heatmap overlay — div bars showing watch density */}
+                {heatmapData && heatmapData.length > 0 && (() => {
+                  // Downsample for performance if too many buckets
+                  const MAX_BARS = 400
+                  let buckets = heatmapData
+                  if (heatmapData.length > MAX_BARS) {
+                    const step = Math.ceil(heatmapData.length / MAX_BARS)
+                    buckets = []
+                    for (let i = 0; i < heatmapData.length; i += step) {
+                      let sum = 0
+                      for (let j = i; j < Math.min(i + step, heatmapData.length); j++) sum += heatmapData[j]
+                      buckets.push(sum)
+                    }
+                  }
+                  const maxCount = Math.max(...buckets, 1)
+                  return (
+                    <div style={{
+                      position: 'absolute',
+                      left: 0, top: 0, right: 0, bottom: 0,
+                      display: 'flex',
+                      alignItems: 'flex-end',
+                      pointerEvents: 'none',
+                      zIndex: 0,
+                    }}>
+                      {buckets.map((count, i) => {
+                        const heightPct = (count / maxCount) * 100
+                        return (
+                          <div key={i} style={{
+                            flex: 1,
+                            height: `${heightPct}%`,
+                            minWidth: 1,
+                            background: count > 0 ? 'rgba(255, 255, 255, 0.35)' : 'transparent',
+                            borderRadius: '0 0 1px 1px',
+                          }} />
+                        )
+                      })}
+                    </div>
+                  )
+                })()}
+
                 {/* Filled progress */}
                 <div
                   style={{
@@ -973,6 +1067,7 @@ const handlePause = () => setPlaying(false)
                     width: `${duration > 0 ? (current / duration) * 100 : 0}%`,
                     background: '#ef4444',
                     borderRadius: '3px',
+                    zIndex: 2,
                     transition: isDraggingProgressRef.current ? 'none' : 'width 0.1s linear',
                   }}
                 />

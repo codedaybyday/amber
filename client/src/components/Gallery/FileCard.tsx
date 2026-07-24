@@ -327,9 +327,16 @@ export function FileCard({
             color: 'white',
             padding: '4px 8px',
             fontSize: '12px',
-            textAlign: 'right',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
           }}>
-            {formatFileSize(item.size)}
+            <span>
+              {item.type === 'video' && item.playCount !== undefined && item.playCount > 0 && (
+                <>▶ {item.playCount}次 </>
+              )}
+            </span>
+            <span>{formatFileSize(item.size)}</span>
           </div>
         )}
       </div>

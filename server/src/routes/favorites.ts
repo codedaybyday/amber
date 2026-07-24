@@ -7,6 +7,7 @@ import { asyncHandler } from '../middleware/asyncHandler.js'
 import { validate } from '../middleware/validate.js'
 import { getCachedFiles, safeResolveRel } from '../services/scanner.js'
 import { getCachedMetadata, saveMetadata } from '../services/favorite.js'
+import { getCachedPlayStats } from '../services/playback.js'
 
 const router = Router()
 
@@ -63,6 +64,7 @@ router.get(
     const { type, mode, offset, limit, sortBy, sortOrder, dir: dirQuery } = req.query
     const files = await getCachedFiles()
     const metadata = await getCachedMetadata()
+    const playStatsMap = await getCachedPlayStats()
     // NOTE: Express already decodes req.query, so we must NOT call decodeURIComponent again.
     const normalized = dirQuery
       ? String(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/')
@@ -93,6 +95,7 @@ router.get(
             isDir: false,
             isFavorite: metadata!.favorites.has(f.relativePath),
             thumb: `/api/thumb?path=${encodeURIComponent(f.relativePath)}`,
+            playCount: playStatsMap.get(f.relativePath)?.playCount ?? 0,
           })
         }
         if (parts.length > 1) {
@@ -178,6 +181,7 @@ router.get(
           isDir: false,
           isFavorite: true,
           thumb: `/api/thumb?path=${encodeURIComponent(f.relativePath)}`,
+          playCount: playStatsMap.get(f.relativePath)?.playCount ?? 0,
         }))
       } else {
         const folders = Array.from(favoriteFoldersMap.entries()).map(
@@ -208,6 +212,7 @@ router.get(
           isDir: false,
           isFavorite: true,
           thumb: `/api/thumb?path=${encodeURIComponent(f.relativePath)}`,
+          playCount: playStatsMap.get(f.relativePath)?.playCount ?? 0,
         }))
 
         allItems = [...folders, ...favoriteFiles]

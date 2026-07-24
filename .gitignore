@@ -17,6 +17,7 @@ server/.thumbs/
 server/.trash/
 server/.transcode/
 server/.metadata.json
+server/.playback.json
 
 # IDE
 .vscode/
