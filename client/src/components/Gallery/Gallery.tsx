@@ -338,6 +338,7 @@ export default function Gallery({
       setAllDirItems(mappedItems)
       console.log('[loadAllItemsForFolderCheck] Found', mappedItems.length, 'items, has folders:', mappedItems.some(it => it.isDir))
     } catch (e) {
+      if (e instanceof AuthError) return
       console.error('[loadAllItemsForFolderCheck] Error:', e)
     }
   }, [effectiveDir, tab])
@@ -524,6 +525,7 @@ export default function Gallery({
       loadItems()
       toast.success(`已删除 ${data.results?.moved?.length || ids.length} 个文件`)
     } catch (e) {
+      if (e instanceof AuthError) return
       console.error(e)
       toast.error('批量删除失败')
     }
@@ -558,6 +560,7 @@ export default function Gallery({
       toast.success('重命名成功')
       setRenameItem(null)
     } catch (e) {
+      if (e instanceof AuthError) return
       console.error(e)
       toast.error('重命名失败')
     }
@@ -610,6 +613,7 @@ export default function Gallery({
       loadItems(0)
       toast.success('目录已打平，文件已移动到上一级')
     } catch (e) {
+      if (e instanceof AuthError) return
       console.error('Flatten directory failed:', e)
       toast.error('操作失败')
     }
@@ -654,6 +658,7 @@ export default function Gallery({
         toast.success('已从收藏中移除')
       }
     } catch (e) {
+      if (e instanceof AuthError) return
       console.error('Toggle favorite failed:', e)
       toast.error('操作失败')
     }
