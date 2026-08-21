@@ -202,6 +202,12 @@ export default function Gallery({
       })
 
       const r = await apiFetch(url, { signal: abortController.signal })
+      if (!r.ok) {
+        // 非 2xx 响应（如 429 限流 / 5xx 错误）：停止无限滚动，避免在错误响应下持续空转请求
+        console.warn('[loadItems] Non-OK response:', r.status)
+        setHasMore(false)
+        return
+      }
       const data = await r.json()
       const items = data.items || []
 
@@ -241,8 +247,11 @@ export default function Gallery({
         console.log('[loadItems] Request aborted (navigation)')
         return
       }
-      if (e instanceof AuthError) return
-      console.error('[loadItems] Error:', e)
+      // 任何非中断错误（鉴权失效 / 限流 / 网络错误）都停止无限滚动，避免持续空转请求
+      setHasMore(false)
+      if (!(e instanceof AuthError)) {
+        console.error('[loadItems] Error:', e)
+      }
     } finally {
       // Only clear loading state if this is still the active controller
       if (abortControllerRef.current === abortController) {
@@ -319,6 +328,7 @@ export default function Gallery({
       
       const url = `/api/items?${params.toString()}`
       const r = await apiFetch(url)
+      if (!r.ok) return
       const data = await r.json()
       const items = data.items || []
       

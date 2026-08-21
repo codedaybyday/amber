@@ -34,7 +34,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: async () => {
-    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+    // 立即置为未登录（同步），先切回登录页/卸载 Gallery，再异步清 cookie；
+    // 避免 401 后 UI 停留在首页、无限滚动持续打请求
     set({ authenticated: false })
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
   },
 }))
