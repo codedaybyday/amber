@@ -262,7 +262,7 @@ const handlePause = () => setPlaying(false)
 
       // Send tick for heatmap (one per second)
       const sec = Math.floor(currentTime)
-      if (sec > 0 && sec !== tickSecondRef.current && item.relativePath) {
+      if (sec >= 0 && sec !== tickSecondRef.current && item.relativePath) {
         tickSecondRef.current = sec
         fetch('/api/playback/tick', {
           method: 'POST',
@@ -280,8 +280,15 @@ const handlePause = () => setPlaying(false)
     // Add event listeners
     v.addEventListener('play', handlePlay)
     v.addEventListener('pause', handlePause)
-    v.addEventListener('loadedmetadata', handleLoadedMetadata)
     v.addEventListener('timeupdate', handleTimeUpdate)
+
+    // loadedmetadata may fire during React commit (before effects run)
+    // for fast-loading local videos. Check readyState to avoid missing it.
+    if (v.readyState >= 1) {
+      handleLoadedMetadata()
+    } else {
+      v.addEventListener('loadedmetadata', handleLoadedMetadata)
+    }
 
     // Cleanup: remove event listeners when video changes
     return () => {
@@ -1017,17 +1024,29 @@ const handlePause = () => setPlaying(false)
                   position: 'relative',
                 }}
               >
-                {/* Heatmap overlay — div bars showing watch density */}
-                {heatmapData && heatmapData.length > 0 && (() => {
-                  // Downsample for performance if too many buckets
+                {/* Heatmap overlay — div bars showing watch density.
+                    Only render when duration is known so bars align to the
+                    actual video timeline. (duration may be 0 when metadata
+                    hasn't loaded yet — see readyState check in video effect.) */}
+                {duration > 0 && heatmapData && heatmapData.length > 0 && (() => {
                   const MAX_BARS = 400
-                  let buckets = heatmapData
-                  if (heatmapData.length > MAX_BARS) {
-                    const step = Math.ceil(heatmapData.length / MAX_BARS)
+                  const videoSeconds = Math.ceil(duration)
+                  // Align heatmap to video duration: pad with zeros for
+                  // unwatched seconds so each bar maps to a proportional
+                  // position on the timeline instead of stretching across
+                  // the full width regardless of video length.
+                  let aligned = heatmapData
+                  if (videoSeconds > heatmapData.length) {
+                    aligned = [...heatmapData, ...new Array(videoSeconds - heatmapData.length).fill(0)]
+                  }
+                  // Downsample for performance if too many buckets
+                  let buckets = aligned
+                  if (aligned.length > MAX_BARS) {
+                    const step = Math.ceil(aligned.length / MAX_BARS)
                     buckets = []
-                    for (let i = 0; i < heatmapData.length; i += step) {
+                    for (let i = 0; i < aligned.length; i += step) {
                       let sum = 0
-                      for (let j = i; j < Math.min(i + step, heatmapData.length); j++) sum += heatmapData[j]
+                      for (let j = i; j < Math.min(i + step, aligned.length); j++) sum += aligned[j]
                       buckets.push(sum)
                     }
                   }
