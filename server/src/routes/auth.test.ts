@@ -28,12 +28,13 @@ describe('POST /api/auth/login', () => {
     const res = await client.post('/api/auth/login').send({ password: 'secret123' })
     expect(res.status).toBe(200)
     expect(res.body.ok).toBe(true)
-    const setCookie = (res.headers['set-cookie'] || []).join('; ')
-    expect(setCookie).toContain('HttpOnly')
-    expect(setCookie).toContain('SameSite=Lax')
-    expect(setCookie).toContain('Path=/')
-    expect(setCookie).not.toContain('Max-Age')
-    expect(setCookie).not.toContain('Expires')
+    const rawCookie = res.headers['set-cookie']
+    const cookieStr = Array.isArray(rawCookie) ? rawCookie.join('; ') : rawCookie
+    expect(cookieStr).toContain('HttpOnly')
+    expect(cookieStr).toContain('SameSite=Lax')
+    expect(cookieStr).toContain('Path=/')
+    expect(cookieStr).not.toContain('Max-Age')
+    expect(cookieStr).not.toContain('Expires')
   })
 
   it('密码错误返回 401', async () => {
