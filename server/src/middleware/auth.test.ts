@@ -1,5 +1,5 @@
 // server/src/middleware/auth.test.ts
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import jwt from 'jsonwebtoken'
 
 vi.mock('../config.js', () => ({
@@ -18,6 +18,9 @@ describe('requireAuth', () => {
     const next = vi.fn()
     requireAuth({ cookies: {} } as any, res, next)
     expect(res.status).toHaveBeenCalledWith(401)
+    expect(res.json).toHaveBeenCalledWith({
+      error: { code: 'UNAUTHORIZED', message: expect.any(String) },
+    })
     expect(next).not.toHaveBeenCalled()
   })
 
@@ -26,6 +29,9 @@ describe('requireAuth', () => {
     const next = vi.fn()
     requireAuth({ cookies: { tv_token: 'bad.token' } } as any, res, next)
     expect(res.status).toHaveBeenCalledWith(401)
+    expect(res.json).toHaveBeenCalledWith({
+      error: { code: 'UNAUTHORIZED', message: expect.any(String) },
+    })
     expect(next).not.toHaveBeenCalled()
   })
 
