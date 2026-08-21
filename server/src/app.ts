@@ -2,9 +2,12 @@ import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
 import rateLimit from 'express-rate-limit'
+import cookieParser from 'cookie-parser'
 import { config } from './config.js'
 import { errorHandler } from './middleware/errorHandler.js'
 import { notFound } from './middleware/notFound.js'
+import { requireAuth } from './middleware/auth.js'
+import { authRouter } from './routes/auth.js'
 import routes from './routes/index.js'
 
 const app = express()
@@ -46,11 +49,13 @@ app.use(
 // ── Body parsing ─────────────────────────────────────────────────────
 
 app.use(express.json({ limit: '1mb' }))
+app.use(cookieParser())
 
 // ── Routes ───────────────────────────────────────────────────────────
 
-app.use('/api', routes)
-app.use('/media', express.static(config.mediaRoot, { index: false }))
+app.use('/api/auth', authRouter)
+app.use('/api', requireAuth, routes)
+app.use('/media', requireAuth, express.static(config.mediaRoot, { index: false }))
 app.use(
   '/',
   express.static(config.clientRoot, { index: ['index', 'index.html'] })
