@@ -1,6 +1,7 @@
 import React from 'react'
 import ImageViewer from './ImageViewer'
 import { useToast, useConfirm } from '../hooks/useToast'
+import { apiFetch, AuthError } from '../lib/api'
 
 type Item = {
   id: string
@@ -253,7 +254,7 @@ const handlePause = () => setPlaying(false)
       // Send play count once on first real playback
       if (!playCountSentRef.current && currentTime > 0.1 && item.relativePath) {
         playCountSentRef.current = true
-        fetch('/api/playback/start', {
+        apiFetch('/api/playback/start', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ path: item.relativePath }),
@@ -264,7 +265,7 @@ const handlePause = () => setPlaying(false)
       const sec = Math.floor(currentTime)
       if (sec >= 0 && sec !== tickSecondRef.current && item.relativePath) {
         tickSecondRef.current = sec
-        fetch('/api/playback/tick', {
+        apiFetch('/api/playback/tick', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ path: item.relativePath, second: sec }),
@@ -307,7 +308,7 @@ const handlePause = () => setPlaying(false)
     }
 
     const fetchHeatmap = () => {
-      fetch(`/api/playback/stats?path=${encodeURIComponent(item.relativePath)}`)
+      apiFetch(`/api/playback/stats?path=${encodeURIComponent(item.relativePath)}`)
         .then(r => r.json())
         .then(data => {
           setHeatmapData(data.heatmap ?? null)
@@ -653,7 +654,7 @@ const handlePause = () => setPlaying(false)
         ? { path: item.relativePath }
         : { id: item.id }
       
-      const res = await fetch('/api/dislike', {
+      const res = await apiFetch('/api/dislike', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(deletePayload)
@@ -668,6 +669,7 @@ const handlePause = () => setPlaying(false)
       onRemoveItem(item.id)
       toast.success('已标记为"不喜欢"，文件已移动到回收目录')
     }catch(e){
+      if (e instanceof AuthError) return
       console.error('dislike failed', e)
       toast.error('移除失败')
     }finally{

@@ -9,6 +9,7 @@ import { BreadcrumbNav } from '../BreadcrumbNav'
 import { SkeletonLoader } from '../SkeletonLoader'
 import { useToast, useConfirm } from '../../hooks/useToast'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { apiFetch, AuthError } from '../../lib/api'
 import { GalleryProps, MediaItem } from './types'
 import { DEBUG_USE_PLACEHOLDERS } from './types'
 const COL_BATCH = 8
@@ -200,7 +201,7 @@ export default function Gallery({
         sortOrder,
       })
 
-      const r = await fetch(url, { signal: abortController.signal })
+      const r = await apiFetch(url, { signal: abortController.signal })
       const data = await r.json()
       const items = data.items || []
 
@@ -240,6 +241,7 @@ export default function Gallery({
         console.log('[loadItems] Request aborted (navigation)')
         return
       }
+      if (e instanceof AuthError) return
       console.error('[loadItems] Error:', e)
     } finally {
       // Only clear loading state if this is still the active controller
@@ -316,7 +318,7 @@ export default function Gallery({
       }
       
       const url = `/api/items?${params.toString()}`
-      const r = await fetch(url)
+      const r = await apiFetch(url)
       const data = await r.json()
       const items = data.items || []
       
@@ -504,7 +506,7 @@ export default function Gallery({
     if (!confirmed) return
     const ids = Array.from(selectedIds)
     try {
-      const res = await fetch('/api/dislike', {
+      const res = await apiFetch('/api/dislike', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids }),
@@ -531,7 +533,7 @@ export default function Gallery({
   const handleRenameConfirm = useCallback(async (newName: string) => {
     if (!renameItem) return
     try {
-      const res = await fetch('/api/rename', {
+      const res = await apiFetch('/api/rename', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -590,7 +592,7 @@ export default function Gallery({
     if (!confirmed) return
 
     try {
-      const res = await fetch('/api/flatten-dir', {
+      const res = await apiFetch('/api/flatten-dir', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -616,7 +618,7 @@ export default function Gallery({
   // Toggle favorite status for an item
   const handleToggleFavorite = useCallback(async (path: string, isFavorite: boolean) => {
     try {
-      const res = await fetch('/api/favorite', {
+      const res = await apiFetch('/api/favorite', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
