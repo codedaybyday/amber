@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { config as dotenvConfig } from 'dotenv'
@@ -14,6 +15,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().optional(),
   CORS_ORIGIN: z.string().optional(),
   NODE_ENV: z.enum(['development', 'production', 'test']).optional(),
+  ACCESS_PASSWORD: z.string().min(1),
+  SESSION_SECRET: z.string().optional(),
 })
 
 function loadConfig() {
@@ -30,6 +33,10 @@ function loadConfig() {
   const env = parsed.data
 
   return {
+    // Auth
+    accessPassword: env.ACCESS_PASSWORD,
+    sessionSecret: env.SESSION_SECRET || randomBytes(32).toString('hex'),
+
     // Server
     port: env.PORT || 4000,
     nodeEnv: env.NODE_ENV || 'development',
