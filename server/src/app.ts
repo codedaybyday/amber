@@ -35,6 +35,9 @@ app.use(
   rateLimit({
     windowMs: config.rateLimitWindow,
     max: config.rateLimitMax,
+    // 静态媒体文件不占限流配额：视频播放会产生多个 HTTP Range 请求，
+    // 且媒体文件无业务逻辑，限流只会误伤播放体验。
+    skip: (req) => req.path === '/media' || req.path.startsWith('/media/'),
     standardHeaders: true,
     legacyHeaders: false,
     message: {

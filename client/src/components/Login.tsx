@@ -6,6 +6,7 @@ export default function Login() {
   const [password, setPassword] = React.useState('')
   const [error, setError] = React.useState('')
   const [loading, setLoading] = React.useState(false)
+  const [showPassword, setShowPassword] = React.useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -24,16 +25,35 @@ export default function Login() {
   return (
     <div className="login-container">
       <form className="login-form" onSubmit={handleSubmit}>
-        <h1>📺 媒体浏览器</h1>
-        <input
-          type="password"
-          placeholder="请输入访问密码"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoFocus
-        />
+        <h1 className="login-title">📺 媒体浏览器</h1>
+        <p className="login-subtitle">登录后浏览你的媒体库</p>
+
+        <label className="login-label" htmlFor="login-password">
+          访问密码
+        </label>
+        <div className="login-input-wrap">
+          <input
+            id="login-password"
+            className="login-input"
+            type={showPassword ? 'text' : 'password'}
+            placeholder="请输入访问密码"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoFocus
+          />
+          <button
+            type="button"
+            className="login-toggle"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-label={showPassword ? '隐藏密码' : '显示密码'}
+          >
+            {showPassword ? '🙈' : '👁'}
+          </button>
+        </div>
+
         {error && <p className="login-error">{error}</p>}
-        <button type="submit" disabled={loading || !password}>
+
+        <button className="login-submit" type="submit" disabled={loading || !password}>
           {loading ? '登录中…' : '登录'}
         </button>
       </form>

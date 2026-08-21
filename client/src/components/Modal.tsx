@@ -10,6 +10,10 @@ type Item = {
   type: 'image' | 'video'
 }
 
+// 临时关闭热力图能力：heatmap 的 tick 每秒上报一次 + stats 每 10s 轮询，
+// 是限流配额（15min/1000）的主要消耗源。恢复时改回 true 即可。
+const HEATMAP_ENABLED: boolean = false
+
 export default function Modal({
   items,
   index,
@@ -262,14 +266,16 @@ const handlePause = () => setPlaying(false)
       }
 
       // Send tick for heatmap (one per second)
-      const sec = Math.floor(currentTime)
-      if (sec >= 0 && sec !== tickSecondRef.current && item.relativePath) {
-        tickSecondRef.current = sec
-        apiFetch('/api/playback/tick', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: item.relativePath, second: sec }),
-        }).catch(() => {})
+      if (HEATMAP_ENABLED) {
+        const sec = Math.floor(currentTime)
+        if (sec >= 0 && sec !== tickSecondRef.current && item.relativePath) {
+          tickSecondRef.current = sec
+          apiFetch('/api/playback/tick', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: item.relativePath, second: sec }),
+          }).catch(() => {})
+        }
       }
 
       // Save position periodically (skip if dragging to reduce writes)
@@ -302,7 +308,7 @@ const handlePause = () => setPlaying(false)
 
   // Fetch heatmap data when video item changes
   React.useEffect(() => {
-    if (item.type !== 'video' || !item.relativePath) {
+    if (!HEATMAP_ENABLED || item.type !== 'video' || !item.relativePath) {
       setHeatmapData(null)
       return
     }
@@ -1030,7 +1036,7 @@ const handlePause = () => setPlaying(false)
                     Only render when duration is known so bars align to the
                     actual video timeline. (duration may be 0 when metadata
                     hasn't loaded yet — see readyState check in video effect.) */}
-                {duration > 0 && heatmapData && heatmapData.length > 0 && (() => {
+                {HEATMAP_ENABLED && duration > 0 && heatmapData && heatmapData.length > 0 && (() => {
                   const MAX_BARS = 400
                   const videoSeconds = Math.ceil(duration)
                   // Align heatmap to video duration: pad with zeros for
