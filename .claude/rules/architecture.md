@@ -10,7 +10,7 @@ description: 系统架构总览 — 分层结构、缓存体系、数据流向�
 client/ (React 18 + Vite)          server/ (Express + TypeScript)
 ├── Gallery/                        ├── routes/        ← API 端点
 │   ├── Gallery.tsx (主控)          ├── services/      ← 业务逻辑 + 缓存
-│   ├── FileCard.tsx                ├── middleware/     ← validate / asyncHandler / errorHandler
+│   ├── FileCard.tsx                ├── middleware/     ← validate / asyncHandler / errorHandler / auth
 │   └── FilterBar.tsx               └── index.ts       ← 入口，创建 HTTP server
 ├── Modal.tsx (全屏播放器)
 ├── ImageViewer.tsx
@@ -33,6 +33,11 @@ client/ (React 18 + Vite)          server/ (Express + TypeScript)
 - 文件列表缓存 TTL 5 分钟，变更后立即 `clearFileCache()` 强制下次请求重新扫描
 
 ## 数据流向
+
+### 鉴权流
+```
+请求 → requireAuth → 路由 → ...
+```
 
 ### 查询流（读）
 ```

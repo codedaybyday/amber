@@ -42,6 +42,8 @@ Copy `.env.example` to `server/.env`:
 | `MEDIA_ROOT` | (required) | Root directory to scan for media |
 | `MEDIA_TRASH` | `server/.trash` | Trash directory for soft-deletes |
 | `PORT` | `4000` | Backend port |
+| `ACCESS_PASSWORD` | (required) | 访问密码，未配置启动报错 |
+| `SESSION_SECRET` | (auto) | JWT 签名密钥，未配置随机生成 |
 
 ---
 
@@ -93,7 +95,7 @@ Husky enforces on commit:
 - **Soft-delete only** — `/api/dislike` moves files to `MEDIA_TRASH`, never permanently deletes
 - **Thumbnails on-demand** — first request generates via sharp/ffmpeg and caches in `server/.thumbs/`, keyed by SHA1(path + mtime). Served with 24h `Cache-Control`.
 - **In-memory over database** — file list scanned at startup, cached 5 min. `.metadata.json` for favorites, `.playback.json` for watch stats.
-- **No auth** — local network use case, single-user. Rate limiting via `express-rate-limit` as basic protection.
+- **单密码登录** — 环境变量 `ACCESS_PASSWORD`（required），JWT 签名 session cookie；`/api` 与 `/media` 均需 `requireAuth`
 - **Path traversal protection** — `safeResolveRel()` normalizes and validates all user-supplied paths before any filesystem operation.
 - **Frontend aggressive caching** — Gallery caches directory listings to avoid redundant API calls during navigation.
 - **Playback position in localStorage** — keyed by `video_position_<itemId>`, restored on `loadedmetadata`.

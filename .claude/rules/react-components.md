@@ -10,6 +10,7 @@ paths: client/src/components/**
 
 ```
 App.tsx (BrowserRouter + query params)
+├── Login.tsx             ← 登录页（App 按 useAuthStore.authenticated 渲染 Login 或主界面）
 ├── Gallery/
 │   ├── Gallery.tsx        ← 主控：数据加载、无限滚动、选中模式、键盘快捷键
 │   ├── FileGallery.tsx    ← CSS columns 瀑布流布局
