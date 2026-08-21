@@ -79,4 +79,4 @@ Modal timeupdate → POST /api/playback/tick (每秒一次)
 - **缩略图按需生成**：首次请求时 sharp/ffmpeg 生成，缓存在 `server/.thumbs/`，key = SHA1(path + mtime)
 - **软删除**：`/api/dislike` 将文件移到 `MEDIA_TRASH`，永不物理删除
 - **前端路由**：基于 URL query params（`?type=&dir=`），无 React Router 页面路由
-- **无全局状态库**：Gallery 用 React local state + URL params，Zustand 已安装但未重度使用
+- **状态管理**：鉴权状态用 `useAuthStore`（Zustand）；Gallery 数据仍用 React local state + URL params
