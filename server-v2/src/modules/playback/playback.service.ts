@@ -1,0 +1,56 @@
+import fs from 'fs-extra';
+import path from 'path';
+// import { fileURLToPath } from 'url'
+import { Injectable } from '@nestjs/common';
+
+/** Per-video playback statistics */
+export interface PlayStats {
+  playCount: number;
+  /** 1-second granularity heatmap: heatmap[i] = times second i was watched */
+  heatmap: number[];
+}
+
+@Injectable()
+export class PlaybackSevice {
+  declare cachedStats: Map<string, PlayStats> | null;
+  declare PLAYBACK_FILE: string;
+  constructor() {
+    this.cachedStats = null;
+    // ! 需要优化，收敛到常量
+    // this.__dirname = path.dirname(fileURLToPath(import.meta.url))
+    this.PLAYBACK_FILE = path.join(__dirname, '..', '..', '.playback.json');
+  }
+
+  /**
+   * Load playback stats from disk.
+   */
+  async loadPlayStats(): Promise<Map<string, PlayStats>> {
+    try {
+      if (fs.existsSync(this.PLAYBACK_FILE)) {
+        const content = await fs.readFile(this.PLAYBACK_FILE, {
+          encoding: 'utf-8',
+        });
+        const data = JSON.parse(content);
+        const map = new Map<string, PlayStats>();
+        for (const [key, value] of Object.entries(data)) {
+          const v = value as any;
+          map.set(key, {
+            playCount: v.playCount ?? 0,
+            heatmap: Array.isArray(v.heatmap) ? v.heatmap : [],
+          });
+        }
+        return map;
+      }
+    } catch (e: any) {
+      console.warn('Failed to load playback stats:', e.message);
+    }
+    return new Map();
+  }
+
+  async getCachedPlayStats(): Promise<Map<string, PlayStats>> {
+    if (!this.cachedStats) {
+      this.cachedStats = await this.loadPlayStats();
+    }
+    return this.cachedStats!;
+  }
+}
