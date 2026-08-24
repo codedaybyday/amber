@@ -8,6 +8,7 @@ import {envValidationSchema} from './config/env.validation';
 import { ListModule } from './modules/list/list.module';
 import { MediaModule } from './modules/media/media.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { PlaybackModule } from './modules/playback/playback.module';
 
 @Module({
   imports: [
@@ -58,7 +59,8 @@ import { AuthModule } from './modules/auth/auth.module';
       inject: [ConfigService], // 注入ConfigService
     }),
     ListModule,
-    MediaModule
+    MediaModule,
+    PlaybackModule
   ],
   // controllers: [AppController],
   // providers: [AppService],

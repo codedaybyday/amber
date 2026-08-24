@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { PlaybackSevice } from './playback.service';
+import { PlaybackService } from './playback.service';
 
 @Module({
-  exports: [PlaybackSevice],
-  providers: [PlaybackSevice]
+  exports: [PlaybackService],
+  providers: [PlaybackService]
 })
 export class PlaybackModule {};

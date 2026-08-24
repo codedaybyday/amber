@@ -1,0 +1,71 @@
+import fs from 'fs-extra';
+import { Injectable, Inject } from '@nestjs/common';
+import appConfig from 'src/config/app.config';
+import { type ConfigType } from '@nestjs/config';
+
+type CachedMetadata = Record<string, Set<string>> | null;
+
+@Injectable()
+export class FavService {
+  declare cachedMetadata?: CachedMetadata;
+  constructor(@Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>) {
+    this.cachedMetadata = null;
+  }
+
+  async getCachedMetadata(): Promise<CachedMetadata> {
+    if (!this.cachedMetadata) {
+      this.cachedMetadata = await this.loadMetadata();
+    }
+    return this.cachedMetadata!;
+  }
+
+  /**
+   * Load metadata from disk.
+   * @returns {Promise<{ favorites: Set<string> }>}
+   */
+  async loadMetadata() {
+    try {
+      if (fs.existsSync(this.cfg.metadataFile)) {
+        const content = await fs.readFile(this.cfg.metadataFile, 'utf-8');
+        const data = JSON.parse(content);
+        return { favorites: new Set((data.favorites as string[]) || []) }
+      }
+    } catch (e: any) {
+      console.warn('Failed to load metadata:', e.message);
+    }
+    return { favorites: new Set<string>() };
+  }
+  /**
+   * Save metadata to disk.
+   * @param {{ favorites: Set<string> }} metadata
+   * @returns {Promise<void>}
+   */
+  async saveMetadata(metadata: any) {
+    try {
+      const data = {
+        favorites: Array.from(metadata.favorites),
+      }
+      await fs.writeFile(this.cfg.metadataFile, JSON.stringify(data, null, 2))
+    } catch (e: any) {
+      console.error('Failed to save metadata:', e.message)
+    }
+  }
+
+  /**
+   * Clear the metadata cache (e.g. for testing).
+   */
+  clearMetadataCache() {
+    this.cachedMetadata = null
+  }
+
+  isDirFavorite(normalized: any, favorites: any) {
+    if (!normalized) return false
+    if (favorites.has(normalized)) return true
+    const parts = normalized.split('/')
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const ancestor = parts.slice(0, i + 1).join('/')
+      if (favorites.has(ancestor)) return true
+    }
+    return false
+  }
+}

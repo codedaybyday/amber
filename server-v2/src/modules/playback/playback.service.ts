@@ -11,7 +11,7 @@ export interface PlayStats {
 }
 
 @Injectable()
-export class PlaybackSevice {
+export class PlaybackService {
   declare cachedStats: Map<string, PlayStats> | null;
   declare PLAYBACK_FILE: string;
   constructor() {
