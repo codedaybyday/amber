@@ -43,7 +43,17 @@ export class MediaService {
    * @returns {Promise<void>}
    */
   private async generateImageThumb(absPath: string, outPath: string) {
-    await sharp(absPath).resize({ width: 640 }).jpeg({ quality: 80 }).toFile(outPath);
+    const outDir = path.dirname(outPath);
+    const baseName = path.basename(outPath);
+    const tmpPath = path.join(outDir, `tmp_${baseName}`);
+    await sharp(absPath).resize({ width: 640 }).jpeg({ quality: 80 }).toFile(tmpPath);
+
+    const tmpStat = await fs.stat(tmpPath);
+
+    if (tmpStat.size <= 0) {
+      throw 'thumb write error';
+    }
+    await fs.rename(tmpPath, outPath);
   }
 
   /**
@@ -54,6 +64,9 @@ export class MediaService {
    */
   private async generateVideoThumb(absPath: string, outPath: string) {
     const ff = await this.ensureFfmpeg();
+    const outDir = path.dirname(outPath);
+    const baseName = path.basename(outPath);
+    const tmpPath = path.join(outDir, `tmp_${baseName}`);
 
     if (!ff || typeof ff !== 'string') {
       throw new Error('ffmpeg binary not available or invalid path');
@@ -67,13 +80,19 @@ export class MediaService {
         '-q:v', '2',
         '-vf', 'scale=640:-1',
         '-y',
-        outPath,
+        tmpPath,
       ]
-      execFile(ff, args, { windowsHide: true }, (err, _stdout, stderr) => {
+      execFile(ff, args, { windowsHide: true }, async (err, _stdout, stderr) => {
         if (err) {
           const errMsg = stderr || String(err);
           return reject(new Error(`ffmpeg error: ${errMsg}`));
         }
+        const tmpStat = await fs.stat(tmpPath);
+
+        if (tmpStat.size <= 0) {
+          throw 'thumb write error';
+        }
+        await fs.rename(tmpPath, outPath);
         resolve();
       })
     })
@@ -117,13 +136,17 @@ export class MediaService {
     });
   }
 
-  thumb(type: 'image' | 'video', abs: string, outPath: string) {
+  async thumb(type: 'image' | 'video', abs: string, outPath: string) {
+    if (['image', 'video'].includes(type)) {
+      // 关键：确保输出父目录存在
+      await fs.ensureDir(path.dirname(outPath));
+    }
     if (type === 'image') {
-      return this.generateImageThumb(abs, outPath);
+      return await this.generateImageThumb(abs, outPath);
     }
 
     if (type === 'video') {
-      return this.generateVideoThumb(abs, outPath);
+      return await this.generateVideoThumb(abs, outPath);
     }
 
     return null;

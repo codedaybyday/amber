@@ -10,7 +10,9 @@
   "scripts": {
     "predev": "caffeinate -dims &",
     "dev": "pnpm run dev:server & pnpm run dev:client",
+    "dev2": "pnpm run dev:server-v2 & pnpm run dev:client",
     "dev:server": "pnpm -C server dev",
+    "dev:server-v2": "pnpm -C server-v2 start",
     "dev:client": "pnpm -C client dev",
     "build": "pnpm -C client build",
     "start": "pnpm -C server start",

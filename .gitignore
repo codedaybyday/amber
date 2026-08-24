@@ -19,6 +19,13 @@ server/.transcode/
 server/.metadata.json
 server/.playback.json
 
+# Server-v2 cache
+server-v2/.thumbs/
+server-v2/.trash/
+server-v2/.transcode/
+server-v2/.metadata.json
+server-v2/.playback.json
+
 # IDE
 .vscode/
 .idea/

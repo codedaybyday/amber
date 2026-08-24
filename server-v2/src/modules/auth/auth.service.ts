@@ -29,4 +29,16 @@ export class AuthService {
   getToken() {
     return jwt.sign({}, this.cfg.sessionSecret);
   }
+
+  check(token?: string) {
+    if (!token) {
+      return false;
+    }
+    try {
+      jwt.verify(token, this.cfg.sessionSecret);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }

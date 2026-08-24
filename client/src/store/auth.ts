@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { API } from '../lib/api'
 
 interface AuthState {
   authenticated: boolean | null
@@ -12,7 +13,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   check: async () => {
     try {
-      const res = await fetch('/api/auth/check')
+      const res = await fetch(API.auth.check)
       const data = (await res.json()) as { authenticated: boolean }
       set({ authenticated: data.authenticated === true })
     } catch {
@@ -21,7 +22,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   login: async (password: string) => {
-    const res = await fetch('/api/auth/login', {
+    const res = await fetch(API.auth.login, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password }),
@@ -37,6 +38,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     // 立即置为未登录（同步），先切回登录页/卸载 Gallery，再异步清 cookie；
     // 避免 401 后 UI 停留在首页、无限滚动持续打请求
     set({ authenticated: false })
-    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+    await fetch(API.auth.logout, { method: 'POST' }).catch(() => {})
   },
 }))

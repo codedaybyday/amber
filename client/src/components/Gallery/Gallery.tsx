@@ -9,10 +9,8 @@ import { BreadcrumbNav } from '../BreadcrumbNav'
 import { SkeletonLoader } from '../SkeletonLoader'
 import { useToast, useConfirm } from '../../hooks/useToast'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
-import { apiFetch, AuthError } from '../../lib/api'
+import { apiFetch, AuthError, API } from '../../lib/api'
 import { GalleryProps, MediaItem } from './types'
-import { DEBUG_USE_PLACEHOLDERS } from './types'
-const COL_BATCH = 8
 
 export default function Gallery({
   items,
@@ -180,14 +178,14 @@ export default function Gallery({
         if (effectiveDir) {
           params.set('dir', effectiveDir)
         }
-        url = `/api/favorites?${params.toString()}`
+        url = `${API.favorites}?${params.toString()}`
       } else {
-        // 其他 tab 使用 /api/items 端点
+        // 其他 tab 使用 /items 端点
         params.set('type', tab)
         if (effectiveDir) {
           params.set('dir', effectiveDir)
         }
-        url = `/api/items?${params.toString()}`
+        url = `${API.items}?${params.toString()}`
       }
       
       console.log('[loadItems] Loading items:', {
@@ -326,7 +324,7 @@ export default function Gallery({
         params.set('dir', effectiveDir)
       }
       
-      const url = `/api/items?${params.toString()}`
+      const url = `/items?${params.toString()}`
       const r = await apiFetch(url)
       if (!r.ok) return
       const data = await r.json()

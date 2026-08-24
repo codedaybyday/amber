@@ -14,32 +14,32 @@ export class ItemsService {
   ) {}
 
   /** Add `thumb`, `isDir: false`, and `playCount` to a flat file object */
-  mapFile(f: any, playStatsMap: Map<string, any>) {
+  private mapFile(f: any, playStatsMap: Map<string, any>) {
     return {
       ...f,
       isDir: false,
-      thumb: `/api/thumb?path=${encodeURIComponent(f.relativePath)}`,
+      thumb: `/media/thumb?path=${encodeURIComponent(f.relativePath)}`,
       playCount: playStatsMap.get(f.relativePath)?.playCount ?? 0,
     };
   }
 
- sortItems(items: any[], sortBy: ItemsQueryDto['sortBy'], sortOrder: ItemsQueryDto['sortOrder']) {
-  const copy = [...items]
-  const multiplier = sortOrder === 'asc' ? 1 : -1
+  private sortItems(items: any[], sortBy: ItemsQueryDto['sortBy'], sortOrder: ItemsQueryDto['sortOrder']) {
+    const copy = [...items]
+    const multiplier = sortOrder === 'asc' ? 1 : -1
 
-  copy.sort((a: any, b: any) => {
-    let cmp = 0
-    if (sortBy === 'name') cmp = a.name.localeCompare(b.name)
-    else if (sortBy === 'size') cmp = (a.size || 0) - (b.size || 0)
-    else if (sortBy === 'date') cmp = (a.mtime || 0) - (b.mtime || 0)  // Already updated fallback below
+    copy.sort((a: any, b: any) => {
+      let cmp = 0
+      if (sortBy === 'name') cmp = a.name.localeCompare(b.name)
+      else if (sortBy === 'size') cmp = (a.size || 0) - (b.size || 0)
+      else if (sortBy === 'date') cmp = (a.mtime || 0) - (b.mtime || 0)  // Already updated fallback below
 
-    // Secondary sort by name for stability
-    if (cmp === 0) cmp = a.name.localeCompare(b.name)
-    return multiplier * cmp
-  })
+      // Secondary sort by name for stability
+      if (cmp === 0) cmp = a.name.localeCompare(b.name)
+      return multiplier * cmp
+    })
 
-  return copy
-}
+    return copy
+  }
 
   async getItems(queryDto: ItemsQueryDto) {
     const {
@@ -52,6 +52,7 @@ export class ItemsService {
       mode,
     } = queryDto;
     const { mediaRoot, fileCacheTTL } = this.cfg;
+    console.log('mediaRoot', mediaRoot, dirQuery);
     const files = await getCachedFiles(mediaRoot!, fileCacheTTL);
     const playStatsMap = await this.playbackService.getCachedPlayStats();
     // NOTE: Express already decodes req.query, so we must NOT call decodeURIComponent again.
@@ -126,7 +127,7 @@ export class ItemsService {
         const abs = path.join(this.cfg.mediaRoot!, rel);
         const id = Buffer.from(abs).toString('base64');
         const thumb =
-          '/api/thumb?path=' + encodeURIComponent(info.sample.relativePath);
+          '/media/thumb?path=' + encodeURIComponent(info.sample.relativePath);
 
         let totalSize = 0;
         const prefix = rel + '/';

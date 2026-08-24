@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react'
 import { MediaItem, DEBUG_USE_PLACEHOLDERS } from './types'
+import { API } from '../../lib/api'
 
 interface FileCardProps {
   item: MediaItem
@@ -47,7 +48,7 @@ export function FileCard({
   onToggleFavorite,
 }: FileCardProps) {
   const rel = item.relativePath || item.name
-  const thumbUrl = item.thumb || `/api/thumb?path=${encodeURIComponent(rel)}`
+  const thumbUrl = item.thumb || `${API.thumb}?path=${encodeURIComponent(rel)}`
   const displayName = DEBUG_USE_PLACEHOLDERS ? getDebugName(item) : item.name
 
   // 长按检测（带滑动距离限制）

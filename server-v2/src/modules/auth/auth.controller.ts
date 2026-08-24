@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Res } from '@nestjs/common';
+import { Controller, Post, Body, Res, Get, Req } from '@nestjs/common';
 /**
  * 一会是 express 一会是 nest 是否合理？
  * 登录接口种 httpOnly cookie，使用 @Res({passthrough:true}) 属于合理、常规工程写法。
@@ -6,7 +6,7 @@ import { Controller, Post, Body, Res } from '@nestjs/common';
  * 代价：绑定 express；
  * 约束：只在 controller 使用，不传给 service，永远带上 passthrough:true。
  */
-import { type Response } from 'express'; 
+import { type Response, type Request } from 'express'; 
 import { AuthService } from './auth.service';
 
 export const AUTH_COOKIE = 'tv_token';
@@ -24,5 +24,14 @@ export class AuthController {
     res.cookie(AUTH_COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/' });
     
     return { ok: true };
+  }
+
+  @Get('check')
+  check(@Req() req: Request) {
+    const token = req.cookies?.[AUTH_COOKIE] as string | undefined
+    let authenticated = this.authServide.check(token);
+    
+    // res.json({ authenticated })
+    return authenticated;
   }
 }

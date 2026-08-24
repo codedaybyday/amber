@@ -1,9 +1,14 @@
+import path from 'path';
 import { Module } from '@nestjs/common';
-import {ConfigModule} from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ServeStaticModule } from '@nestjs/serve-static';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import appConfig from './config/app.config';
 import {envValidationSchema} from './config/env.validation';
+import { ItemsModule } from './modules/items/items.module';
+import { MediaModule } from './modules/media/media.module';
+import { AuthModule } from './modules/auth/auth.module';
 
 @Module({
   imports: [
@@ -15,9 +20,48 @@ import {envValidationSchema} from './config/env.validation';
         abortEarly: true, // 校验失败直接终止启动
       },
       load: [appConfig], // 加载我们类型化配置工厂
-    })
+    }),
+    AuthModule,
+    // media-files 媒体静态
+    ServeStaticModule.forRootAsync({
+      useFactory: (configService: ConfigService) => {
+        const mediaDir = configService.get<string>('app.mediaRoot');
+        return [
+          {
+            rootPath: mediaDir!,
+            serveRoot: '/media-files',
+            staticOptions: {
+              setHeaders(res) {
+                res.setHeader('Cache-Control', 'public, max-age=86400');
+              },
+            },
+          },
+        ];
+      },  
+      inject: [ConfigService],
+      imports: [ConfigModule],
+    }),
+    // ✅异步读取配置，forRootAsync
+    // !! 原理弄清楚？
+    ServeStaticModule.forRootAsync({
+      useFactory: (configService: ConfigService) => {
+        // 读取命名空间配置
+        const staticDir = configService.get<string>('app.clientRoot');
+        return [
+          {
+            rootPath: staticDir,
+            serveRoot: '',
+            // !! 注意这里的写法，有问题
+            // exclude: ['/api{/:rest*}', '/media{/:rest*}', '/media-files{/:rest*}'],
+          }
+        ];
+      },
+      inject: [ConfigService], // 注入ConfigService
+    }),
+    ItemsModule,
+    MediaModule
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  // controllers: [AppController],
+  // providers: [AppService],
 })
 export class AppModule {}

@@ -47,8 +47,9 @@ export async function scanDir(dir: string, base = dir): Promise<ScanDirResult[]>
       const normalizedRel = rel.split(path.sep).join('/')
       if (normalizedRel.includes('扫码')) continue
 
+      // ! /media-files/是新路由
       const urlPath =
-        '/media/' + normalizedRel.split('/').map(encodeURIComponent).join('/')
+        '/media-files/' + normalizedRel.split('/').map(encodeURIComponent).join('/')
 
       const stat = await fs.stat(absolute)
 
