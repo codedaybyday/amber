@@ -185,7 +185,7 @@ export default function Gallery({
         if (effectiveDir) {
           params.set('dir', effectiveDir)
         }
-        url = `${API.items}?${params.toString()}`
+        url = `${API.list}?${params.toString()}`
       }
       
       console.log('[loadItems] Loading items:', {
@@ -324,7 +324,7 @@ export default function Gallery({
         params.set('dir', effectiveDir)
       }
       
-      const url = `/items?${params.toString()}`
+      const url = `${API.list}?${params.toString()}`
       const r = await apiFetch(url)
       if (!r.ok) return
       const data = await r.json()

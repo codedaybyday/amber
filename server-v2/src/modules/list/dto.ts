@@ -1,7 +1,7 @@
 // const { type, dir: dirQuery, offset, limit, sortBy, sortOrder, mode } = req.query
 import { IsOptional, IsString, IsInt } from 'class-validator';
 
-export class ItemsQueryDto {
+export class ListQueryDto {
   @IsOptional()
   @IsString()
   declare type?: 'all' | 'image' | 'video';

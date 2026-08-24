@@ -24,7 +24,7 @@ export const API = {
     logout: v2 ? '/auth/logout' : '/api/auth/logout',
     check: v2 ? '/auth/check' : '/api/auth/check',
   },
-  items: v2 ? '/items' : '/api/items',
+  list: v2 ? '/list' : '/api/items',
   favorites: v2 ? '/favorites' : '/api/favorites',
   thumb: v2 ? '/media/thumb' : '/api/thumb'
 };

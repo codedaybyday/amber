@@ -1,4 +1,3 @@
-import path from 'path';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ServeStaticModule } from '@nestjs/serve-static';
@@ -6,7 +5,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import appConfig from './config/app.config';
 import {envValidationSchema} from './config/env.validation';
-import { ItemsModule } from './modules/items/items.module';
+import { ListModule } from './modules/list/list.module';
 import { MediaModule } from './modules/media/media.module';
 import { AuthModule } from './modules/auth/auth.module';
 
@@ -58,7 +57,7 @@ import { AuthModule } from './modules/auth/auth.module';
       },
       inject: [ConfigService], // 注入ConfigService
     }),
-    ItemsModule,
+    ListModule,
     MediaModule
   ],
   // controllers: [AppController],

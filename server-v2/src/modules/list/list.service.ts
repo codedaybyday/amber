@@ -1,13 +1,13 @@
 import path from 'path';
 import { Inject, Injectable } from '@nestjs/common';
 import { type ConfigType } from '@nestjs/config';
-import { ItemsQueryDto } from './dto';
+import { ListQueryDto } from './dto';
 import { getCachedFiles } from '../../utils/scanner';
 import appConfig from '../../config/app.config';
 import { PlaybackSevice } from '../playback/playback.service';
 
 @Injectable()
-export class ItemsService {
+export class ListService {
   constructor(
     @Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>,
     private playbackService: PlaybackSevice
@@ -23,7 +23,7 @@ export class ItemsService {
     };
   }
 
-  private sortItems(items: any[], sortBy: ItemsQueryDto['sortBy'], sortOrder: ItemsQueryDto['sortOrder']) {
+  private sortItems(items: any[], sortBy: ListQueryDto['sortBy'], sortOrder: ListQueryDto['sortOrder']) {
     const copy = [...items]
     const multiplier = sortOrder === 'asc' ? 1 : -1
 
@@ -41,7 +41,7 @@ export class ItemsService {
     return copy
   }
 
-  async getItems(queryDto: ItemsQueryDto) {
+  async getList(queryDto: ListQueryDto) {
     const {
       type,
       dir: dirQuery,
