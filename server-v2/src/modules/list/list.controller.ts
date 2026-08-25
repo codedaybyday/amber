@@ -8,8 +8,6 @@ export class ListController {
 
   @Get()
   getList(@Query() queryDto: ListQueryDto): any {
-    // 从 query 中取出参数
-    // const {type, dir, offset, limit, sortOrder, sortBy} = query;
     return this.listService.getList(queryDto);
   }
   

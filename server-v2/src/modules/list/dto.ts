@@ -1,21 +1,35 @@
-// const { type, dir: dirQuery, offset, limit, sortBy, sortOrder, mode } = req.query
-import { IsOptional, IsString, IsInt } from 'class-validator';
+import { IsOptional, IsString, IsInt, IsIn } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class ListQueryDto {
   @IsOptional()
   @IsString()
-  declare type?: 'all' | 'image' | 'video';
-  // @IsOptional()
+  @IsIn(['all', 'image', 'video'])
+  type?: 'all' | 'image' | 'video';
+  
+  @IsOptional()
   @IsString()
-  declare dir: string;
+  dir!: string;
+  
+  @Type(() => Number)
   @IsInt()
-  declare offset: number;
+  offset!: number;
+  
+  @Type(() => Number)
   @IsInt()
-  declare limit: number;
+  limit!: number;
+  
+  @IsOptional()
   @IsString()
-  declare sortBy?: 'name' | 'size' | 'date';
+  @IsIn(['name', 'size', 'date'])
+  sortBy?: 'name' | 'size' | 'date';
+  
+  @IsOptional()
   @IsString()
-  declare sortOrder: 'asc' | 'desc';
+  @IsIn(['asc', 'desc'])
+  sortOrder!: 'asc' | 'desc';
+
   @IsString()
-  declare mode: 'folder' | 'flat';
+  @IsIn(['folder', 'flat'])
+  mode!: 'folder' | 'flat';
 }
