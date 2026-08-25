@@ -6,7 +6,7 @@ import { type ConfigType } from '@nestjs/config';
 type CachedMetadata = Record<string, Set<string>> | null;
 
 @Injectable()
-export class FavService {
+export class FavoritesService {
   declare cachedMetadata?: CachedMetadata;
   constructor(@Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>) {
     this.cachedMetadata = null;
@@ -45,6 +45,8 @@ export class FavService {
       const data = {
         favorites: Array.from(metadata.favorites),
       }
+
+      console.log('metadataFile', this.cfg.metadataFile);
       await fs.writeFile(this.cfg.metadataFile, JSON.stringify(data, null, 2))
     } catch (e: any) {
       console.error('Failed to save metadata:', e.message)

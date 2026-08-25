@@ -9,6 +9,7 @@ import { ListModule } from './modules/list/list.module';
 import { MediaModule } from './modules/media/media.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { PlaybackModule } from './modules/playback/playback.module';
+import { FavoritesModule } from './modules/favorites/favorites.module';
 
 @Module({
   imports: [
@@ -52,7 +53,7 @@ import { PlaybackModule } from './modules/playback/playback.module';
             rootPath: staticDir,
             serveRoot: '',
             // !! 注意这里的写法，有问题
-            // exclude: ['/api{/:rest*}', '/media{/:rest*}', '/media-files{/:rest*}'],
+            exclude: ['/api{*path}'],
           }
         ];
       },
@@ -60,7 +61,8 @@ import { PlaybackModule } from './modules/playback/playback.module';
     }),
     ListModule,
     MediaModule,
-    PlaybackModule
+    PlaybackModule,
+    FavoritesModule
   ],
   // controllers: [AppController],
   // providers: [AppService],

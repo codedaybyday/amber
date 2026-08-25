@@ -178,7 +178,7 @@ export default function Gallery({
         if (effectiveDir) {
           params.set('dir', effectiveDir)
         }
-        url = `${API.favorites}?${params.toString()}`
+        url = `${API.favorites.list}?${params.toString()}`
       } else {
         // 其他 tab 使用 /items 端点
         params.set('type', tab)
@@ -630,7 +630,7 @@ export default function Gallery({
   // Toggle favorite status for an item
   const handleToggleFavorite = useCallback(async (path: string, isFavorite: boolean) => {
     try {
-      const res = await apiFetch('/api/favorite', {
+      const res = await apiFetch(API.favorites.add, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

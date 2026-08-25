@@ -5,7 +5,7 @@ import { ListQueryDto } from './dto';
 import { getCachedFiles, safeResolveRel } from '../../utils/scanner';
 import appConfig from '../../config/app.config';
 import { PlaybackService } from '../playback/playback.service';
-import { FavService } from '../fav/fav.service';
+import { FavoritesService } from '../favorites/favorites.service';
 
 type FileItem = {
   relativePath: string;
@@ -46,11 +46,13 @@ type ListViewInput = {
   getFlatExtra?: (f: FileItem) => Partial<MediaListItem>;
 };
 
+const thumbPrefix = '/api/media/thumb';
+
 @Injectable()
 export class ListService {
   constructor(
     @Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>,
-    private favoritesService: FavService,
+    private favoritesService: FavoritesService,
     private playbackService: PlaybackService,
   ) {}
 
@@ -227,7 +229,6 @@ export class ListService {
 
   async getList(queryDto: ListQueryDto) {
     const { normalizedDir, files, playStatsMap, offset, limit, sortBy, sortOrder, type, mode } = await this.prepareCommon(queryDto);
-    console.log('mediaRoot', this.cfg.mediaRoot, queryDto.dir);
 
     let allItems = this.buildViewItems({
       files,
@@ -235,7 +236,7 @@ export class ListService {
       type,
       mode,
       playStatsMap,
-      thumbPrefix: '/media/thumb',
+      thumbPrefix
     });
 
     allItems = this.sortItems(allItems, sortBy, sortOrder);
@@ -245,7 +246,6 @@ export class ListService {
   async getFavorites(queryDto: ListQueryDto) {
     const { normalizedDir, files, playStatsMap, offset, limit, sortBy, sortOrder, type, mode } = await this.prepareCommon(queryDto);
     const metadata = await this.favoritesService.getCachedMetadata();
-    const thumbPrefix = '/api/thumb';
 
     let allItems: Array<MediaListItem | FolderItem> = [];
 

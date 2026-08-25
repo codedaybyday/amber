@@ -12,4 +12,9 @@ export class ListController {
     // const {type, dir, offset, limit, sortOrder, sortBy} = query;
     return this.listService.getList(queryDto);
   }
+  
+  @Get('favorites')
+  getFavorites(@Query() queryDto: ListQueryDto) {
+    return this.listService.getFavorites(queryDto);
+  }
 }

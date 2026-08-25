@@ -20,11 +20,14 @@ const v2 = true;
 // TODO: 后面要做两个 api 版本的兼容，目前先收敛一下 
 export const API = {
   auth: {
-    login: v2 ? '/auth/login' : '/api/auth/login',
-    logout: v2 ? '/auth/logout' : '/api/auth/logout',
-    check: v2 ? '/auth/check' : '/api/auth/check',
+    login: v2 ? '/api/auth/login' : '/api/auth/login',
+    logout: v2 ? '/api/auth/logout' : '/api/auth/logout',
+    check: v2 ? '/api/auth/check' : '/api/auth/check',
   },
-  list: v2 ? '/list' : '/api/items',
-  favorites: v2 ? '/favorites' : '/api/favorites',
-  thumb: v2 ? '/media/thumb' : '/api/thumb'
+  list: v2 ? '/api/list' : '/api/items',
+  favorites: {
+    add: v2 ? '/api/favorites' : '/api/favorite',
+    list: v2 ? '/api/list/favorites' : '/api/favorite',
+  },
+  thumb: v2 ? '/api/media/thumb' : '/api/thumb'
 };

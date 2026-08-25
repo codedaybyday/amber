@@ -31,7 +31,6 @@ export class AuthController {
     const token = req.cookies?.[AUTH_COOKIE] as string | undefined
     let authenticated = this.authServide.check(token);
     
-    // res.json({ authenticated })
     return authenticated;
   }
 }
