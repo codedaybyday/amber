@@ -5,6 +5,6 @@ import { FavoriteController } from './favorites.controller';
 @Module({
   exports: [FavoritesService],
   controllers: [FavoriteController],
-  providers: [FavoritesService]
+  providers: [FavoritesService],
 })
-export class FavoritesModule {};
+export class FavoritesModule {}

@@ -3,20 +3,31 @@ import fs from 'fs-extra';
 import { Injectable, Inject, Body } from '@nestjs/common';
 import appConfig from 'src/config/app.config';
 import { type ConfigType } from '@nestjs/config';
-import { ListItemRenameDto, ListItemDislikeDto, ListItemFlattenDirDto } from './dto';
-import { safeResolveRel, clearFileCache } from '../../common/utils/media-scan.util';
+import {
+  ListItemRenameDto,
+  ListItemDislikeDto,
+  ListItemFlattenDirDto,
+} from './dto';
+import {
+  safeResolveRel,
+  clearFileCache,
+} from '../../common/utils/media-scan.util';
 import { moveToTrash, ensureTrashDir } from '../../common/utils/trash.util';
 import { FavoritesService } from '../../modules/favorites/favorites.service';
 import { MediaService } from '../media/media.service';
 
 @Injectable()
 export class ListItemService {
-  constructor(@Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>, private favoritesService: FavoritesService, private mediaService: MediaService) {}
+  constructor(
+    @Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>,
+    private favoritesService: FavoritesService,
+    private mediaService: MediaService,
+  ) {}
 
   async rename(renameDto: ListItemRenameDto) {
     const { path: relativePath, newName } = renameDto;
-    
-    const oldAbs = safeResolveRel(this.cfg.mediaRoot! ,relativePath);
+
+    const oldAbs = safeResolveRel(this.cfg.mediaRoot!, relativePath);
     const oldDir = path.dirname(oldAbs);
     const newAbs = path.join(oldDir, String(newName));
 
@@ -57,14 +68,17 @@ export class ListItemService {
 
     await ensureTrashDir();
 
-    const results: { moved: any[], failed: any[] } = { moved: [], failed: [] };
+    const results: { moved: any[]; failed: any[] } = { moved: [], failed: [] };
     const metadata = await this.favoritesService.getCachedMetadata();
-    let metadataChanged = false
+    let metadataChanged = false;
 
     const processAbs = async (abs: any) => {
       try {
         const stat = await fs.stat(abs);
-        const relPath = path.relative(this.cfg.mediaRoot!, abs).split(path.sep).join('/');
+        const relPath = path
+          .relative(this.cfg.mediaRoot!, abs)
+          .split(path.sep)
+          .join('/');
 
         if (stat.isFile()) {
           try {
@@ -83,7 +97,7 @@ export class ListItemService {
         }
 
         if (stat.isDirectory()) {
-          const prefix = relPath + '/'
+          const prefix = relPath + '/';
           for (const favPath of metadata?.favorites!) {
             if (favPath.startsWith(prefix)) {
               metadata!.favorites.delete(favPath);
@@ -95,19 +109,19 @@ export class ListItemService {
         console.log('111', abs);
         const dest = await moveToTrash(abs);
         console.log(222, dest);
-        results.moved.push({ abs, dest })
+        results.moved.push({ abs, dest });
       } catch (e) {
         console.error(333, e);
         results.failed.push({ abs, error: String(e) });
       }
-    }
+    };
 
     for (const idItem of idList) {
       try {
         const decoded = String(Buffer.from(String(idItem), 'base64'));
         if (!decoded.startsWith(this.cfg.mediaRoot!)) {
           results.failed.push({ id: idItem, error: 'invalid id' });
-          continue
+          continue;
         }
         await processAbs(decoded);
       } catch (e) {
@@ -118,14 +132,14 @@ export class ListItemService {
     for (const p of pathList) {
       try {
         const abs = safeResolveRel(this.cfg.mediaRoot!, String(p));
-        await processAbs(abs)
+        await processAbs(abs);
       } catch (e) {
         results.failed.push({ path: p, error: String(e) });
       }
     }
 
     if (metadataChanged) {
-      await this.favoritesService.saveMetadata(metadata)
+      await this.favoritesService.saveMetadata(metadata);
     }
 
     clearFileCache();
@@ -137,7 +151,7 @@ export class ListItemService {
     const { dirPath } = body;
 
     const subdirAbs = safeResolveRel(this.cfg.mediaRoot!, dirPath);
-    let stat
+    let stat;
     try {
       stat = await fs.stat(subdirAbs);
     } catch {
@@ -151,14 +165,14 @@ export class ListItemService {
     const parentAbs = path.dirname(subdirAbs);
 
     async function copyContents(src: any, dst: any) {
-      const entries = await fs.readdir(src, { withFileTypes: true })
+      const entries = await fs.readdir(src, { withFileTypes: true });
       for (const entry of entries) {
         const srcPath = path.join(src, entry.name);
         const dstPath = path.join(dst, entry.name);
 
         if (fs.existsSync(dstPath)) {
           console.warn(`Skipping ${entry.name}: target already exists`);
-          continue
+          continue;
         }
 
         if (entry.isDirectory()) {

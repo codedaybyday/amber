@@ -1,21 +1,39 @@
 import fs from 'fs-extra';
 import path from 'path';
-import { Controller, Get, Query, HttpException, HttpStatus, Inject, Res, StreamableFile } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Res,
+  StreamableFile,
+} from '@nestjs/common';
 import { type ConfigType } from '@nestjs/config';
 import { type Response } from 'express';
 import { createReadStream } from 'fs-extra';
 import { ThumbQueryDto } from './dto';
 import appConfig from '../../config/app.config';
-import { safeResolveRel, imageExts, videoExts } from '../../common/utils/media-scan.util';
+import {
+  safeResolveRel,
+  imageExts,
+  videoExts,
+} from '../../common/utils/media-scan.util';
 import { MediaService } from './media.service';
 
 @Controller('media')
 export class MediaController {
-  constructor(@Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>, private mediaService: MediaService) {}
-
+  constructor(
+    @Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>,
+    private mediaService: MediaService,
+  ) {}
 
   @Get('thumb')
-  async thumb(@Query() thumbQuery: ThumbQueryDto, @Res({ passthrough: true }) res: Response) {
+  async thumb(
+    @Query() thumbQuery: ThumbQueryDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const rel = thumbQuery.path || thumbQuery.p || thumbQuery.id;
     if (!rel) {
       throw new HttpException('missing path parameter', HttpStatus.BAD_REQUEST);
@@ -37,7 +55,10 @@ export class MediaController {
       } else if (videoExts.has(ext)) {
         await this.mediaService.thumb('video', abs, thumbP);
       } else {
-        throw new HttpException('unsupported file type', HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          'unsupported file type',
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
       // ! 简单模拟等待刷盘，仅用于验证问题根源

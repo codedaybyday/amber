@@ -2,7 +2,10 @@ import path from 'path';
 import { Inject, Injectable } from '@nestjs/common';
 import { type ConfigType } from '@nestjs/config';
 import { ListQueryDto } from './dto';
-import { getCachedFiles, safeResolveRel } from '../../common/utils/media-scan.util';
+import {
+  getCachedFiles,
+  safeResolveRel,
+} from '../../common/utils/media-scan.util';
 import appConfig from '../../config/app.config';
 import { PlaybackService } from '../playback/playback.service';
 import { FavoritesService } from '../favorites/favorites.service';
@@ -59,7 +62,9 @@ export class ListService {
   /** 路径归一化公共逻辑 */
   private normalizeDirQuery(dirQuery: string | undefined | null): string {
     if (!dirQuery) return '';
-    return String(dirQuery).replace(/^[/\\]+/, '').replace(/\\/g, '/');
+    return String(dirQuery)
+      .replace(/^[/\\]+/, '')
+      .replace(/\\/g, '/');
   }
 
   /** map原始文件记录 → 返回前端文件项 */
@@ -79,7 +84,11 @@ export class ListService {
   }
 
   /** sort通用 */
-  private sortItems(items: Array<MediaListItem | FolderItem>, sortBy: ListQueryDto['sortBy'], sortOrder: ListQueryDto['sortOrder']) {
+  private sortItems(
+    items: Array<MediaListItem | FolderItem>,
+    sortBy: ListQueryDto['sortBy'],
+    sortOrder: ListQueryDto['sortOrder'],
+  ) {
     const copy = [...items];
     const multiplier = sortOrder === 'asc' ? 1 : -1;
 
@@ -87,7 +96,8 @@ export class ListService {
       let cmp = 0;
       if (sortBy === 'name') cmp = a.name.localeCompare(b.name);
       else if (sortBy === 'size') cmp = (a.size || 0) - (b.size || 0);
-      else if (sortBy === 'date') cmp = ((a as FileItem).mtime || 0) - ((b as FileItem).mtime || 0);
+      else if (sortBy === 'date')
+        cmp = ((a as FileItem).mtime || 0) - ((b as FileItem).mtime || 0);
 
       if (cmp === 0) cmp = a.name.localeCompare(b.name);
       return multiplier * cmp;
@@ -128,14 +138,22 @@ export class ListService {
   }
 
   /** 构建目录视图（非flat模式） */
-  private buildDirectoryView(input: Omit<ListViewInput, 'mode' | 'getFlatExtra'>): { folders: FolderItem[]; directFiles: MediaListItem[] } {
+  private buildDirectoryView(
+    input: Omit<ListViewInput, 'mode' | 'getFlatExtra'>,
+  ): { folders: FolderItem[]; directFiles: MediaListItem[] } {
     const { files, normalizedDir, type, playStatsMap, thumbPrefix } = input;
     const directFiles: MediaListItem[] = [];
     const buckets = new Map<string, { count: number; sample: FileItem }>();
 
     for (const f of files) {
       if (normalizedDir) {
-        if (!(f.relativePath === normalizedDir || f.relativePath.startsWith(normalizedDir + '/'))) continue;
+        if (
+          !(
+            f.relativePath === normalizedDir ||
+            f.relativePath.startsWith(normalizedDir + '/')
+          )
+        )
+          continue;
         const rest = f.relativePath.slice(normalizedDir.length);
         const parts = rest.split('/').filter(Boolean);
         if (parts.length === 0) continue;
@@ -146,7 +164,8 @@ export class ListService {
         if (parts.length > 1) {
           const bucket = parts[0];
           if (type !== 'all' && f.type !== type) continue;
-          if (!buckets.has(bucket)) buckets.set(bucket, { count: 0, sample: f });
+          if (!buckets.has(bucket))
+            buckets.set(bucket, { count: 0, sample: f });
           buckets.get(bucket)!.count++;
         }
       } else {
@@ -158,23 +177,42 @@ export class ListService {
         if (parts.length > 1) {
           const bucket = parts[0];
           if (type !== 'all' && f.type !== type) continue;
-          if (!buckets.has(bucket)) buckets.set(bucket, { count: 0, sample: f });
+          if (!buckets.has(bucket))
+            buckets.set(bucket, { count: 0, sample: f });
           buckets.get(bucket)!.count++;
         }
       }
     }
 
-    const folders: FolderItem[] = Array.from(buckets.entries()).map(([name, info]) => {
-      const rel = normalizedDir ? `${normalizedDir}/${name}` : name;
-      return this.buildFolderItem(rel, info.sample, info.count, files, thumbPrefix);
-    });
+    const folders: FolderItem[] = Array.from(buckets.entries()).map(
+      ([name, info]) => {
+        const rel = normalizedDir ? `${normalizedDir}/${name}` : name;
+        return this.buildFolderItem(
+          rel,
+          info.sample,
+          info.count,
+          files,
+          thumbPrefix,
+        );
+      },
+    );
 
     return { folders, directFiles };
   }
 
   /** 统一生成列表items：flat / directory模式入口 */
-  private buildViewItems(input: ListViewInput): Array<MediaListItem | FolderItem> {
-    const { files, normalizedDir, type, mode, playStatsMap, thumbPrefix, getFlatExtra } = input;
+  private buildViewItems(
+    input: ListViewInput,
+  ): Array<MediaListItem | FolderItem> {
+    const {
+      files,
+      normalizedDir,
+      type,
+      mode,
+      playStatsMap,
+      thumbPrefix,
+      getFlatExtra,
+    } = input;
     if (mode === 'flat') {
       return files
         .filter((f) => {
@@ -182,11 +220,16 @@ export class ListService {
             if (f.type !== type) return false;
           }
           if (normalizedDir) {
-            return f.relativePath === normalizedDir || f.relativePath.startsWith(normalizedDir + '/');
+            return (
+              f.relativePath === normalizedDir ||
+              f.relativePath.startsWith(normalizedDir + '/')
+            );
           }
           return true;
         })
-        .map((f) => this.mapFileItem(f, playStatsMap, thumbPrefix, getFlatExtra?.(f)));
+        .map((f) =>
+          this.mapFileItem(f, playStatsMap, thumbPrefix, getFlatExtra?.(f)),
+        );
     } else {
       const { folders, directFiles } = this.buildDirectoryView(input);
       return [...folders, ...directFiles];
@@ -208,10 +251,21 @@ export class ListService {
 
   /** 公共前置：读取缓存 + 归一路径 */
   private async prepareCommon(queryDto: ListQueryDto) {
-    const { dir: dirQuery, offset, limit, sortBy, sortOrder, type, mode } = queryDto;
+    const {
+      dir: dirQuery,
+      offset,
+      limit,
+      sortBy,
+      sortOrder,
+      type,
+      mode,
+    } = queryDto;
     const { mediaRoot, fileCacheTTL } = this.cfg;
     const normalizedDir = this.normalizeDirQuery(dirQuery);
-    const files = await getCachedFiles(mediaRoot!, fileCacheTTL) as FileItem[];
+    const files = (await getCachedFiles(
+      mediaRoot!,
+      fileCacheTTL,
+    )) as FileItem[];
     const playStatsMap = await this.playbackService.getCachedPlayStats();
     return {
       queryDto,
@@ -228,7 +282,17 @@ export class ListService {
   }
 
   async getList(queryDto: ListQueryDto) {
-    const { normalizedDir, files, playStatsMap, offset, limit, sortBy, sortOrder, type, mode } = await this.prepareCommon(queryDto);
+    const {
+      normalizedDir,
+      files,
+      playStatsMap,
+      offset,
+      limit,
+      sortBy,
+      sortOrder,
+      type,
+      mode,
+    } = await this.prepareCommon(queryDto);
 
     let allItems = this.buildViewItems({
       files,
@@ -236,7 +300,7 @@ export class ListService {
       type,
       mode,
       playStatsMap,
-      thumbPrefix
+      thumbPrefix,
     });
 
     allItems = this.sortItems(allItems, sortBy, sortOrder);
@@ -244,12 +308,24 @@ export class ListService {
   }
 
   async getFavorites(queryDto: ListQueryDto) {
-    const { normalizedDir, files, playStatsMap, offset, limit, sortBy, sortOrder, type, mode } = await this.prepareCommon(queryDto);
+    const {
+      normalizedDir,
+      files,
+      playStatsMap,
+      offset,
+      limit,
+      sortBy,
+      sortOrder,
+      type,
+      mode,
+    } = await this.prepareCommon(queryDto);
     const metadata = await this.favoritesService.getCachedMetadata();
 
     let allItems: Array<MediaListItem | FolderItem> = [];
 
-    if (this.favoritesService.isDirFavorite(normalizedDir, metadata?.favorites)) {
+    if (
+      this.favoritesService.isDirFavorite(normalizedDir, metadata?.favorites)
+    ) {
       // 进入收藏文件夹，服用通用视图，后打isFavorite标记
       allItems = this.buildViewItems({
         files,
@@ -258,7 +334,9 @@ export class ListService {
         mode,
         playStatsMap,
         thumbPrefix,
-        getFlatExtra: (f) => ({ isFavorite: metadata!.favorites.has(f.relativePath) }),
+        getFlatExtra: (f) => ({
+          isFavorite: metadata!.favorites.has(f.relativePath),
+        }),
       });
       // 给目录打上isFavorite
       for (const item of allItems) {
@@ -292,9 +370,13 @@ export class ListService {
             favoriteFilesMap.set(favPath, directFile);
           }
         } else {
-          const filesUnderPath = files.filter((f) => f.relativePath.startsWith(favPath + '/'));
+          const filesUnderPath = files.filter((f) =>
+            f.relativePath.startsWith(favPath + '/'),
+          );
           if (filesUnderPath.length > 0) {
-            const filtered = filesUnderPath.filter((f) => type === 'all' || f.type === type);
+            const filtered = filesUnderPath.filter(
+              (f) => type === 'all' || f.type === type,
+            );
             if (filtered.length > 0) {
               favoriteFoldersMap.set(favPath, filtered);
             }
@@ -306,11 +388,15 @@ export class ListService {
         allItems = Array.from(favoriteFilesMap.values()).map((f) =>
           this.mapFileItem(f, playStatsMap, thumbPrefix, {
             isFavorite: true,
-            url: '/media/' + f.relativePath.split('/').map(encodeURIComponent).join('/'),
+            url:
+              '/media/' +
+              f.relativePath.split('/').map(encodeURIComponent).join('/'),
           }),
         );
       } else {
-        const folders: FolderItem[] = Array.from(favoriteFoldersMap.entries()).map(([folderPath, filesInFolder]) => {
+        const folders: FolderItem[] = Array.from(
+          favoriteFoldersMap.entries(),
+        ).map(([folderPath, filesInFolder]) => {
           const abs = safeResolveRel(this.cfg.mediaRoot!, folderPath);
           const id = Buffer.from(abs).toString('base64');
           const sample = filesInFolder[0];
@@ -331,7 +417,9 @@ export class ListService {
         const favFiles = Array.from(favoriteFilesMap.values()).map((f) =>
           this.mapFileItem(f, playStatsMap, thumbPrefix, {
             isFavorite: true,
-            url: '/media/' + f.relativePath.split('/').map(encodeURIComponent).join('/'),
+            url:
+              '/media/' +
+              f.relativePath.split('/').map(encodeURIComponent).join('/'),
           }),
         );
         allItems = [...folders, ...favFiles];

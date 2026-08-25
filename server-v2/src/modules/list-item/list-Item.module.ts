@@ -7,6 +7,6 @@ import { FavoritesModule } from '../favorites/favorites.module';
 @Module({
   imports: [FavoritesModule, MediaModule],
   controllers: [ListItemController],
-  providers: [ListItemService]
+  providers: [ListItemService],
 })
-export class ListItemModule {};
+export class ListItemModule {}

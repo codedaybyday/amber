@@ -19,7 +19,8 @@ function appConfigFactory() {
 
     // Auth
     accessPassword: process.env.ACCESS_PASSWORD,
-    sessionSecret: process.env.SESSION_SECRET || randomBytes(32).toString('hex'),
+    sessionSecret:
+      process.env.SESSION_SECRET || randomBytes(32).toString('hex'),
 
     // Server
     port: process.env.PORT || 4000,
@@ -28,7 +29,8 @@ function appConfigFactory() {
 
     // Paths
     mediaRoot: process.env.MEDIA_ROOT,
-    mediaTrash: process.env.MEDIA_TRASH || path.join(__dirname, '..', '..', '.trash'),
+    mediaTrash:
+      process.env.MEDIA_TRASH || path.join(__dirname, '..', '..', '.trash'),
     clientRoot: path.join(__dirname, '..', '..', '..', 'client', 'dist'),
     thumbDir: path.join(__dirname, '..', '..', '.thumbs'),
     metadataFile: path.join(__dirname, '..', '..', '.metadata.json'),

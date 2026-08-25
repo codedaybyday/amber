@@ -6,11 +6,13 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   // !! 注意要在启动服务之前设置
   app.setGlobalPrefix('api');
-  app.useGlobalPipes(new ValidationPipe({
-    whitelist: true,
-    forbidNonWhitelisted: false,
-    transform: true, // 自动把http原始参数转成DTO实例
-  }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: false,
+      transform: true, // 自动把http原始参数转成DTO实例
+    }),
+  );
   await app.listen(process.env.PORT ?? 4000);
 }
 bootstrap();

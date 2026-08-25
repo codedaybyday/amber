@@ -4,7 +4,7 @@ import { ServeStaticModule } from '@nestjs/serve-static';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import appConfig from './config/app.config';
-import {envValidationSchema} from './config/env.validation';
+import { envValidationSchema } from './config/env.validation';
 import { ListModule } from './modules/list/list.module';
 import { MediaModule } from './modules/media/media.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -39,7 +39,7 @@ import { ListItemModule } from './modules/list-item/list-Item.module';
             },
           },
         ];
-      },  
+      },
       inject: [ConfigService],
       imports: [ConfigModule],
     }),
@@ -55,7 +55,7 @@ import { ListItemModule } from './modules/list-item/list-Item.module';
             serveRoot: '',
             // !! 注意这里的写法，有问题
             exclude: ['/api{*path}'],
-          }
+          },
         ];
       },
       inject: [ConfigService], // 注入ConfigService
@@ -64,7 +64,7 @@ import { ListItemModule } from './modules/list-item/list-Item.module';
     MediaModule,
     PlaybackModule,
     FavoritesModule,
-    ListItemModule
+    ListItemModule,
   ],
   // controllers: [AppController],
   // providers: [AppService],

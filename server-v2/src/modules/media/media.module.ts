@@ -5,6 +5,6 @@ import { MediaService } from './media.service';
 @Module({
   exports: [MediaService],
   controllers: [MediaController],
-  providers: [MediaService]
+  providers: [MediaService],
 })
-export class MediaModule {};
+export class MediaModule {}

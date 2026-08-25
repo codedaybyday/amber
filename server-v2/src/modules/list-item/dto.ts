@@ -1,11 +1,11 @@
-import { IsString, IsOptional} from 'class-validator';
+import { IsString, IsOptional } from 'class-validator';
 
 export class ListItemRenameDto {
   @IsString()
   declare path: string;
   @IsString()
   declare newName: string;
-};
+}
 
 export class ListItemDislikeDto {
   @IsString()

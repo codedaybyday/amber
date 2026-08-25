@@ -1,12 +1,26 @@
-import { Controller, Post, Body, Inject, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Inject,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { type ConfigType } from '@nestjs/config';
 import appConfig from 'src/config/app.config';
-import { ListItemRenameDto, ListItemDislikeDto, ListItemFlattenDirDto } from './dto';
+import {
+  ListItemRenameDto,
+  ListItemDislikeDto,
+  ListItemFlattenDirDto,
+} from './dto';
 import { ListItemService } from './list-item.service';
 
 @Controller('list-item')
 export class ListItemController {
-  constructor(@Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>, private listItemService: ListItemService) {}
+  constructor(
+    @Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>,
+    private listItemService: ListItemService,
+  ) {}
   @Post('rename')
   async rename(@Body() body: ListItemRenameDto) {
     let newRelativePath = '';
@@ -30,16 +44,14 @@ export class ListItemController {
 
       return {
         ok: true,
-        result
+        result,
       };
-    } catch (error) {
-      
-    }
+    } catch (error) {}
 
     return {
-        ok: false,
-        result: null
-      };
+      ok: false,
+      result: null,
+    };
   }
 
   @Post('flatten-dir')
@@ -49,7 +61,9 @@ export class ListItemController {
 
       return {
         ok,
-        message: ok ? `Successfully flattened directory ${body.dirPath}` : 'failed',
+        message: ok
+          ? `Successfully flattened directory ${body.dirPath}`
+          : 'failed',
       };
     } catch (e) {
       return {
@@ -58,4 +72,4 @@ export class ListItemController {
       };
     }
   }
-};
+}

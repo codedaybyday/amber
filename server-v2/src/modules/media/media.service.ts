@@ -4,23 +4,25 @@ import { type ConfigType } from '@nestjs/config';
 import appConfig from 'src/config/app.config';
 import crypto from 'crypto';
 import sharp from 'sharp';
-import fs, {constants as fsConstants} from 'fs-extra';
+import fs, { constants as fsConstants } from 'fs-extra';
 import ffmpegStatic from 'ffmpeg-static';
 import { execFile } from 'child_process';
 
-let FFMPEG_PATH = ffmpegStatic || null
+let FFMPEG_PATH = ffmpegStatic || null;
 
 @Injectable()
 export class MediaService {
-  constructor(@Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>) {
+  constructor(
+    @Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>,
+  ) {
     /** Ensure thumb directory exists */
-    ;(async () => {
+    (async () => {
       try {
-        await fs.mkdir(cfg.thumbDir, { recursive: true })
+        await fs.mkdir(cfg.thumbDir, { recursive: true });
       } catch (e: any) {
         /* ignore */
       }
-    })()
+    })();
   }
   /**
    * Compute thumbnail cache path for a file.
@@ -32,7 +34,7 @@ export class MediaService {
     const h = crypto
       .createHash('sha1')
       .update(absPath + '|' + String(mtimeMs))
-      .digest('hex')
+      .digest('hex');
     return path.join(this.cfg.thumbDir, h + '.jpg');
   }
 
@@ -46,7 +48,10 @@ export class MediaService {
     const outDir = path.dirname(outPath);
     const baseName = path.basename(outPath);
     const tmpPath = path.join(outDir, `tmp_${baseName}`);
-    await sharp(absPath).resize({ width: 640 }).jpeg({ quality: 80 }).toFile(tmpPath);
+    await sharp(absPath)
+      .resize({ width: 640 })
+      .jpeg({ quality: 80 })
+      .toFile(tmpPath);
 
     const tmpStat = await fs.stat(tmpPath);
 
@@ -74,28 +79,38 @@ export class MediaService {
 
     return new Promise<void>((resolve: () => void, reject) => {
       const args = [
-        '-ss', '00:00:01',
-        '-i', absPath,
-        '-frames:v', '1',
-        '-q:v', '2',
-        '-vf', 'scale=640:-1',
+        '-ss',
+        '00:00:01',
+        '-i',
+        absPath,
+        '-frames:v',
+        '1',
+        '-q:v',
+        '2',
+        '-vf',
+        'scale=640:-1',
         '-y',
         tmpPath,
-      ]
-      execFile(ff, args, { windowsHide: true }, async (err, _stdout, stderr) => {
-        if (err) {
-          const errMsg = stderr || String(err);
-          return reject(new Error(`ffmpeg error: ${errMsg}`));
-        }
-        const tmpStat = await fs.stat(tmpPath);
+      ];
+      execFile(
+        ff,
+        args,
+        { windowsHide: true },
+        async (err, _stdout, stderr) => {
+          if (err) {
+            const errMsg = stderr || String(err);
+            return reject(new Error(`ffmpeg error: ${errMsg}`));
+          }
+          const tmpStat = await fs.stat(tmpPath);
 
-        if (tmpStat.size <= 0) {
-          throw 'thumb write error';
-        }
-        await fs.rename(tmpPath, outPath);
-        resolve();
-      })
-    })
+          if (tmpStat.size <= 0) {
+            throw 'thumb write error';
+          }
+          await fs.rename(tmpPath, outPath);
+          resolve();
+        },
+      );
+    });
   }
 
   /**
@@ -104,35 +119,39 @@ export class MediaService {
    * @returns {Promise<string>}
    */
   private async ensureFfmpeg() {
-    if (FFMPEG_PATH && typeof FFMPEG_PATH === 'string' && FFMPEG_PATH.length > 0) {
+    if (
+      FFMPEG_PATH &&
+      typeof FFMPEG_PATH === 'string' &&
+      FFMPEG_PATH.length > 0
+    ) {
       try {
-        await fs.access(FFMPEG_PATH, fsConstants.F_OK)
+        await fs.access(FFMPEG_PATH, fsConstants.F_OK);
         try {
-          await fs.chmod(FFMPEG_PATH, 0o755)
+          await fs.chmod(FFMPEG_PATH, 0o755);
         } catch (e: any) {
           /* ignore */
         }
-        console.log('[ffmpeg] Using bundled ffmpeg:', FFMPEG_PATH)
-        return FFMPEG_PATH
+        console.log('[ffmpeg] Using bundled ffmpeg:', FFMPEG_PATH);
+        return FFMPEG_PATH;
       } catch (e: any) {
-        console.warn('[ffmpeg] Bundled ffmpeg not accessible:', String(e))
-        FFMPEG_PATH = null
+        console.warn('[ffmpeg] Bundled ffmpeg not accessible:', String(e));
+        FFMPEG_PATH = null;
       }
     }
 
     return new Promise<void>((resolve: () => void, reject) => {
       execFile('which', ['ffmpeg'], (err, stdout, stderr) => {
         if (!err) {
-          const p = String(stdout || '').trim()
+          const p = String(stdout || '').trim();
           if (p && p.length > 0) {
-            console.log('[ffmpeg] Using system ffmpeg:', p)
-            FFMPEG_PATH = p
-            resolve()
+            console.log('[ffmpeg] Using system ffmpeg:', p);
+            FFMPEG_PATH = p;
+            resolve();
           }
         }
-        const errMsg = stderr || String(err) || 'ffmpeg not found'
-        reject(new Error(`FFmpeg binary not available: ${errMsg}`))
-      })
+        const errMsg = stderr || String(err) || 'ffmpeg not found';
+        reject(new Error(`FFmpeg binary not available: ${errMsg}`));
+      });
     });
   }
 

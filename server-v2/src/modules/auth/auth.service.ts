@@ -6,13 +6,15 @@ import appConfig from '../../config/app.config';
 
 @Injectable()
 export class AuthService {
-  constructor(@Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>) {}
+  constructor(
+    @Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>,
+  ) {}
 
   private _passwordMatches(input: string, expected: string): boolean {
-    const a = Buffer.from(input)
-    const b = Buffer.from(expected)
-    if (a.length !== b.length) return false
-    return timingSafeEqual(a, b)
+    const a = Buffer.from(input);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length) return false;
+    return timingSafeEqual(a, b);
   }
 
   passwordMatches(password?: string) {

@@ -10,7 +10,7 @@ export class ListController {
   getList(@Query() queryDto: ListQueryDto): any {
     return this.listService.getList(queryDto);
   }
-  
+
   @Get('favorites')
   getFavorites(@Query() queryDto: ListQueryDto) {
     return this.listService.getFavorites(queryDto);

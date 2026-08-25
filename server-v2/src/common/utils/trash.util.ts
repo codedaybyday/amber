@@ -2,7 +2,6 @@ import path from 'path';
 import fs from 'fs-extra';
 import appConfig from '../../config/app.config';
 
-
 /**
  * Move a file or directory to the trash directory.
  * Handles cross-device moves via copy+delete fallback.
@@ -34,17 +33,17 @@ export async function moveToTrash(absPath: string) {
       const stat = await fs.stat(absPath);
       if (stat.isDirectory()) {
         await fs.copy(absPath, finalDest);
-        await fs.rm(absPath, { recursive: true })
+        await fs.rm(absPath, { recursive: true });
       } else {
-        await fs.copyFile(absPath, finalDest)
-        await fs.unlink(absPath)
+        await fs.copyFile(absPath, finalDest);
+        await fs.unlink(absPath);
       }
     } else {
-      throw err
+      throw err;
     }
   }
 
-  return finalDest
+  return finalDest;
 }
 
 /**
@@ -54,7 +53,7 @@ export async function moveToTrash(absPath: string) {
 export async function ensureTrashDir() {
   const cfg = appConfig();
   try {
-    await fs.mkdir(cfg.mediaTrash, { recursive: true })
+    await fs.mkdir(cfg.mediaTrash, { recursive: true });
   } catch (e) {
     /* ignore */
   }
