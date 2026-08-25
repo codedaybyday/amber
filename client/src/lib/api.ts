@@ -29,5 +29,10 @@ export const API = {
     add: v2 ? '/api/favorites' : '/api/favorite',
     list: v2 ? '/api/list/favorites' : '/api/favorite',
   },
-  thumb: v2 ? '/api/media/thumb' : '/api/thumb'
+  thumb: v2 ? '/api/media/thumb' : '/api/thumb',
+  listItem: {
+    rename: v2 ? '/api/list-item/rename' : '/api/rename',
+    dislike: v2 ? '/api/list-item/dislike' : '/api/dislike',
+    flattenDir: v2 ? '/api/list-item/flatten-dir' : '/api/flatten-dir'
+  }
 };

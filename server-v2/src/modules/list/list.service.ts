@@ -2,7 +2,7 @@ import path from 'path';
 import { Inject, Injectable } from '@nestjs/common';
 import { type ConfigType } from '@nestjs/config';
 import { ListQueryDto } from './dto';
-import { getCachedFiles, safeResolveRel } from '../../utils/scanner';
+import { getCachedFiles, safeResolveRel } from '../../common/utils/media-scan.util';
 import appConfig from '../../config/app.config';
 import { PlaybackService } from '../playback/playback.service';
 import { FavoritesService } from '../favorites/favorites.service';

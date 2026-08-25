@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Folder, Item, DEBUG_USE_PLACEHOLDERS } from './types'
+import { API } from '@/lib/api'
 
 interface FolderCardProps {
   folder: Folder
@@ -125,7 +126,7 @@ export function FolderCard({
               )
             }
             const rel = it.relativePath || it.name
-            const thumbUrl = it.thumb || `/api/thumb?path=${encodeURIComponent(rel)}`
+            const thumbUrl = it.thumb || `${API.thumb}?path=${encodeURIComponent(rel)}`
             return (
               <img
                 key={it.id}

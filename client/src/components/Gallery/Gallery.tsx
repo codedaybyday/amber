@@ -515,7 +515,7 @@ export default function Gallery({
     if (!confirmed) return
     const ids = Array.from(selectedIds)
     try {
-      const res = await apiFetch('/api/dislike', {
+      const res = await apiFetch(API.listItem.dislike, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids }),
@@ -543,7 +543,7 @@ export default function Gallery({
   const handleRenameConfirm = useCallback(async (newName: string) => {
     if (!renameItem) return
     try {
-      const res = await apiFetch('/api/rename', {
+      const res = await apiFetch(API.listItem.rename, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -603,7 +603,7 @@ export default function Gallery({
     if (!confirmed) return
 
     try {
-      const res = await apiFetch('/api/flatten-dir', {
+      const res = await apiFetch(API.listItem.flattenDir, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

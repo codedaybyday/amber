@@ -6,7 +6,7 @@ import { type Response } from 'express';
 import { createReadStream } from 'fs-extra';
 import { ThumbQueryDto } from './dto';
 import appConfig from '../../config/app.config';
-import { safeResolveRel, imageExts, videoExts } from '../../utils/scanner';
+import { safeResolveRel, imageExts, videoExts } from '../../common/utils/media-scan.util';
 import { MediaService } from './media.service';
 
 @Controller('media')

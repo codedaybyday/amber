@@ -4,7 +4,7 @@ import { FavoritesService } from './favorites.service';
 import { FavoriteDto } from './dto';
 import { type ConfigType } from '@nestjs/config';
 import appConfig from 'src/config/app.config';
-import { safeResolveRel } from '../../utils/scanner';
+import { safeResolveRel } from '../../common/utils/media-scan.util';
 
 @Controller('favorites')
 export class FavoriteController {

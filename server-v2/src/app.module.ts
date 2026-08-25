@@ -10,6 +10,7 @@ import { MediaModule } from './modules/media/media.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { PlaybackModule } from './modules/playback/playback.module';
 import { FavoritesModule } from './modules/favorites/favorites.module';
+import { ListItemModule } from './modules/list-item/list-Item.module';
 
 @Module({
   imports: [
@@ -62,7 +63,8 @@ import { FavoritesModule } from './modules/favorites/favorites.module';
     ListModule,
     MediaModule,
     PlaybackModule,
-    FavoritesModule
+    FavoritesModule,
+    ListItemModule
   ],
   // controllers: [AppController],
   // providers: [AppService],

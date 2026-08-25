@@ -1,7 +1,7 @@
 import React from 'react'
 import ImageViewer from './ImageViewer'
 import { useToast, useConfirm } from '../hooks/useToast'
-import { apiFetch, AuthError } from '../lib/api'
+import { apiFetch, AuthError, API } from '../lib/api'
 
 type Item = {
   id: string
@@ -660,7 +660,7 @@ const handlePause = () => setPlaying(false)
         ? { path: item.relativePath }
         : { id: item.id }
       
-      const res = await apiFetch('/api/dislike', {
+      const res = await apiFetch(API.listItem.dislike, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(deletePayload)
