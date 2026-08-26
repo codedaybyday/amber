@@ -14,7 +14,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   check: async () => {
     try {
       const res = await fetch(API.auth.check)
-      const data = (await res.json()) as { authenticated: boolean }
+      const data = (await res.json()) as { authenticated: boolean };
       set({ authenticated: data.authenticated === true })
     } catch {
       set({ authenticated: false })

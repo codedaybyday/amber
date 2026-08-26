@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { AppController } from './app.controller';
@@ -11,9 +12,11 @@ import { AuthModule } from './modules/auth/auth.module';
 import { PlaybackModule } from './modules/playback/playback.module';
 import { FavoritesModule } from './modules/favorites/favorites.module';
 import { ListItemModule } from './modules/list-item/list-Item.module';
+import { AuthGuard } from './common/guards/auth.guard';
 
 @Module({
   imports: [
+    AuthModule,
     ConfigModule.forRoot({
       envFilePath: ['.env'],
       isGlobal: true,
@@ -23,7 +26,6 @@ import { ListItemModule } from './modules/list-item/list-Item.module';
       },
       load: [appConfig], // 加载我们类型化配置工厂
     }),
-    AuthModule,
     // media-files 媒体静态
     ServeStaticModule.forRootAsync({
       useFactory: (configService: ConfigService) => {
@@ -67,6 +69,13 @@ import { ListItemModule } from './modules/list-item/list-Item.module';
     ListItemModule,
   ],
   // controllers: [AppController],
-  // providers: [AppService],
+
+  // ! 原因?
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: AuthGuard
+    }
+  ],
 })
 export class AppModule {}

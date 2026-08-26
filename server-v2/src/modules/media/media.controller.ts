@@ -41,7 +41,6 @@ export class MediaController {
 
     const abs = safeResolveRel(this.cfg.mediaRoot!, rel);
     const stat = await fs.stat(abs);
-    console.log(abs);
     if (!stat.isFile()) {
       throw new HttpException('NOT_FOUND', HttpStatus.NOT_FOUND);
     }

@@ -1,4 +1,5 @@
 import { Controller, Post, Body, Res, Get, Req } from '@nestjs/common';
+import { Public } from '../../common/decorators/public.decorator';
 /**
  * 一会是 express 一会是 nest 是否合理？
  * 登录接口种 httpOnly cookie，使用 @Res({passthrough:true}) 属于合理、常规工程写法。
@@ -14,12 +15,15 @@ export const AUTH_COOKIE = 'tv_token';
 export class AuthController {
   constructor(private authServide: AuthService) {}
 
+  @Public()
   @Post('login')
   login(@Body() body: any, @Res({ passthrough: true }) res: Response) {
+    console.log('login');
     if (!this.authServide.passwordMatches(body.password!)) {
       return { error: { code: 'INVALID_PASSWORD', message: '密码错误' } };
     }
     const token = this.authServide.getToken();
+    console.log('token', token);
     // 种入 cookie
     res.cookie(AUTH_COOKIE, token, {
       httpOnly: true,
@@ -30,8 +34,10 @@ export class AuthController {
     return { ok: true };
   }
 
+  @Public()
   @Get('check')
   check(@Req() req: Request) {
+    console.log('check', req.cookies?.[AUTH_COOKIE]);
     const token = req.cookies?.[AUTH_COOKIE] as string | undefined;
     let authenticated = this.authServide.check(token);
 

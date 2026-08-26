@@ -3,9 +3,13 @@ import { IsOptional, IsString, IsInt } from 'class-validator';
 
 export class ThumbQueryDto {
   @IsString()
-  declare path: string;
+  path!: string;
+
+  @IsOptional()
   @IsString()
-  declare p: string;
+  p?: string;
+
+  @IsOptional()
   @IsString()
-  declare id: string;
+  id?: string;
 }
