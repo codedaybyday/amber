@@ -16,7 +16,6 @@ export class AuthGuard implements CanActivate {
       context.getClass()
     ]);
 
-    console.log('authguard', context.getClass(), isPublic);
     // ✅静态资源：没有controller handler，直接放行（交给ServeStaticModule处理）
     if (isPublic) {
       return true;
@@ -25,7 +24,6 @@ export class AuthGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<Request>();
     const token = req.cookies?.[AUTH_COOKIE];
 
-    console.log('handler', context.getHandler(), token);
 
     if (!token) {
       throw new UnauthorizedException({

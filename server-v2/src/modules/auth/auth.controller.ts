@@ -18,12 +18,10 @@ export class AuthController {
   @Public()
   @Post('login')
   login(@Body() body: any, @Res({ passthrough: true }) res: Response) {
-    console.log('login');
     if (!this.authServide.passwordMatches(body.password!)) {
       return { error: { code: 'INVALID_PASSWORD', message: '密码错误' } };
     }
     const token = this.authServide.getToken();
-    console.log('token', token);
     // 种入 cookie
     res.cookie(AUTH_COOKIE, token, {
       httpOnly: true,
@@ -37,10 +35,9 @@ export class AuthController {
   @Public()
   @Get('check')
   check(@Req() req: Request) {
-    console.log('check', req.cookies?.[AUTH_COOKIE]);
     const token = req.cookies?.[AUTH_COOKIE] as string | undefined;
     let authenticated = this.authServide.check(token);
 
-    return authenticated;
+    return {authenticated};
   }
 }

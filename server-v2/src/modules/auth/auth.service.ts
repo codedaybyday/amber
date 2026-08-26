@@ -38,13 +38,9 @@ export class AuthService {
     }
     try {
       jwt.verify(token, this.cfg.sessionSecret);
-      return {
-        authenticated: true
-      };
+      return true;
     } catch {
-      return {
-        authenticated: false
-      };
+      return false;
     }
   }
 }

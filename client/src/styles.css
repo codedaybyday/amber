@@ -285,7 +285,7 @@ button:active:not(:disabled) {
 }
 
 .modal-body img {
-    max-width: 90vw;
+    max-width: 100vw;
     max-height: 90vh;
     display: block;
     margin: 0 auto
@@ -297,7 +297,7 @@ button:active:not(:disabled) {
     justify-content: center;
     width: 100%;
     /* keep a stable max size during transitions to avoid layout jumps */
-    max-width: 90vw;
+    max-width: 100vw;
     max-height: calc(100vh - 120px);
     overflow: hidden;
 }
@@ -347,7 +347,7 @@ button:active:not(:disabled) {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    max-width: 90vw;
+    max-width: 100vw;
     max-height: calc(100vh - 120px);
     width: 100%;
     height: 100%;
