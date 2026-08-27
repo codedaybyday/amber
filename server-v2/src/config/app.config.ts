@@ -16,6 +16,7 @@ function appConfigFactory() {
     // jwt: {
     //   secret: process.env.JWT_SECRET!,
     // },
+    DATABASE_URL: process.env.DATABASE_URL,
 
     // Auth
     accessPassword: process.env.ACCESS_PASSWORD,
@@ -31,8 +32,8 @@ function appConfigFactory() {
     mediaRoot: process.env.MEDIA_ROOT,
     mediaTrash:
       process.env.MEDIA_TRASH || path.join(__dirname, '..', '..', '.trash'),
-    clientRoot: path.join(__dirname, '..', '..', '..', 'client', 'dist'),
-    thumbDir: path.join(__dirname, '..', '..', '.thumbs'),
+    clientRoot: path.join(__dirname, '..', '..', '..', '..', 'client', 'dist'),
+    thumbDir: path.join(__dirname, '..', '..', '..','.thumbs'),
     metadataFile: path.join(__dirname, '..', '..', '.metadata.json'),
 
     // Cache — 5 min TTL avoids excessive rescans on large libraries (7k+ files)

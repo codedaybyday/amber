@@ -9,6 +9,7 @@ import {
 import appConfig from '../../config/app.config';
 import { PlaybackService } from '../playback/playback.service';
 import { FavoritesService } from '../favorites/favorites.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 type FileItem = {
   relativePath: string;
@@ -56,6 +57,7 @@ export class ListService {
   constructor(
     @Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>,
     private favoritesService: FavoritesService,
+    private prismaService: PrismaService,
     private playbackService: PlaybackService,
   ) {}
 
@@ -279,6 +281,37 @@ export class ListService {
       type,
       mode,
     };
+  }
+
+  async testdb() {
+    // 测试
+    // Create a new user with a post
+    const user = await this.prismaService.prisma.user.create({
+      data: {
+        name: 'Alice',
+        email: 'alice@prisma.io',
+        posts: {
+          create: {
+            title: 'Hello World',
+            content: 'This is my first post!',
+            published: true,
+          },
+        },
+      },
+      include: {
+        posts: true,
+      },
+    })
+    console.log('Created user:', user)
+
+    // Fetch all users with their posts
+    const allUsers = await this.prismaService.prisma.user.findMany({
+      include: {
+        posts: true,
+      },
+    })
+    console.log('All users:', JSON.stringify(allUsers, null, 2))
+
   }
 
   async getList(queryDto: ListQueryDto) {

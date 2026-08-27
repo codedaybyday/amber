@@ -1,4 +1,4 @@
-import { IsString, IsOptional } from 'class-validator';
+import { IsString, IsOptional, IsArray } from 'class-validator';
 
 export class ListItemRenameDto {
   @IsString()
@@ -10,19 +10,22 @@ export class ListItemRenameDto {
 export class ListItemDislikeDto {
   @IsString()
   @IsOptional()
-  declare id: string;
+  id!: string;
+
+  @IsArray()
+  @IsOptional()
+  ids!: string[];
+
   @IsString()
   @IsOptional()
-  declare ids: string[];
-  @IsString()
+  path!: string;
+
+  @IsArray()
   @IsOptional()
-  declare path: string;
-  @IsString()
-  @IsOptional()
-  declare paths: string[];
+  paths!: string[];
 }
 
 export class ListItemFlattenDirDto {
   @IsString()
-  declare dirPath: string;
+  dirPath!: string;
 }

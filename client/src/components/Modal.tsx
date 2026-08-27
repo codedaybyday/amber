@@ -51,6 +51,7 @@ export default function Modal({
   const doubleTapTimerRef = React.useRef<number | null>(null)
   const doubleTapCountRef = React.useRef(0)
   const controlsTimeoutRef = React.useRef<number | null>(null)
+  const playingRef = React.useRef(false)  // 镜像 playing 状态，供定时器闭包读取，避免陈旧闭包
   const isMultiTouchRef = React.useRef(false)  // Track if multi-touch is active
   const TOUCH_MOVE_THRESHOLD = 10 // 移动超过 10 像素则认为是平移，不触发长按
 
@@ -75,14 +76,9 @@ export default function Modal({
   const containerHeightRef = React.useRef(window.innerHeight)
 
   const item = items[index]
-  
-  // 防护：如果 items 为空或 index 超出范围，返回空组件
-  if (!item) {
-    return <div className="modal" onClick={onClose}></div>
-  }
-  
-  const currentIsImage = item.type === 'image'
-  const targetIsImage = (targetIndex: number | null) => (targetIndex !== null ? items[targetIndex].type === 'image' : false)
+
+  const currentIsImage = item?.type === 'image'
+  const targetIsImage = (targetIndex: number | null) => (targetIndex !== null ? items[targetIndex]?.type === 'image' : false)
 
   // Storage key for video playback positions
   const getStorageKey = (itemId: string) => `video_position_${itemId}`
@@ -233,8 +229,18 @@ export default function Modal({
     if (!v || item.type === 'image') return
 
     // Create event handlers
-    const handlePlay = () => setPlaying(true)
-const handlePause = () => setPlaying(false)
+    const handlePlay = () => {
+      setPlaying(true)
+      playingRef.current = true
+      // 开始播放即启动隐藏计时，无操作则 3 秒后自动淡出控件
+      resetControlsTimeout()
+    }
+    const handlePause = () => {
+      setPlaying(false)
+      playingRef.current = false
+      // 暂停时立即显示控件，方便用户操作进度/播放
+      resetControlsTimeout()
+    }
     const handleLoadedMetadata = () => {
       setDuration(v.duration || 0)
       // Reset current time to 0 on new video load
@@ -637,9 +643,13 @@ const handlePause = () => setPlaying(false)
   const resetControlsTimeout = () => {
     if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current)
     setShowControls(true)
-    controlsTimeoutRef.current = window.setTimeout(() => {
-      setShowControls(false)
-    }, 3000)
+    // 播放中自动隐藏：3 秒无操作后淡出控件，避免遮挡画面
+    // 暂停时保持显示，方便用户操作进度/播放按钮
+    if (playingRef.current) {
+      controlsTimeoutRef.current = window.setTimeout(() => {
+        setShowControls(false)
+      }, 3000)
+    }
   }
 
   React.useEffect(() => {
@@ -696,6 +706,17 @@ const handlePause = () => setPlaying(false)
     performDislike()
   }
 
+  function onMouseMove() {
+    // 桌面端：鼠标移动时显示控件。
+    // 若已显示则不重置计时（停止移动 3s 后自然隐藏），避免移动期间永不退隐；
+    // 若已隐藏则立即显示并启动隐藏计时。
+    if (!showControls) {
+      resetControlsTimeout()
+    } else if (controlsTimeoutRef.current) {
+      clearTimeout(controlsTimeoutRef.current)
+      controlsTimeoutRef.current = window.setTimeout(() => setShowControls(false), 3000)
+    }
+  }
   function onWheel(e: React.WheelEvent) {
     if (transitioning) return
     e.stopPropagation()
@@ -717,6 +738,7 @@ const handlePause = () => setPlaying(false)
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         onWheel={onWheel}
+        onMouseMove={onMouseMove}
         style={{
           userSelect: 'none',
           WebkitUserSelect: 'none',
@@ -1001,6 +1023,9 @@ const handlePause = () => setPlaying(false)
               color: '#fff',
               fontSize: '12px',
               paddingBottom: 'env(safe-area-inset-bottom)',
+              transition: 'opacity 0.3s ease-in-out',
+              opacity: showControls ? 1 : 0,
+              pointerEvents: showControls ? 'auto' : 'none',
             }}
           >
             {/* Progress bar row - full width, takes up its own space */}
@@ -1179,7 +1204,7 @@ const handlePause = () => setPlaying(false)
             </div>
           </div>
         )}
-        <div className="modal-caption" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
+        <div className="modal-caption" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', transition: 'opacity 0.3s ease-in-out', opacity: showControls ? 1 : 0 }}>
           <span>{item.name} ({index + 1}/{items.length})</span>
           {onToggleFavorite && item.relativePath && (
             <button

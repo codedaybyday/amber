@@ -131,7 +131,6 @@ export class MediaService {
         } catch (e: any) {
           /* ignore */
         }
-        console.log('[ffmpeg] Using bundled ffmpeg:', FFMPEG_PATH);
         return FFMPEG_PATH;
       } catch (e: any) {
         console.warn('[ffmpeg] Bundled ffmpeg not accessible:', String(e));

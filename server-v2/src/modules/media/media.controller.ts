@@ -49,6 +49,7 @@ export class MediaController {
     // exists 仅做优化提示，不作为可信依据
     if (!fs.existsSync(thumbP)) {
       const ext = path.extname(abs).toLowerCase();
+      console.log('not file:', thumbP);
       if (imageExts.has(ext)) {
         await this.mediaService.thumb('image', abs, thumbP);
       } else if (videoExts.has(ext)) {
