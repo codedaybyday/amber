@@ -30,11 +30,10 @@ function appConfigFactory() {
 
     // Paths
     mediaRoot: process.env.MEDIA_ROOT,
-    mediaTrash:
-      process.env.MEDIA_TRASH || path.join(__dirname, '..', '..', '.trash'),
+    mediaTrash: process.env.MEDIA_TRASH || path.join(__dirname, '..', '..', '.trash'),
     clientRoot: path.join(__dirname, '..', '..', '..', '..', 'client', 'dist'),
     thumbDir: path.join(__dirname, '..', '..', '..','.thumbs'),
-    metadataFile: path.join(__dirname, '..', '..', '.metadata.json'),
+    metadataFile: path.join(__dirname, '..', '..', '..', '.metadata.json'),
 
     // Cache — 5 min TTL avoids excessive rescans on large libraries (7k+ files)
     fileCacheTTL: 5 * 60 * 1000,
