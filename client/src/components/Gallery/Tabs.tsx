@@ -1,4 +1,3 @@
-import React from 'react'
 import { MediaItem } from './types'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 
@@ -43,7 +42,7 @@ export function Tabs({
   onSelectAll,
 }: TabsPropsExtended) {
   const { isMobile } = useMediaQuery()
-  
+
   return (
     <>
       <div
@@ -116,7 +115,7 @@ export function Tabs({
                 style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
                 title={groupByFolder ? '切换到平铺文件视图' : '切换到文件夹聚合视图'}
               >
-                {groupByFolder ? '📁 文件夹' : '📄 文件'}
+                {groupByFolder ? '📄 文件' : '📁 文件夹'}
               </button>
             )}
           </div>
@@ -125,107 +124,39 @@ export function Tabs({
 
       {/* 底部操作栏 — 仅在需要时显示，释放屏幕空间 */}
       {(effectiveDir || selectionMode) && (
-      <div
-        className="bottom-action-bar"
-        style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          zIndex: 99,
-          background: '#fff',
-          boxShadow: '0 -2px 8px rgba(0,0,0,0.12)',
-          padding: isMobile ? '8px 12px' : '12px 16px',
-          display: 'flex',
-          gap: '8px',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          borderTop: '1px solid #e0e0e0',
-          maxHeight: isMobile ? 'auto' : '60px',
-          overflow: 'auto',
-          userSelect: 'none',
-          WebkitUserSelect: 'none',
-          MozUserSelect: 'none',
-          msUserSelect: 'none',
-        }}
-      >
-        {effectiveDir && (
-          <>
-            <button 
-              onClick={onGoBack}
-              style={{
-                fontSize: isMobile ? '12px' : '14px',
-                padding: isMobile ? '6px 12px' : '8px 16px',
-                background: '#1976d2',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                fontWeight: '500',
-                flexShrink: 0,
-              }}
-            >
-              ← 返回
-            </button>
-            {singleSubdir && onFlattenDirectory && (
-              <button
-                onClick={onFlattenDirectory}
-                style={{
-                  fontSize: isMobile ? '12px' : '14px',
-                  padding: isMobile ? '6px 12px' : '8px 16px',
-                  background: '#4caf50',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  fontWeight: '500',
-                  flexShrink: 0,
-                }}
-                title="将该目录中的文件移至上一级，并删除该目录"
-              >
-                📁 打平
-              </button>
-            )}
-          </>
-        )}
-
-        <button 
-          onClick={onToggleSelectionMode}
+        <div
+          className="bottom-action-bar"
           style={{
-            fontSize: isMobile ? '12px' : '14px',
-            padding: isMobile ? '6px 12px' : '8px 16px',
-            flexShrink: 0,
+            position: 'fixed',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            zIndex: 99,
+            background: '#fff',
+            boxShadow: '0 -2px 8px rgba(0,0,0,0.12)',
+            padding: isMobile ? '8px 12px' : '12px 16px',
+            display: 'flex',
+            gap: '8px',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            borderTop: '1px solid #e0e0e0',
+            maxHeight: isMobile ? 'auto' : '60px',
+            overflow: 'auto',
+            userSelect: 'none',
+            WebkitUserSelect: 'none',
+            MozUserSelect: 'none',
+            msUserSelect: 'none',
           }}
         >
-          {selectionMode ? '✓ 取消选择' : '□ 选择'}
-        </button>
-
-        {selectionMode && (
-          <>
-            <button
-              onClick={onSelectAll}
-              style={{
-                fontSize: isMobile ? '12px' : '14px',
-                padding: isMobile ? '6px 12px' : '8px 16px',
-                background: '#1976d2',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                fontWeight: '500',
-                flexShrink: 0,
-              }}
-            >
-              ☐ 全选
-            </button>
-            {selectedCount === 1 && (
+          {effectiveDir && (
+            <>
               <button
-                onClick={onRenameSelected}
+                onClick={onGoBack}
                 style={{
                   fontSize: isMobile ? '12px' : '14px',
                   padding: isMobile ? '6px 12px' : '8px 16px',
-                  background: '#ff9800',
+                  background: '#1976d2',
                   color: '#fff',
                   border: 'none',
                   borderRadius: '4px',
@@ -234,39 +165,107 @@ export function Tabs({
                   flexShrink: 0,
                 }}
               >
-                ✎ 重命名
+                ← 返回
               </button>
-            )}
-            <button
-              disabled={selectedCount === 0}
-              onClick={onDeleteSelected}
-              style={{
-                fontSize: isMobile ? '12px' : '14px',
-                padding: isMobile ? '6px 12px' : '8px 16px',
-                background: selectedCount > 0 ? '#d32f2f' : '#ccc',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: selectedCount > 0 ? 'pointer' : 'not-allowed',
-                fontWeight: '500',
-                flexShrink: 0,
-              }}
-            >
-              删除 ({selectedCount})
-            </button>
-            <button 
-              onClick={onClearSelection}
-              style={{
-                fontSize: isMobile ? '12px' : '14px',
-                padding: isMobile ? '6px 12px' : '8px 16px',
-                flexShrink: 0,
-              }}
-            >
-              全不选
-            </button>
-          </>
-        )}
-      </div>
+              {singleSubdir && onFlattenDirectory && (
+                <button
+                  onClick={onFlattenDirectory}
+                  style={{
+                    fontSize: isMobile ? '12px' : '14px',
+                    padding: isMobile ? '6px 12px' : '8px 16px',
+                    background: '#4caf50',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: '4px',
+                    cursor: 'pointer',
+                    fontWeight: '500',
+                    flexShrink: 0,
+                  }}
+                  title="将该目录中的文件移至上一级，并删除该目录"
+                >
+                  📁 打平
+                </button>
+              )}
+            </>
+          )}
+
+          <button
+            onClick={onToggleSelectionMode}
+            style={{
+              fontSize: isMobile ? '12px' : '14px',
+              padding: isMobile ? '6px 12px' : '8px 16px',
+              flexShrink: 0,
+            }}
+          >
+            {selectionMode ? '✓ 取消选择' : '□ 选择'}
+          </button>
+
+          {selectionMode && (
+            <>
+              <button
+                onClick={onSelectAll}
+                style={{
+                  fontSize: isMobile ? '12px' : '14px',
+                  padding: isMobile ? '6px 12px' : '8px 16px',
+                  background: '#1976d2',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                  fontWeight: '500',
+                  flexShrink: 0,
+                }}
+              >
+                ☐ 全选
+              </button>
+              {selectedCount === 1 && (
+                <button
+                  onClick={onRenameSelected}
+                  style={{
+                    fontSize: isMobile ? '12px' : '14px',
+                    padding: isMobile ? '6px 12px' : '8px 16px',
+                    background: '#ff9800',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: '4px',
+                    cursor: 'pointer',
+                    fontWeight: '500',
+                    flexShrink: 0,
+                  }}
+                >
+                  ✎ 重命名
+                </button>
+              )}
+              <button
+                disabled={selectedCount === 0}
+                onClick={onDeleteSelected}
+                style={{
+                  fontSize: isMobile ? '12px' : '14px',
+                  padding: isMobile ? '6px 12px' : '8px 16px',
+                  background: selectedCount > 0 ? '#d32f2f' : '#ccc',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '4px',
+                  cursor: selectedCount > 0 ? 'pointer' : 'not-allowed',
+                  fontWeight: '500',
+                  flexShrink: 0,
+                }}
+              >
+                删除 ({selectedCount})
+              </button>
+              <button
+                onClick={onClearSelection}
+                style={{
+                  fontSize: isMobile ? '12px' : '14px',
+                  padding: isMobile ? '6px 12px' : '8px 16px',
+                  flexShrink: 0,
+                }}
+              >
+                全不选
+              </button>
+            </>
+          )}
+        </div>
       )}
 
     </>

@@ -40,7 +40,7 @@ export default function Gallery({
   // Refs for race-condition-free async guards (avoid stale closures in useCallback)
   const loadingRef = useRef(false)
   const abortControllerRef = useRef<AbortController | null>(null)
-  
+
   // Track all items in directory (for determining if folders exist, regardless of tab/filter)
   const [allDirItems, setAllDirItems] = useState<MediaItem[]>([])
 
@@ -68,7 +68,7 @@ export default function Gallery({
   // Scroll position and data cache by directory
   const scrollPositionRef = useRef<Map<string, number>>(new Map())
   const galleryContainerRef = useRef<HTMLDivElement | null>(null)
-  
+
   // Cache: directory+sort -> { dirItems, totalItems, hasMore }
   const dataCacheRef = useRef<Map<string, {
     dirItems: MediaItem[]
@@ -76,7 +76,7 @@ export default function Gallery({
     hasMore: boolean
     fileOffset: number
   }>>(new Map())
-  
+
   // Track whether each directory has folders (directory -> boolean)
   // This persists even when tab/filter changes
   const dirHasFoldersRef = useRef<Map<string, boolean>>(new Map())
@@ -105,9 +105,9 @@ export default function Gallery({
   // Strategy: Use the ref to remember if we've ever seen folders in this directory
   // This way, even if current tab filters out folders, we still show the toggle button
   let hasFolders = false
-  
+
   const dirKey = effectiveDir || 'root'
-  
+
   // 1. First check allDirItems (independent loading of all types)
   if (allDirItems.length > 0) {
     hasFolders = allDirItems.some((item) => item.isDir)
@@ -127,13 +127,13 @@ export default function Gallery({
   displayItems = displayItems.filter((item) => {
     if (showFoldersOnly && !item.isDir) return false
     if (showFilesOnly && item.isDir) return false
-    
+
     // Apply size filter (in MB)
     if (item.size !== undefined) {
       const sizeInMB = item.size / (1024 * 1024)
       if (sizeInMB < minSize || sizeInMB > maxSize) return false
     }
-    
+
     return true
   })
 
@@ -156,21 +156,21 @@ export default function Gallery({
       const params = new URLSearchParams()
       const offset_val = String(offset)
       const limit_val = String(fileLimit)
-      
+
       // Add sort parameters
       params.set('sortBy', sortBy)
       params.set('sortOrder', sortOrder)
       params.set('offset', offset_val)
       params.set('limit', limit_val)
-      
+
       // Set mode based on groupByFolder
       // - groupByFolder=true: mode=folder (return folders + direct files)
       // - groupByFolder=false: mode=flat (return all files flattened)
       const mode = groupByFolder ? 'folder' : 'flat'
       params.set('mode', mode)
-      
+
       let url: string
-      
+
       if (tab === 'favorite') {
         // 收藏 tab 使用 /api/favorites 端点
         params.set('type', 'all')
@@ -187,7 +187,7 @@ export default function Gallery({
         }
         url = `${API.list}?${params.toString()}`
       }
-      
+
       console.log('[loadItems] Loading items:', {
         url,
         offset,
@@ -236,7 +236,7 @@ export default function Gallery({
       } else {
         setDirItems(prev => [...prev, ...mappedItems])
       }
-      
+
       setFileOffset(offset + mappedItems.length)
       setHasMore(data.hasMore !== false)
     } catch (e: any) {
@@ -312,24 +312,24 @@ export default function Gallery({
       setAllDirItems([])
       return
     }
-    
+
     try {
       const params = new URLSearchParams()
       params.set('type', 'all')  // Always fetch all types to check for folders
       params.set('offset', '0')
       params.set('limit', '100')  // Limit for performance, we just need to know if folders exist
       params.set('mode', 'folder')  // Always use 'folder' mode to ensure we get folders in response
-      
+
       if (effectiveDir) {
         params.set('dir', effectiveDir)
       }
-      
+
       const url = `${API.list}?${params.toString()}`
       const r = await apiFetch(url)
       if (!r.ok) return
       const data = await r.json()
       const items = data.items || []
-      
+
       const mappedItems: MediaItem[] = items.map((item: any) => ({
         id: item.id,
         name: item.name,
@@ -342,7 +342,7 @@ export default function Gallery({
         ext: item.ext,
         size: item.size,
       }))
-      
+
       setAllDirItems(mappedItems)
       console.log('[loadAllItemsForFolderCheck] Found', mappedItems.length, 'items, has folders:', mappedItems.some(it => it.isDir))
     } catch (e) {
@@ -355,17 +355,17 @@ export default function Gallery({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     console.log('[useEffect loadItems] Triggered with:', { groupByFolder, effectiveDir, tab, sortBy, sortOrder })
-    
+
     // When entering a new directory, load all items to check for folders
     if (effectiveDir !== undefined) {
       setAllDirItems([])
       loadAllItemsForFolderCheck()
     }
-    
+
     // 缓存键需要包含 groupByFolder 和 tab，因为不同模式/tab 返回不同数据
     const cacheKey = `${effectiveDir || 'root'}:::${groupByFolder ? 'folder' : 'flat'}:::${sortBy}:${sortOrder}:::${tab}`
     const cached = dataCacheRef.current.get(cacheKey)
-    
+
     // 切换 tab 时，清除缓存并强制刷新数据
     if (cached) {
       // Restore from cache
@@ -394,11 +394,11 @@ export default function Gallery({
       hasMore,
       fileOffset,
     })
-    console.log('[useEffect] Cached data for:', cacheKey, { 
-      itemCount: dirItems.length, 
-      totalItems, 
+    console.log('[useEffect] Cached data for:', cacheKey, {
+      itemCount: dirItems.length,
+      totalItems,
       hasMore,
-      fileOffset 
+      fileOffset
     })
   }, [dirItems, totalItems, hasMore, fileOffset, effectiveDir, groupByFolder, sortBy, sortOrder, tab])
 
@@ -406,7 +406,7 @@ export default function Gallery({
   useEffect(() => {
     const currentKey = effectiveDir || 'root'
     const savedScrollY = scrollPositionRef.current.get(currentKey)
-    
+
     if (savedScrollY !== undefined) {
       // Use requestAnimationFrame to ensure DOM is ready before scrolling
       requestAnimationFrame(() => {
@@ -439,7 +439,7 @@ export default function Gallery({
     console.log('[navigateToDir] Called with dirPath:', dirPath)
     // Save current scroll position before navigating
     saveScrollPosition()
-    
+
     const params = new URLSearchParams(location.search)
     if (dirPath) {
       params.set('dir', dirPath)
@@ -643,7 +643,7 @@ export default function Gallery({
         toast.error(`操作失败: ${data.error}`)
         return
       }
-      
+
       if (isFavorite) {
         // 添加到收藏：只更新状态
         setDirItems((prev) =>
@@ -772,7 +772,7 @@ export default function Gallery({
     const displayItemsToSearch = selectedIndex !== null ? frozenDisplayItemsForModal : displayItems
     const item = displayItemsToSearch[displayIndex]
     if (!item || item.isDir) return 0
-    
+
     // Find the position of this item in modalItems (only files)
     const itemsToSearch = selectedIndex !== null ? frozenModalItems : displayItems.filter(it => !it.isDir)
     const modalIndex = itemsToSearch.findIndex(it => it.id === item.id)
@@ -784,7 +784,7 @@ export default function Gallery({
     const itemsToSearch = selectedIndex !== null ? frozenDisplayItemsForModal : displayItems
     const fileItems = itemsToSearch.filter(item => !item.isDir)
     const file = fileItems[modalIdx]
-    
+
     if (file) {
       // Find this file's index in displayItems
       const displayIdx = itemsToSearch.findIndex(it => it.id === file.id)
@@ -871,16 +871,16 @@ export default function Gallery({
       </div>
 
       {selectedIndex !== null && (
-          <Modal
-            items={modalItems}
-            index={getModalIndex(selectedIndex)}
-            onIndexChange={handleModalIndexChange}
-            onNeedMoreItems={() => {
-              // 用户在 Modal 中试图超出范围，加载更多数据
-              if (hasMore && !loadingMore) {
-                loadMoreItems()
-              }
-            }}
+        <Modal
+          items={modalItems}
+          index={getModalIndex(selectedIndex)}
+          onIndexChange={handleModalIndexChange}
+          onNeedMoreItems={() => {
+            // 用户在 Modal 中试图超出范围，加载更多数据
+            if (hasMore && !loadingMore) {
+              loadMoreItems()
+            }
+          }}
           onClose={() => {
             modalCloseTimeRef.current = Date.now()
             // 关闭 Modal 时，滚动到当前查看的媒体项

@@ -43,7 +43,7 @@ export default function Modal({
   // Playback tracking refs
   const playCountSentRef = React.useRef(false)   // prevent duplicate play count sends
   const tickSecondRef = React.useRef(-1)          // last second sent as tick
-  
+
   // Gesture and touch event refs
   const touchStartXRef = React.useRef(0)
   const longPressMoveTrackRef = React.useRef({ x: 0, y: 0, hasMoved: false })
@@ -137,7 +137,7 @@ export default function Modal({
     // set navigation timestamp to avoid immediate subsequent navigations
     lastNavTimeRef.current = Date.now()
     // debug: log navigation direction
-    try { console.debug('doNavigate', { newIndex, dir }) } catch (e) {}
+    try { console.debug('doNavigate', { newIndex, dir }) } catch (e) { }
     setTargetIndex(newIndex)
     setDirection(dir)
     setTransitioning(true)
@@ -154,7 +154,7 @@ export default function Modal({
     // ensure initial transform is applied before we toggle entering
     requestAnimationFrame(() => {
       // read layout to force style flush
-      try { innerRef.current?.getBoundingClientRect() } catch (e) {}
+      try { innerRef.current?.getBoundingClientRect() } catch (e) { }
       requestAnimationFrame(() => setEntering(true))
     })
 
@@ -163,7 +163,7 @@ export default function Modal({
       setJustNavigated(true)
       onIndexChange(newIndex)
       setTransitioning(false)
-    transitioningRef.current = false
+      transitioningRef.current = false
       setEntering(false)
       setTargetIndex(null)
       setDirection(null)
@@ -178,7 +178,7 @@ export default function Modal({
       setTimeout(() => {
         const v = mediaRef.current as unknown as HTMLVideoElement | null
         if (v && !v.paused) return
-        if (v) v.play().catch(() => {})
+        if (v) v.play().catch(() => { })
       }, 50)
     }, TRANS_DUR)
   }
@@ -202,9 +202,9 @@ export default function Modal({
     const target = el || innerRef.current
     if (!target) return
     if (!document.fullscreenElement) {
-      target.requestFullscreen?.().catch(() => {})
+      target.requestFullscreen?.().catch(() => { })
     } else {
-      document.exitFullscreen().catch(() => {})
+      document.exitFullscreen().catch(() => { })
     }
   }
 
@@ -247,7 +247,7 @@ export default function Modal({
       setCurrent(0)
       // Restore saved playback position when metadata is loaded
       const savedPos = getSavedPosition(item.id)
-        const shouldSkip = skipPositionRestoreRef.current; skipPositionRestoreRef.current = false
+      const shouldSkip = skipPositionRestoreRef.current; skipPositionRestoreRef.current = false
       if (!shouldSkip && savedPos > 0 && savedPos < v.duration) {
         v.currentTime = savedPos
         setCurrent(savedPos)
@@ -268,7 +268,7 @@ export default function Modal({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ path: item.relativePath }),
-        }).catch(() => {})
+        }).catch(() => { })
       }
 
       // Send tick for heatmap (one per second)
@@ -280,7 +280,7 @@ export default function Modal({
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ path: item.relativePath, second: sec }),
-          }).catch(() => {})
+          }).catch(() => { })
         }
       }
 
@@ -325,7 +325,7 @@ export default function Modal({
         .then(data => {
           setHeatmapData(data.heatmap ?? null)
         })
-        .catch(() => {})
+        .catch(() => { })
     }
 
     fetchHeatmap()
@@ -419,14 +419,14 @@ export default function Modal({
       try {
         toggleFullscreen()
         const v = mediaRef.current as unknown as HTMLVideoElement | null
-        if (item.type === 'video' && v) v.play().catch(() => {})
-      } catch (e) {}
+        if (item.type === 'video' && v) v.play().catch(() => { })
+      } catch (e) { }
     }, 8)
 
     // cleanup when modal unmounts
     return () => {
       clearTimeout(t)
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => { })
     }
     // intentionally only run on mount/unmount to keep fullscreen during item changes
   }, [])
@@ -447,7 +447,7 @@ export default function Modal({
   function onTouchStart(e: React.TouchEvent) {
     // 立即阻止默认行为，防止文本选择、放大等浏览器默认行为
     e.preventDefault()
-    
+
     // 如果是多点触控（捏合），标记并取消长按，让 ImageViewer 处理
     if (e.touches.length > 1) {
       isMultiTouchRef.current = true
@@ -458,10 +458,10 @@ export default function Modal({
       }
       return
     }
-    
+
     // 单指触控，重置多触标记
     isMultiTouchRef.current = false
-    
+
     // if touch starts on a control (close button or video controls), don't treat it as navigation
     const target = e.target as HTMLElement
     if (target && target.closest && target.closest('.video-controls, .topbar')) {
@@ -482,7 +482,7 @@ export default function Modal({
 
     // 初始化长按移动追踪
     longPressMoveTrackRef.current = { x: startX, y: startY, hasMoved: false }
-    
+
     resetControlsTimeout()
 
     // 处理长按删除（1秒），但要检测是否在平移或多触
@@ -492,7 +492,7 @@ export default function Modal({
       if (!longPressMoveTrackRef.current.hasMoved && !isMultiTouchRef.current && !disliking && onRemoveItem) {
         // 使用同步 ask() 方法立即显示确认对话框
         confirm.ask(
-          '确定标记为"不喜欢"并将文件移至回收目录吗？',
+          '确定标记为"不喜欢"吗？',
           '删除确认',
           {
             isDangerous: true,
@@ -660,22 +660,22 @@ export default function Modal({
   }, [])
 
   // 实际执行删除的逻辑
-  async function performDislike(){
+  async function performDislike() {
     if (disliking) return
     if (!onRemoveItem) return
     setDisliking(true)
-    try{
+    try {
       // 使用 relativePath 而不是 id，确保收藏 tab 中的文件也能正确删除
-      const deletePayload = item.relativePath 
+      const deletePayload = item.relativePath
         ? { path: item.relativePath }
         : { id: item.id }
-      
+
       const res = await apiFetch(API.listItem.dislike, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(deletePayload)
       })
-      const data = await res.json().catch(()=>({}))
+      const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         toast.error('移除失败: ' + (data?.error || res.status))
         setDisliking(false)
@@ -683,22 +683,22 @@ export default function Modal({
       }
       // inform parent to remove from UI and close modal
       onRemoveItem(item.id)
-      toast.success('已标记为"不喜欢"，文件已移动到回收目录')
-    }catch(e){
+      toast.success('已标记为"不喜欢"')
+    } catch (e) {
       if (e instanceof AuthError) return
       console.error('dislike failed', e)
       toast.error('移除失败')
-    }finally{
+    } finally {
       setDisliking(false)
     }
   }
 
   // 弹出确认对话框后删除
-  async function doDislike(){
+  async function doDislike() {
     if (disliking) return
     if (!onRemoveItem) return
     const confirmed = await confirm.show(
-      '确定标记为"不喜欢"并将文件移至回收目录吗？',
+      '确定标记为"不喜欢"吗？',
       '删除确认',
       { isDangerous: true }
     )
@@ -748,100 +748,100 @@ export default function Modal({
       >
         {/* 顶部快速访问按钮 - 需要时可开启 */}
         {false && (
-        <div 
-          className="topbar" 
-          style={{ 
-            position: 'fixed', 
-            top: 0,
-            right: 0,
-            zIndex: 80, 
-            display: 'flex', 
-            alignItems: 'center',
-            gap: '2px',
-            padding: '8px 8px',
-            paddingTop: `max(8px, env(safe-area-inset-top))`,
-            background: `linear-gradient(to bottom, rgba(0,0,0,0.4), transparent)`,
-            transition: `opacity 0.2s ease-in-out`,
-            opacity: showControls ? 1 : 0,
-            pointerEvents: showControls ? 'auto' : 'none',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          <button
-            className="control-btn dislike-btn"
-            onClick={(e) => { e.stopPropagation(); if (!disliking) doDislike() }}
-            disabled={disliking}
-            aria-label="Delete item"
-            title="删除"
+          <div
+            className="topbar"
             style={{
-              padding: '8px 10px',
-              minWidth: '40px',
-              minHeight: '40px',
-              background: 'rgba(255,107,107,0.2)',
-              border: 'none',
-              color: '#ff6b6b',
-              cursor: disliking ? 'default' : 'pointer',
-              opacity: disliking ? 0.5 : 1,
-              fontSize: '18px',
-              borderRadius: '4px',
-              transition: 'all 0.2s ease',
+              position: 'fixed',
+              top: 0,
+              right: 0,
+              zIndex: 80,
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              lineHeight: 1
+              gap: '2px',
+              padding: '8px 8px',
+              paddingTop: `max(8px, env(safe-area-inset-top))`,
+              background: `linear-gradient(to bottom, rgba(0,0,0,0.4), transparent)`,
+              transition: `opacity 0.2s ease-in-out`,
+              opacity: showControls ? 1 : 0,
+              pointerEvents: showControls ? 'auto' : 'none',
+              whiteSpace: 'nowrap'
             }}
           >
-            {disliking ? '⏳' : '🗑️'}
-          </button>
-          <button
-            className="control-btn exit-fullscreen"
-            onClick={() => { document.exitFullscreen?.(); setIsFullscreen(false); }}
-            aria-label="Exit fullscreen"
-            title="退出全屏"
-            style={{
-              padding: '8px 10px',
-              minWidth: '40px',
-              minHeight: '40px',
-              background: 'rgba(255,255,255,0.1)',
-              border: 'none',
-              color: '#fff',
-              cursor: 'pointer',
-              fontSize: '18px',
-              borderRadius: '4px',
-              transition: 'all 0.2s ease',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              lineHeight: 1
-            }}
-          >
-            🔍
-          </button>
-          <button
-            className="control-btn close"
-            onClick={() => { document.exitFullscreen?.(); onClose(); }}
-            aria-label="Close modal"
-            title="关闭"
-            style={{
-              padding: '8px 10px',
-              minWidth: '40px',
-              minHeight: '40px',
-              background: 'rgba(255,255,255,0.1)',
-              border: 'none',
-              color: '#fff',
-              cursor: 'pointer',
-              fontSize: '18px',
-              borderRadius: '4px',
-              transition: 'all 0.2s ease',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              lineHeight: 1
-            }}
-          >
-            ✕
-          </button>
-        </div>
+            <button
+              className="control-btn dislike-btn"
+              onClick={(e) => { e.stopPropagation(); if (!disliking) doDislike() }}
+              disabled={disliking}
+              aria-label="Delete item"
+              title="删除"
+              style={{
+                padding: '8px 10px',
+                minWidth: '40px',
+                minHeight: '40px',
+                background: 'rgba(255,107,107,0.2)',
+                border: 'none',
+                color: '#ff6b6b',
+                cursor: disliking ? 'default' : 'pointer',
+                opacity: disliking ? 0.5 : 1,
+                fontSize: '18px',
+                borderRadius: '4px',
+                transition: 'all 0.2s ease',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 1
+              }}
+            >
+              {disliking ? '⏳' : '🗑️'}
+            </button>
+            <button
+              className="control-btn exit-fullscreen"
+              onClick={() => { document.exitFullscreen?.(); setIsFullscreen(false); }}
+              aria-label="Exit fullscreen"
+              title="退出全屏"
+              style={{
+                padding: '8px 10px',
+                minWidth: '40px',
+                minHeight: '40px',
+                background: 'rgba(255,255,255,0.1)',
+                border: 'none',
+                color: '#fff',
+                cursor: 'pointer',
+                fontSize: '18px',
+                borderRadius: '4px',
+                transition: 'all 0.2s ease',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 1
+              }}
+            >
+              🔍
+            </button>
+            <button
+              className="control-btn close"
+              onClick={() => { document.exitFullscreen?.(); onClose(); }}
+              aria-label="Close modal"
+              title="关闭"
+              style={{
+                padding: '8px 10px',
+                minWidth: '40px',
+                minHeight: '40px',
+                background: 'rgba(255,255,255,0.1)',
+                border: 'none',
+                color: '#fff',
+                cursor: 'pointer',
+                fontSize: '18px',
+                borderRadius: '4px',
+                transition: 'all 0.2s ease',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 1
+              }}
+            >
+              ✕
+            </button>
+          </div>
         )}
         <div className="modal-body">
           <div
@@ -1123,7 +1123,7 @@ export default function Modal({
                     transition: isDraggingProgressRef.current ? 'none' : 'width 0.1s linear',
                   }}
                 />
-                
+
                 {/* Thumb - positioned inside track */}
                 <div
                   style={{
@@ -1163,11 +1163,11 @@ export default function Modal({
                     else v.pause()
                   }}
                   aria-label={playing ? 'Pause' : 'Play'}
-                  style={{ 
-                    background: 'transparent', 
+                  style={{
+                    background: 'transparent',
                     color: '#fff',
-                    border: 'none', 
-                    cursor: 'pointer', 
+                    border: 'none',
+                    cursor: 'pointer',
                     padding: '6px',
                     fontSize: '18px',
                     display: 'flex',
@@ -1183,14 +1183,14 @@ export default function Modal({
                 </div>
               </div>
 
-              <button 
-                onClick={toggleFullscreen} 
-                aria-label="Toggle fullscreen" 
-                style={{ 
-                  background: 'transparent', 
+              <button
+                onClick={toggleFullscreen}
+                aria-label="Toggle fullscreen"
+                style={{
+                  background: 'transparent',
                   color: '#fff',
-                  border: 'none', 
-                  cursor: 'pointer', 
+                  border: 'none',
+                  cursor: 'pointer',
                   padding: '6px',
                   fontSize: '18px',
                   display: 'flex',
@@ -1228,11 +1228,11 @@ export default function Modal({
               }}
               onMouseEnter={(e) => {
                 (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)'
-                ;(e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.1)'
+                  ; (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.1)'
               }}
               onMouseLeave={(e) => {
                 (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'
-                ;(e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)'
+                  ; (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)'
               }}
               title={item.isFavorite ? '取消收藏' : '加入收藏'}
               aria-label={item.isFavorite ? '取消收藏' : '加入收藏'}
@@ -1241,7 +1241,7 @@ export default function Modal({
             </button>
           )}
         </div>
-        
+
         {/* 手势提示 - 首次进入时显示 */}
         {showControls && (
           <div
@@ -1264,7 +1264,7 @@ export default function Modal({
             💡 双击关闭 | 长按删除 | 上下滑动切换
           </div>
         )}
-        
+
         <style>{`
           @keyframes fadeInOut {
             0% { opacity: 0; }
