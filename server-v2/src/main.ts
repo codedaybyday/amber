@@ -20,6 +20,10 @@ async function bootstrap() {
     target: 'http://192.168.1.101:5173',
     changeOrigin: true,
     pathFilter: (path) => {
+      if (path.startsWith('/media-files')) {
+        return false;
+      }
+      
       return !path.startsWith('/api');
     }
   }));
