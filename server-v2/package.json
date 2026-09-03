@@ -33,6 +33,7 @@
     "cookie-parser": "^1.4.6",
     "ffmpeg-static": "^4.4.0",
     "fs-extra": "^11.4.0",
+    "http-proxy-middleware": "^4.2.0",
     "joi": "^18.2.5",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.23.0",

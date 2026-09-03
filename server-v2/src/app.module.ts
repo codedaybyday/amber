@@ -47,23 +47,25 @@ import { PrismaModule } from './modules/prisma/prisma.module';
       inject: [ConfigService],
       imports: [ConfigModule],
     }),
-    // ✅异步读取配置，forRootAsync
-    // !! 原理弄清楚？
-    ServeStaticModule.forRootAsync({
-      useFactory: (configService: ConfigService) => {
-        // 读取命名空间配置
-        const staticDir = configService.get<string>('app.clientRoot');
-        return [
-          {
-            rootPath: staticDir,
-            serveRoot: '',
-            // !! 注意这里的写法，有问题
-            exclude: ['/api{*path}'],
+    // !! 下面不能单独提取出来作为变量
+    ...process.env.NODE_ENV === 'production'
+    ? [
+        ServeStaticModule.forRootAsync({
+          useFactory: (configService: ConfigService) => {
+            const staticDir = configService.get<string>('app.clientRoot');
+            return [
+              {
+                rootPath: staticDir,
+                serveRoot: '',
+                exclude: ['/api{*path}'],
+              },
+            ];
           },
-        ];
-      },
-      inject: [ConfigService], // 注入ConfigService
-    }),
+          inject: [ConfigService],
+          imports: [ConfigModule],
+        }),
+      ]
+    : [],
     ListModule,
     MediaModule,
     PlaybackModule,

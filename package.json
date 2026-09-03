@@ -13,6 +13,7 @@
     "dev2": "pnpm run dev:server-v2 & pnpm run dev:client",
     "dev:server": "pnpm -C server dev",
     "dev:server-v2": "pnpm -C server-v2 start",
+    "dev:nosleep": "caffeinate -i -d -u & pnpm dev2",
     "dev:client": "pnpm -C client dev",
     "build": "pnpm -C client build",
     "start": "pnpm -C server start",

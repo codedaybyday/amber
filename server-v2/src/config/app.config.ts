@@ -30,7 +30,7 @@ function appConfigFactory() {
 
     // Paths
     mediaRoot: process.env.MEDIA_ROOT,
-    mediaTrash: process.env.MEDIA_TRASH || path.join(__dirname, '..', '..', '.trash'),
+    mediaTrash: process.env.MEDIA_TRASH || path.join(__dirname, '..', '..', '..', '.trash'),
     clientRoot: path.join(__dirname, '..', '..', '..', '..', 'client', 'dist'),
     thumbDir: path.join(__dirname, '..', '..', '..','.thumbs'),
     metadataFile: path.join(__dirname, '..', '..', '..', '.metadata.json'),
