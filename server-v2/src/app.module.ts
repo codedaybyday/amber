@@ -48,24 +48,24 @@ import { PrismaModule } from './modules/prisma/prisma.module';
       imports: [ConfigModule],
     }),
     // !! 下面不能单独提取出来作为变量
-    ...process.env.NODE_ENV === 'production'
-    ? [
-        ServeStaticModule.forRootAsync({
-          useFactory: (configService: ConfigService) => {
-            const staticDir = configService.get<string>('app.clientRoot');
-            return [
-              {
-                rootPath: staticDir,
-                serveRoot: '',
-                exclude: ['/api{*path}'],
-              },
-            ];
-          },
-          inject: [ConfigService],
-          imports: [ConfigModule],
-        }),
-      ]
-    : [],
+    ...(process.env.NODE_ENV === 'production'
+      ? [
+          ServeStaticModule.forRootAsync({
+            useFactory: (configService: ConfigService) => {
+              const staticDir = configService.get<string>('app.clientRoot');
+              return [
+                {
+                  rootPath: staticDir,
+                  serveRoot: '',
+                  exclude: ['/api{*path}'],
+                },
+              ];
+            },
+            inject: [ConfigService],
+            imports: [ConfigModule],
+          }),
+        ]
+      : []),
     ListModule,
     MediaModule,
     PlaybackModule,
@@ -78,8 +78,8 @@ import { PrismaModule } from './modules/prisma/prisma.module';
   providers: [
     {
       provide: APP_GUARD,
-      useClass: AuthGuard
-    }
+      useClass: AuthGuard,
+    },
   ],
 })
 export class AppModule {}

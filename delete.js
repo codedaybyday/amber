@@ -1,12 +1,31 @@
-const fs = require('fs').promises;
-const path = require('path');
+const fs = require("fs").promises;
+const path = require("path");
 
 // 定义图片和视频文件的扩展名
 const MEDIA_EXTENSIONS = new Set([
   // 图片格式
-  '.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp', '.svg', '.ico', '.tiff', '.tif',
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".gif",
+  ".bmp",
+  ".webp",
+  ".svg",
+  ".ico",
+  ".tiff",
+  ".tif",
   // 视频格式
-  '.mp4', '.avi', '.mov', '.wmv', '.flv', '.mkv', '.webm', '.m4v', '.mpg', '.mpeg', '.3gp'
+  ".mp4",
+  ".avi",
+  ".mov",
+  ".wmv",
+  ".flv",
+  ".mkv",
+  ".webm",
+  ".m4v",
+  ".mpg",
+  ".mpeg",
+  ".3gp",
 ]);
 
 /**
@@ -17,10 +36,10 @@ const MEDIA_EXTENSIONS = new Set([
 async function hasMediaFiles(dirPath) {
   try {
     const entries = await fs.readdir(dirPath, { withFileTypes: true });
-    
+
     for (const entry of entries) {
       const fullPath = path.join(dirPath, entry.name);
-      
+
       if (entry.isDirectory()) {
         // 递归检查子目录
         const hasMedia = await hasMediaFiles(fullPath);
@@ -35,7 +54,7 @@ async function hasMediaFiles(dirPath) {
         }
       }
     }
-    
+
     return false;
   } catch (error) {
     console.error(`检查目录 ${dirPath} 时出错:`, error.message);
@@ -51,33 +70,35 @@ async function deleteEmptyMediaDirs(targetDir) {
   try {
     // 确保目标目录存在
     await fs.access(targetDir);
-    
+
     // 读取目标目录的第一层内容
     const entries = await fs.readdir(targetDir, { withFileTypes: true });
-    
+
     // 筛选出第一层的子目录
-    const subDirs = entries.filter(entry => entry.isDirectory()).map(entry => entry.name);
-    
+    const subDirs = entries
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+
     console.log(`找到 ${subDirs.length} 个第一层子目录`);
-    
+
     let deletedCount = 0;
-    
+
     // 检查每个子目录
     for (const dirName of subDirs) {
       const dirPath = path.join(targetDir, dirName);
-      
+
       try {
         console.log(`检查目录: ${dirPath}`);
-        
+
         // 检查该目录及其子目录中是否包含媒体文件
         const containsMedia = await hasMediaFiles(dirPath);
-        
+
         if (!containsMedia) {
           console.log(`目录 ${dirPath} 中没有媒体文件，准备删除...`);
-          
+
           // 递归删除整个目录树
           await fs.rm(dirPath, { recursive: true, force: true });
-          
+
           console.log(`✅ 已删除目录: ${dirPath}`);
           deletedCount++;
         } else {
@@ -87,21 +108,20 @@ async function deleteEmptyMediaDirs(targetDir) {
         console.error(`处理目录 ${dirPath} 时出错:`, error.message);
       }
     }
-    
+
     console.log(`\n操作完成！共删除了 ${deletedCount} 个目录`);
-    
   } catch (error) {
-    if (error.code === 'ENOENT') {
+    if (error.code === "ENOENT") {
       console.error(`错误：目标目录 "${targetDir}" 不存在`);
     } else {
-      console.error('执行过程中出错:', error);
+      console.error("执行过程中出错:", error);
     }
   }
 }
 
 // 解析命令行参数
 const args = process.argv.slice(2);
-let targetDir = './a'; // 默认目录
+let targetDir = "./a"; // 默认目录
 
 if (args.length > 0) {
   targetDir = args[0];

@@ -16,17 +16,20 @@ async function bootstrap() {
       transform: true, // 自动把http原始参数转成DTO实例
     }),
   );
-  app.use('/', createProxyMiddleware({
-    target: 'http://192.168.1.101:5173',
-    changeOrigin: true,
-    pathFilter: (path) => {
-      if (path.startsWith('/media-files')) {
-        return false;
-      }
-      
-      return !path.startsWith('/api');
-    }
-  }));
+  app.use(
+    '/',
+    createProxyMiddleware({
+      target: 'http://192.168.1.101:5173',
+      changeOrigin: true,
+      pathFilter: (path) => {
+        if (path.startsWith('/media-files')) {
+          return false;
+        }
+
+        return !path.startsWith('/api');
+      },
+    }),
+  );
   await app.listen(process.env.PORT ?? 4000);
 }
 bootstrap();
