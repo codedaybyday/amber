@@ -105,13 +105,11 @@ export class ListItemService {
             }
           }
         }
-
-        console.log('111', abs);
-        const dest = await moveToTrash(abs);
-        console.log(222, dest);
-        results.moved.push({ abs, dest });
+        // 暂时改成硬删除
+        await fs.unlink(abs);
+        // const dest = await moveToTrash(abs);
+        // results.moved.push({ abs, dest });
       } catch (e) {
-        console.error(333, e);
         results.failed.push({ abs, error: String(e) });
       }
     };
