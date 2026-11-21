@@ -1,215 +1,176 @@
-# 📺 TV Server — 媒体浏览器
+# 📺 TV Server — 本地媒体浏览器
 
-一个极简的本地媒体浏览应用：后端递归扫描本地目录，通过 HTTP 提供图片/视频；前端提供瀑布流画廊、无限滚动、文件夹导航与全屏播放器。无数据库，文件系统即数据源。
+一个极简的本地媒体浏览应用：后端递归扫描本地目录，通过 HTTP 提供图片/视频与缩略图；前端提供瀑布流画廊、无限滚动、文件夹导航与全屏查看器。没有业务数据库，文件系统就是数据源（收藏与播放统计落 JSON 文件）。
+
+> **架构变更说明（2026-11）**：原 Express 版后端 `server/` 已删除，仓库只保留 NestJS 版 `server-v2/`。历史代码可通过归档标签 `archive/express-server` 找回：`git checkout archive/express-server -- server`。
 
 ## 架构概览
 
-本仓库是一个 pnpm workspace monorepo，包含三个独立包：
+pnpm workspace monorepo，两个包：
 
 | 包 | 技术栈 | 说明 |
 |----|--------|------|
-| `server/` | Express + TypeScript | 当前稳定后端，端口 `4000` |
-| `server-v2/` | NestJS + TypeScript | 后端重写版本（新架构，开发中），同样监听 `4000` |
-| `client/` | React 18 + Vite + TypeScript | 前端画廊，端口 `5173`，代理 `/api`、`/media` 到后端 |
+| `server-v2/` | NestJS 11 + TypeScript(strict) + Prisma 7 | 唯一的后端，监听 `4000` |
+| `client/` | React 18 + Vite 5 + TypeScript + Zustand | 前端画廊，`5173`；生产构建后由后端托管 |
 
-> `client` 通过 `src/lib/api.ts` 的 `v2` 开关同时对接两个后端：默认走 `server`（`/api/items`、`/api/thumb`…），开启后走 `server-v2`（`/api/list`、`/api/media/thumb`…）。当前分支默认使用 `server`，可切换 `server-v2` 体验新架构。
+前端已完全对接 v2 接口（`client/src/lib/api.ts` 中 `v2 = true`），媒体静态前缀为 **`/media-files`**（旧的 `/media` 已随 Express 版移除）。
 
 ## 功能特性
 
-- 🖼️ **瀑布流画廊** — CSS columns 布局，图片/视频混合展示，无限滚动加载
-- 📁 **文件夹导航** — 面包屑路径，folder / flat / recursive 多种浏览模式
-- 🎬 **全屏播放器** — 图片查看器 + 视频播放器（Modal），支持播放进度记忆
-- ⭐ **收藏** — 收藏状态持久化在 `.metadata.json`
-- 🗑️ **软删除** — `dislike` 将文件移入 `MEDIA_TRASH`，永不物理删除
-- 🖼️ **缩略图按需生成** — 首次请求时由 `sharp`（图片）/ `ffmpeg`（视频）生成，缓存于 `.thumbs/`，key = `SHA1(path + mtime)`
-- 🔐 **单密码鉴权** — 环境变量 `ACCESS_PASSWORD`，JWT 签名 session cookie；`/api` 与 `/media` 均需 `requireAuth`
-- 📊 **播放统计** — 心跳追踪播放进度，生成热力图（heatmap），持久化于 `.playback.json`
-- 🛡️ **安全加固** — `helmet`、`rate-limit`、Path 遍历防护（`safeResolveRel`）
-- ✏️ **文件操作** — 重命名、软删除、将子目录文件拍平到当前目录
-
-## 技术栈
-
-- **后端**：Node.js + Express 4 / NestJS 11 + TypeScript（`strict`）
-- **前端**：React 18 + Vite 5 + TypeScript + React Router 7 + Zustand
-- **媒体处理**：`sharp`、`ffmpeg-static`（自动打包）、`jsonwebtoken`
-- **校验**：后端 `zod` / 前端 `class-validator` + `class-transformer`（server-v2）
-- **包管理**：pnpm 8.12 workspace
-- **质量门禁**：Husky + lint-staged + ESLint + Prettier + Vitest + GitHub Actions
+- 🖼️ **瀑布流画廊** — CSS columns 布局，图片/视频混合，无限滚动分页
+- 📁 **文件夹导航** — 面包屑路径，`folder`（逐层）/ `flat`（递归平铺）两种模式
+- 🎬 **全屏播放器** — 图片查看器 + 视频播放器，播放进度记忆（localStorage）
+- ⭐ **收藏** — 持久化在根目录 `.metadata.json`
+- 🖼️ **缩略图按需生成** — `sharp`（图片）/ `ffmpeg-static`（视频），缓存于 `.thumbs/`，key = `SHA1(absolutePath + mtime)`
+- 🔐 **单密码鉴权** — `ACCESS_PASSWORD` + JWT 签名 cookie（`tv_token`，httpOnly），全局 `AuthGuard` + `@Public()`
+- ✏️ **文件操作** — 重命名、删除、把子目录内容拍平到父目录
+- 📊 **播放统计** — 后端仅保留占位接口，前端已关闭热力图上报（见「已知问题」）
 
 ## 快速开始
 
-### 1. 环境要求
+### 环境要求
 
 - Node.js >= 18（推荐 20.x）
 - pnpm >= 8.12
-- FFmpeg（`ffmpeg-static` 已随依赖打包，无需单独安装）
+- PostgreSQL（server-v2 启动时 Prisma 会连接；当前数据库尚未承载业务数据，但连接是启动前置条件）
 
-### 2. 配置环境变量
-
-复制模板并修改（根目录与 `server/` 各有一份，见下文配置说明）：
+### 安装与配置
 
 ```bash
-cp .env.example .env          # 用于 validate 脚本读取
-cp server/.env.example server/.env
+cp server-v2/.env.example server-v2/.env   # 填 MEDIA_ROOT / ACCESS_PASSWORD / DATABASE_URL
+pnpm install -w                            # 安装 workspace 依赖
+pnpm -C server-v2 exec prisma generate     # 生成 Prisma Client（首次或 schema 变更后）
+pnpm validate                              # 环境自检
 ```
 
-**必须** 修改 `MEDIA_ROOT` 指向你的媒体目录。
-
-### 3. 安装依赖
+### 启动
 
 ```bash
-pnpm install -w          # 安装整个 workspace
+pnpm run dev              # 后端 (NestJS :4000) + 前端 (Vite :5173)
+pnpm run dev:server       # 仅后端
+pnpm run dev:server:watch # 仅后端，watch 模式
+pnpm run dev:client       # 仅前端
 ```
 
-### 4. 启动开发服务器
+访问 **http://localhost:5173**。
 
-**同时启动前后端（推荐）**：
+> 开发期后端 `main.ts` 还把非 `/api`、非 `/media-files` 的请求反代到 `192.168.1.101:5173`，Vite 也把 `/api` 反代到 `192.168.1.101:4000`。这两处是**硬编码局域网 IP**，换网络环境时必须改（见「已知问题」）。
+
+### 生产
 
 ```bash
-pnpm run dev             # server + client
-# 或切换到 NestJS 新后端：
-pnpm run dev2            # server-v2 + client
+pnpm build     # client/dist + server-v2/dist
+pnpm start     # node server-v2/dist/main
 ```
 
-**分别启动**：
+`NODE_ENV=production` 时 `ServeStaticModule` 会把 `client/dist` 挂到 `/`（排除 `/api{*path}`）。
 
-```bash
-pnpm run dev:server      # 仅后端（Express）→ :4000
-pnpm run dev:server-v2   # 仅后端（NestJS）→ :4000
-pnpm run dev:client      # 仅前端 → :5173
-```
+## 配置（server-v2/.env）
 
-打开浏览器访问 **http://localhost:5173**
+| 变量 | 必填 | 默认 | 说明 |
+|------|------|------|------|
+| `MEDIA_ROOT` | ✅ | — | 媒体根目录，递归扫描 |
+| `ACCESS_PASSWORD` | ✅ | — | 访问密码；Joi 校验缺失即终止启动 |
+| `DATABASE_URL` | ✅（运行时） | — | PostgreSQL 连接串；Prisma `onModuleInit` 会 `$connect()` |
+| `MEDIA_TRASH` | | `<仓库根>/.trash` | 回收站目录（当前删除逻辑未使用，见已知问题） |
+| `PORT` | | `4000` | 后端端口 |
+| `SESSION_SECRET` | | 每次启动随机 | JWT 签名密钥；未配置时重启会使旧 cookie 失效 |
+| `NODE_ENV` | | `development` | 生产环境额外托管前端静态资源 |
 
-## 配置说明
+配置读取：`ConfigModule.forRoot({ envFilePath: ['.env'], load: [appConfig] })`，业务侧通过 `@Inject(appConfig.KEY)` 使用。**`.env` 相对启动目录**，所以要用 `pnpm -C server-v2 start` 这种方式启动。
 
-### 环境变量
-
-| 变量 | 默认 | 说明 |
-|------|------|------|
-| `MEDIA_ROOT` | （必填） | 媒体根目录，递归扫描 |
-| `ACCESS_PASSWORD` | （必填） | 访问密码，未配置启动报错 |
-| `MEDIA_TRASH` | `server/.trash` | 软删除目标目录 |
-| `PORT` | `4000` | 后端端口 |
-| `SESSION_SECRET` | 自动随机 | JWT 签名密钥，未配置每次启动重新生成 |
-| `CORS_ORIGIN` | — | 允许的跨域来源（Express 版） |
-| `VITE_API_URL` | `http://localhost:4000` | 前端 API 地址（Vite 读取） |
-| `NODE_ENV` | `development` | 运行环境 |
-
-> server-v2 使用 `joi` 在启动时校验环境（`abortEarly: true`，缺失必填项直接终止启动）。
-
-### 目录结构
+## 目录结构
 
 ```
 tv-server/
-├── server/                 # Express 后端（稳定版）
-│   ├── index.ts            # 入口：创建 HTTP server
+├── server-v2/                  # NestJS 后端（唯一）
+│   ├── prisma/                 # schema（当前仍是脚手架 User/Post 模板）
+│   ├── src/
+│   │   ├── main.ts             # bootstrap：cookieParser / 全局前缀 api / ValidationPipe / dev 反代
+│   │   ├── app.module.ts       # 装配 Config、ServeStatic、全局 AuthGuard
+│   │   ├── config/             # app.config.ts（类型化配置）+ env.validation.ts（Joi）
+│   │   ├── common/             # guards/auth.guard.ts、utils/media-scan.util.ts、utils/trash.util.ts
+│   │   └── modules/            # auth / list / list-item / media / favorites / playback / prisma
+├── client/                     # React 前端
 │   └── src/
-│       ├── app.ts          # Express 应用装配
-│       ├── config.ts       # 配置加载
-│       ├── middleware/     # auth / validate / asyncHandler / errorHandler / notFound
-│       ├── routes/         # items / favorites / media / files / playback / auth
-│       ├── services/       # scanner / thumbnail / favorite / playback / trash
-│       └── utils/          # errors
-├── server-v2/              # NestJS 后端（重写版）
-│   └── src/
-│       ├── modules/        # auth / list / list-item / media / playback / favorites
-│       ├── common/guards/  # AuthGuard（全局）
-│       └── config/         # app.config + env.validation
-├── client/                # React 前端
-│   └── src/
-│       ├── components/     # Gallery / Modal / Login / BreadcrumbNav / RenameDialog / Toast
-│       ├── hooks/          # useToast / useMediaQuery
-│       ├── lib/            # api.ts（双后端适配）
-│       └── store/          # auth.ts（Zustand）
-├── docs/                  # 设计文档、工具指南、性能优化总结
-├── .scripts/              # validate-env.js 等脚本
-└── .claude/rules/         # architecture.md / coding-conventions.md
+│       ├── components/         # Gallery / Modal / ImageViewer / Login / Toast / RenameDialog …
+│       ├── lib/api.ts          # 接口地址（v2）
+│       └── store/auth.ts       # Zustand 鉴权状态
+├── docs/                       # 指南与历史记录（Express 时代的文档已标注归档）
+├── .scripts/                   # validate-env.js（环境自检）
+└── .claude/rules/              # 架构 / 路由 / 服务层 / React 组件规范（已按 NestJS 更新）
 ```
 
-## API 概览
+## API
 
-所有 `/api` 与 `/media` 请求均需鉴权。mutation 接口成功后清除服务端缓存，前端重新拉取。
+全局前缀 `/api`；除 `@Public()` 标注外均需 `tv_token` cookie。
 
-### Express 版（`server`）
+| 方法 | 路径 | 公开 | 说明 |
+|------|------|------|------|
+| POST | `/api/auth/login` | ✅ | 校验密码，写 httpOnly cookie |
+| GET | `/api/auth/check` | ✅ | 返回 `{ authenticated }` |
+| GET | `/api/list` | ❌ | 媒体列表（`dir` / `mode=folder|flat` / `type=all|image|video` / `sortBy` / `sortOrder` / `offset` / `limit`） |
+| GET | `/api/list/favorites` | ❌ | 收藏列表（同样支持分页与 folder/flat） |
+| GET | `/api/media/thumb?path=` | ❌ | 缩略图（按需生成 + 24h 缓存头） |
+| GET | `/media-files/...` | ❌ | 原始媒体静态文件（`Cache-Control: max-age=86400`） |
+| POST | `/api/list-item/rename` | ❌ | 重命名，`{ path, newName }` |
+| POST | `/api/list-item/dislike` | ❌ | 删除，`{ id | ids | path | paths }` |
+| POST | `/api/list-item/flatten-dir` | ❌ | 子目录内容上移一层，`{ dirPath }` |
+| POST | `/api/favorites` | ❌ | 收藏开关，`{ path, isFavorite }` |
+| GET | `/api/playback/start` | ❌ | **占位**，空实现（播放追踪未迁移） |
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/auth/login` | 密码登录，下发 session cookie |
-| POST | `/api/auth/logout` | 登出 |
-| GET | `/api/auth/check` | 校验登录态 |
-| GET | `/api/items` | 媒体列表（分页、排序、folder/flat 模式） |
-| GET | `/api/favorites` | 收藏列表（树形/扁平） |
-| GET | `/api/thumb?path=` | 缩略图（按需生成 + 缓存） |
-| GET | `/media/...` | 媒体文件静态服务 |
-| POST | `/api/rename` | 重命名 |
-| POST | `/api/dislike` | 软删除到回收站 |
-| POST | `/api/flatten-dir` | 子目录文件拍平 |
-| POST | `/api/favorite` | 切换收藏 |
-| POST | `/api/playback/start` | 开始播放追踪 |
-| POST | `/api/playback/tick` | 播放进度心跳（每秒） |
-| GET | `/api/playback/stats` | 播放统计 / 热力图 |
+## 缓存与数据文件
 
-### NestJS 版（`server-v2`）
+| 数据 | 位置 | TTL | 失效 |
+|------|------|-----|------|
+| 文件列表 | `common/utils/media-scan.util.ts` 模块级 `cachedFiles` | 5 min（`fileCacheTTL`） | 过期自动 / 变更操作后 `clearFileCache()` |
+| 收藏元数据 | `FavoritesService.cachedMetadata` → 根目录 `.metadata.json` | 手动 | 写盘后仍用内存副本；无自动失效 |
+| 播放统计 | `PlaybackService` → `server-v2/src/.playback.json`（dev）/ `server-v2/dist/.playback.json`（prod） | 手动 | 当前前端已关闭上报 |
+| 缩略图 | 根目录 `.thumbs/`（`app.config.thumbDir`） | 永不过期 | 无清理机制 |
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/auth/login` | 登录 |
-| GET | `/api/auth/check` | 校验登录态 |
-| GET | `/api/list` | 媒体列表 |
-| GET | `/api/list/favorites` | 收藏列表 |
-| GET | `/api/media/thumb` | 缩略图 |
-| POST | `/api/list-item/rename` | 重命名 |
-| POST | `/api/list-item/dislike` | 软删除 |
-| POST | `/api/list-item/flatten-dir` | 拍平目录 |
-| POST | `/api/favorites` | 切换收藏 |
-| GET | `/api/playback/start` | 播放追踪 |
+## 安全要点
 
-## 缓存体系（3 层独立缓存）
+- **路径校验**：所有用户输入的相对路径经 `safeResolveRel(mediaRoot, rel)`，`normalize` 后校验未逃逸 `MEDIA_ROOT`。
+- **鉴权**：全局 `AuthGuard`，登录态由 JWT cookie 承载；`/media-files` 静态资源无 guard（由 `ServeStaticModule` 直出，依赖前端接口鉴权）。
+- **输入校验**：DTO + 全局 `ValidationPipe`（`whitelist: true`，自动 `transform`）。
+- **重命名/删除/拍平**：均限制在 `MEDIA_ROOT` 内。
 
-| 缓存 | 位置 | TTL | 失效方式 |
-|------|------|-----|----------|
-| 文件列表 | `scanner.ts` → `cachedFiles` | 5 min | 过期自动 / `clearFileCache()` |
-| 收藏元数据 | `favorite.ts` → `cachedMetadata` | 手动 | `clearMetadataCache()` |
-| 播放统计 | `playback.ts` → `cachedStats` | 手动 | `clearPlayStatsCache()` |
+## 已知问题（待修复）
 
-**规则**：查询（GET）只读缓存；变更（POST rename/delete/flatten/favorite）调对应 `clear*` 函数；文件列表 TTL 5 分钟，变更后立即清除强制重扫。
+按严重度排列，详情对应代码位置：
+
+1. **鉴权未校验 token**：`common/guards/auth.guard.ts` 调用 `authService.getToken()`（无条件下发新 token）而非 `check(token)`，任意 `tv_token` 值都能通过。→ 应改为 `check()`。
+2. **删除为永久删除且目录删不掉**：`list-item.service.ts` 中 `fs.unlink(abs)` 替代了 `moveToTrash`，目录会抛 `EISDIR`；同时 `list-item.controller.ts` 的 `dislike` 没有 `await`，客户端拿不到真实结果。
+3. **拍平目录可能丢文件**：同名目标被跳过但源目录仍被 `rm` 删除。
+4. **路径前缀校验不严谨**：`startsWith(mediaRoot)` 对同前缀兄弟目录（如 `/media-backup`）失效。
+5. **`ACCESS_PASSWORD` 被声明为 `Joi.number()`**：含字母的密码启动即失败；`DATABASE_URL` 未纳入 Joi 校验。
+6. **Prisma 未承载业务**：schema 还是脚手架 `User/Post`，`ListService.testdb()` 是遗留调试方法；当前只为连接而依赖 Postgres。
+7. **dev 代理与 Vite 代理硬编码 `192.168.1.101`**；且后端代理在 production 也挂载。
+8. **播放统计文件路径依赖 `__dirname`**：源码运行与编译运行落到不同目录（`src/.playback.json` vs `dist/.playback.json`）。
+9. **缩略图无并发限制、无淘汰**；扫描为串行 `fs.stat`，大库首次请求较慢。
+10. **测试覆盖薄弱**：仅 client 3 个测试文件 + server-v2 脚手架 spec，核心 service 无单测。
 
 ## 常用命令
 
 ```bash
-pnpm run dev            # 同时启动 server + client
-pnpm run dev2           # 同时启动 server-v2 + client
-pnpm run dev:server     # 仅 Express 后端
-pnpm run dev:server-v2  # 仅 NestJS 后端
-pnpm run dev:client     # 仅前端
-pnpm run build          # 生产构建 → client/dist/
-pnpm run lint           # ESLint（前后端）
-pnpm run lint:fix       # 自动修复 lint
-pnpm run format         # Prettier 格式化
-pnpm run test           # 运行 Vitest 测试（client/）
-pnpm run validate       # 校验环境配置
-pnpm run clean          # 清理构建与缓存产物
+pnpm run dev / dev:server / dev:client
+pnpm build / build:client / build:server
+pnpm start
+pnpm lint / lint:fix / format
+pnpm type-check
+pnpm test / test:watch / test:server / test:coverage
+pnpm validate
+pnpm clean
 ```
-
-## 安全要点
-
-- **Path 遍历防护**：所有用户提供的路径必须经过 `safeResolveRel()`，规范化并校验 `startsWith(MEDIA_ROOT)`，逃逸则抛错。
-- **Express 已自动解码 `req.query`**，切勿再调 `decodeURIComponent()`；`req.body` 的 JSON 值未经编解码，直接使用。
-- **限流**：`/media` 静态请求跳过限流（视频播放产生大量 Range 请求）。
-- **软删除**：`dislike` 仅移动文件至 `MEDIA_TRASH`，永不物理删除。
 
 ## 文档
 
-更详细的文档见 [`docs/`](docs/)：
-
-- [快速开始](docs/QUICK_START.md)
 - [文档索引](docs/INDEX.md)
+- [快速开始](docs/QUICK_START.md)
 - [FFmpeg 安装指南](docs/INSTALL_FFMPEG.md)
-- [性能优化总结](docs/PERFORMANCE_OPTIMIZATION.md)
-- [工程状态](docs/ENGINEERING_STATUS.md)
-- [贡献指南](../CONTRIBUTING.md)
-- 架构与编码规范见 `.claude/rules/`
+- [性能优化（历史记录，Express 版）](docs/PERFORMANCE_OPTIMIZATION.md)
+- 架构与编码规范：`.claude/rules/`
+- 贡献流程：[CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## License
 

@@ -25,22 +25,23 @@
    git clone <repository>
    cd tv-server
    pnpm install -w
+   pnpm -C server-v2 exec prisma generate
    ```
 
 3. **配置环境变量**
 
    ```bash
-   cp .env.example .env
-   # 编辑 .env，设置 MEDIA_ROOT
+   cp server-v2/.env.example server-v2/.env
+   # 编辑 server-v2/.env：MEDIA_ROOT / ACCESS_PASSWORD / DATABASE_URL
    ```
 
 4. **启动开发环境**
 
    ```bash
    pnpm run dev
-   # 或分别启动：
-   pnpm run dev:server  # 终端 1
-   pnpm run dev:client  # 终端 2
+   # 或分别启动（后端为 NestJS，server-v2）：
+   pnpm run dev:server  # 终端 1（:4000）
+   pnpm run dev:client  # 终端 2（:5173）
    ```
 
 ## 🔄 开发工作流
@@ -156,37 +157,44 @@ const handleClick = () => {
 };
 ```
 
-### JavaScript（后端）
+### TypeScript（后端，NestJS）
 
-#### 命名约定
+#### 分层与命名
 
-```javascript
-// 常量：UPPER_SNAKE_CASE
-const PORT = 4000
-const CACHE_TTL = 30 * 1000
+```typescript
+// 控制器：只做入参/出参，业务放 service
+@Controller('list-item')
+export class ListItemController {}
 
-// 函数/变量：camelCase
-async function scanDirectory() {}
-const mediaItems = []
-```
+// 服务：@Injectable()，通过构造函数注入
+@Injectable()
+export class ListItemService {}
 
-#### 异步处理
-
-```javascript
-// ✅ 使用 async/await
-async function handleRequest() {
-  try {
-    const data = await processFile(path)
-    res.json({ ok: true, data })
-  } catch (err) {
-    console.error('Error:', err)
-    res.status(500).json({ error: String(err) })
-  }
+// DTO：class-validator 装饰器
+export class RenameDto {
+  @IsString() declare path: string
 }
 
-// ✅ 路径安全
-const abs = safeResolveRel(String(path))
+// 常量：UPPER_SNAKE_CASE
+const CACHE_TTL = 5 * 60 * 1000
 ```
+
+#### 异步处理与路径安全
+
+```typescript
+// ✅ 控制器里必须 await service，错误交给 Nest 统一处理
+@Post('dislike')
+async dislike(@Body() body: DislikeDto) {
+  return this.listItemService.dislike(body)
+}
+
+// ✅ 路径统一走 safeResolveRel(mediaRoot, rel)，不要手拼绝对路径
+const abs = safeResolveRel(this.cfg.mediaRoot!, rel)
+```
+
+#### 变更操作
+
+rename / delete / flatten / favorite 成功后调用 `clearFileCache()`，否则列表缓存 5 分钟不刷新。
 
 ### 格式化
 
@@ -263,7 +271,8 @@ Closes #123
 
 ### 编写测试
 
-前端单元测试位置：`client/src/__tests__/`
+- 前端（Vitest）：`client/src/**/*.test.ts(x)` 或 `client/src/__tests__/`
+- 后端（Jest）：`server-v2/src/**/*.spec.ts`
 
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
@@ -288,16 +297,17 @@ describe('MyComponent', () => {
 ### 运行测试
 
 ```bash
-# 运行所有测试
+# 运行所有测试（前端 vitest --run + 后端 jest）
 pnpm test
 
-# 观察模式
-pnpm test -- --watch
+# 前端观察模式
+pnpm test:watch
 
-# 打开测试 UI
+# 仅后端
+pnpm test:server
+
+# 打开测试 UI / 覆盖率（前端）
 pnpm test:ui
-
-# 生成覆盖率报告
 pnpm test:coverage
 ```
 
@@ -334,17 +344,17 @@ pnpm add package-name
 
 # 或特定包中
 pnpm -C client add package-name
-pnpm -C server add package-name
+pnpm -C server-v2 add package-name
 ```
 
 ### Q: 如何运行特定的测试？
 
 ```bash
-# 运行匹配的测试文件
-pnpm test -- App.test.tsx
+# 运行匹配的测试文件（前端）
+pnpm -C client test -- App.test.tsx
 
-# 运行特定的测试用例
-pnpm test -- --grep "should render"
+# 后端单测
+pnpm test:server -- -t "should"
 ```
 
 ### Q: 提交被拒绝怎么办？
@@ -364,17 +374,18 @@ git commit --no-verify
 
 ## 🔗 相关资源
 
-- [快速启动](QUICK_START.md)
-- [工程化最佳实践](.scripts/ENGINEERING.md)
-- [项目架构](.catpaw/rules/project-architecture.md)
-- [前端标准](.catpaw/rules/frontend-standards.md)
-- [后端标准](.catpaw/rules/backend-standards.md)
+- [快速启动](docs/QUICK_START.md)
+- [项目 README](README.md)
+- [架构规范](.claude/rules/architecture.md)
+- [API 路由规范](.claude/rules/api-routes.md)
+- [服务层规范](.claude/rules/services.md)
+- [前端组件规范](.claude/rules/react-components.md)
 
 ## 💬 获取帮助
 
 如有问题，请：
 
-1. 查看 [工程化最佳实践](.scripts/ENGINEERING.md)
+1. 先看 [README 的「已知问题」](README.md#已知问题待修复)
 2. 检查现有的 GitHub Issues
 3. 创建新的 Issue 或 Discussion
 

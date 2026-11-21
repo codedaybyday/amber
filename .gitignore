@@ -12,19 +12,21 @@ client/dist/
 .env.local
 .env.*.local
 
-# Server cache
-server/.thumbs/
-server/.trash/
-server/.transcode/
-server/.metadata.json
-server/.playback.json
-
-# Server-v2 cache
+# Server cache (server-v2 运行时数据，见 config/app.config.ts)
 server-v2/.thumbs/
 server-v2/.trash/
 server-v2/.transcode/
 server-v2/.metadata.json
 server-v2/.playback.json
+
+# 运行时落在仓库根目录的元数据（thumbDir / metadataFile 由 __dirname 计算）
+.thumbs/
+.trash/
+.metadata.json
+.playback.json
+
+# Prisma 生成产物
+server-v2/generated/
 
 # IDE
 .vscode/

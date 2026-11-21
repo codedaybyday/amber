@@ -1,5 +1,7 @@
 # AVI 视频格式支持方案
 
+> ⚠️ **历史文档（Express 版）**：本文描述的 `server/index.js` 实现已随 `server/` 于 2026-11 删除，相关接口未迁移到 `server-v2`。仅作记录，勿按本文实现操作。归档代码：`git checkout archive/express-server -- server`。
+
 ## 问题背景
 
 AVI 格式是由微软在 1992 年推出的视频格式。然而，**现代浏览器不支持直接播放 AVI 视频**：

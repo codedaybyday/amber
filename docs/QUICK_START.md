@@ -2,67 +2,60 @@
 
 ## 💻 系统要求
 
-- Node.js >= 16 (推荐 18.x 或 20.x)
+- Node.js >= 18（推荐 20.x）
 - pnpm >= 8.12.0
-- FFmpeg (自动包含在依赖中)
+- PostgreSQL（server-v2 的 Prisma 启动时连接；可用本地或远程实例）
+- FFmpeg（`ffmpeg-static` 随依赖安装，无需单独装）
 
-## 🚀 快速启动 (< 5 分钟)
+## 🚀 快速启动
 
-### 1️⃣ 验证环境
+### 1️⃣ 安装依赖
 
 ```bash
-node .scripts/validate-env.js
+pnpm install -w
+pnpm -C server-v2 exec prisma generate
 ```
 
 ### 2️⃣ 配置环境变量
 
 ```bash
-# 复制环境文件模板
-cp .env.example .env
-
-# 编辑 .env，配置以下变量：
-# MEDIA_ROOT - 媒体文件目录（必须）
-# 例如：MEDIA_ROOT=/path/to/your/media
-
-# 可选配置：
-# MEDIA_TRASH - 回收站目录（默认：server/.trash）
-# PORT - 后端端口（默认：4000）
-# VITE_API_URL - API 服务器地址（默认：http://localhost:4000）
+cp server-v2/.env.example server-v2/.env
 ```
 
-**重要提示：** 必须修改 `MEDIA_ROOT` 指向包含图片/视频的目录。默认值 `/Users/liubeijing/Downloads/v` 是开发者的本地路径。
+编辑 `server-v2/.env`：
 
-### 3️⃣ 安装依赖
+- `MEDIA_ROOT` — 媒体目录（必填），例如 `MEDIA_ROOT=/path/to/your/media`
+- `ACCESS_PASSWORD` — 访问密码（必填；当前 Joi 校验写的是 `number()`，遇字母密码会启动失败，见 README 已知问题）
+- `DATABASE_URL` — PostgreSQL 连接串（必填，Prisma 在 `onModuleInit` 连接）
+- 可选：`MEDIA_TRASH`、`PORT`（默认 4000）、`SESSION_SECRET`、`NODE_ENV`
+
+> `.env` 相对**启动目录**读取，所以务必用 `pnpm -C server-v2 start` 启动，不要直接在别处 `node dist/main`。
+
+### 3️⃣ 环境自检
 
 ```bash
-pnpm install -w
+pnpm validate
 ```
 
 ### 4️⃣ 启动开发服务器
 
-**选项 A：同时启动前后端（推荐）**
-
 ```bash
-pnpm run dev
-# 浏览器自动打开 http://localhost:5173
+pnpm run dev              # 后端 :4000 + 前端 :5173
 ```
 
-**选项 B：分别启动**
+或分别启动：
 
 ```bash
-# 终端 1：启动后端
-pnpm run dev:server
-# 输出: Server running on http://localhost:4000
-
-# 终端 2：启动前端
-pnpm run dev:client
-# 输出: VITE v5.2.0 ready in 123 ms
-#      ➜  Local:   http://localhost:5173/
+pnpm run dev:server       # 仅后端（NestJS）
+pnpm run dev:server:watch # 仅后端，watch
+pnpm run dev:client       # 仅前端
 ```
 
-### 5️⃣ 访问应用
+### 5️⃣ 访问
 
-打开浏览器访问 **http://localhost:5173**
+浏览器打开 **http://localhost:5173**（登录后进入画廊）。
+
+> 开发期代理是硬编码局域网 IP：`server-v2/src/main.ts` 反代到 `192.168.1.101:5173`，`client/vite.config.ts` 反代 `/api` 到 `192.168.1.101:4000`。换网络需同时改这两处。
 
 ## 📋 常用命令
 
@@ -70,39 +63,43 @@ pnpm run dev:client
 
 ```bash
 pnpm run dev              # 同时启动后端和前端
-pnpm run dev:server       # 仅启动后端
-pnpm run dev:client       # 仅启动前端
+pnpm run dev:server       # 仅后端
+pnpm run dev:client       # 仅前端
 ```
 
 ### 代码质量
 
 ```bash
-pnpm lint                 # 检查代码风格 (前后端)
-pnpm lint:fix             # 自动修复风格问题
-pnpm format               # 格式化代码
-pnpm type-check           # TypeScript 类型检查
+pnpm lint                 # ESLint（server-v2 + client）
+pnpm lint:fix             # 自动修复
+pnpm format               # Prettier 格式化
+pnpm type-check           # 前端 tsc + 后端 tsc --noEmit
 ```
 
 ### 测试
 
 ```bash
-pnpm test                 # 运行单元测试
-pnpm test:ui              # 打开测试 UI
-pnpm test:coverage        # 生成覆盖率报告
+pnpm test                 # client vitest --run + server-v2 jest
+pnpm test:server          # 仅后端 jest
+pnpm test:ui              # 前端测试 UI
+pnpm test:coverage        # 前端覆盖率
 ```
 
-### 构建
+### 构建与运行
 
 ```bash
-pnpm build                # 构建前端（生成 client/dist）
-pnpm start                # 构建后启动生产服务器
+pnpm build                # client/dist + server-v2/dist
+pnpm build:client         # 仅前端
+pnpm build:server         # 仅后端
+pnpm start                # node server-v2/dist/main（生产）
 ```
+
+> 生产模式下 `NODE_ENV=production` 时，后端会把 `client/dist` 挂到 `/`，同时提供 `/api` 与 `/media-files`。
 
 ### 其他
 
 ```bash
-pnpm validate             # 验证项目环境
-pnpm setup                # 完整环境初始化
+pnpm validate             # 环境自检
 pnpm clean                # 清理构建产物
 ```
 
@@ -110,139 +107,96 @@ pnpm clean                # 清理构建产物
 
 ```
 tv-server/
-├── server/               # 后端 (Node.js + Express)
-│   ├── index.js         # 主应用
-│   └── package.json
-├── client/              # 前端 (React + TypeScript)
+├── server-v2/                 # 后端 (NestJS 11 + Prisma 7)
 │   ├── src/
-│   ├── package.json
+│   │   ├── main.ts            # bootstrap
+│   │   ├── app.module.ts      # 根模块
+│   │   ├── config/            # 类型化配置 + Joi 校验
+│   │   ├── common/            # guard / utils
+│   │   └── modules/           # auth / list / list-item / media / favorites / playback / prisma
+│   ├── prisma/                # schema 与迁移
+│   └── package.json
+├── client/                    # 前端 (React 18 + Vite + TS)
+│   ├── src/
 │   └── vite.config.ts
-├── .github/workflows/   # GitHub Actions
-├── .husky/              # Git 钩子
-├── .scripts/            # 实用脚本
-└── package.json         # 工作空间配置
+├── docs/                      # 文档
+├── .claude/rules/             # 架构 / 路由 / 服务层 / 组件规范
+├── .github/workflows/         # CI
+├── .scripts/                  # validate-env.js 等
+└── package.json               # workspace 配置
 ```
+
+> Express 版后端 `server/` 已于 2026-11 删除，历史代码见 git 标签 `archive/express-server`。
 
 ## 🔍 工程化能力
 
-项目已配置了完整的工程化支持：
-
-### ✅ 代码检查
-- **ESLint** - 代码风格检查
-- **Prettier** - 自动代码格式化
-- **TypeScript** - 类型安全
-
-### ✅ 版本控制
-- **Husky** - Git 钩子（提交前自动检查）
-- **lint-staged** - 仅对修改的文件进行检查
-- **Commit-msg** - 提交消息验证
-
-### ✅ 自动化测试
-- **Vitest** - 单元测试框架
-- **React Testing Library** - 组件测试
-
-### ✅ 持续集成
-- **GitHub Actions** - 自动化工作流
-  - 代码检查
-  - 类型检查
-  - 构建验证
+- **ESLint + Prettier + TypeScript(strict)**：前后端统一门禁
+- **Husky + lint-staged**：提交前自动 lint/format，commit-msg 校验 conventional commit
+- **Vitest（前端）+ Jest（server-v2）**：双测试栈
+- **GitHub Actions**：`lint.yml`（lint / type-check / format check）、`build.yml`（前端构建 + Prisma generate + 后端构建）
 
 ## 📝 Git 工作流
 
-### 提交代码
-
 ```bash
-# 1. 修改文件
-vim src/App.tsx
-
-# 2. 暂存变更
 git add .
-
-# 3. 提交 (自动运行 lint-staged)
-git commit -m "feat(app): update component"
-# ✅ 自动检查并修复风格问题
-# ✅ 验证提交消息格式
+git commit -m "feat(gallery): add folder aggregation mode"
+# pre-commit: lint-staged；commit-msg: type(scope): subject
 ```
 
-### 提交消息格式
-
-```
-<type>(<scope>): <subject>
-```
-
-**类型：** `feat`, `fix`, `perf`, `refactor`, `style`, `docs`, `test`, `chore`
-
-**示例：**
-```
-feat(gallery): add folder aggregation mode
-fix(modal): fix video playback issue
-docs(readme): update installation guide
-```
+类型：`feat` / `fix` / `perf` / `refactor` / `style` / `docs` / `test` / `chore`
 
 ## 🐛 故障排查
 
-### 问题：端口已被占用
+### 端口被占用
 
 ```bash
-# 后端端口 4000
-lsof -i :4000
-kill -9 <PID>
-
-# 前端端口 5173
-lsof -i :5173
+lsof -i :4000   # 后端
+lsof -i :5173   # 前端
 kill -9 <PID>
 ```
 
-### 问题：依赖安装失败
+### 启动时报环境校验失败
+
+- 缺 `MEDIA_ROOT` / `ACCESS_PASSWORD` → 补 `server-v2/.env`
+- 报 `ACCESS_PASSWORD must be a number` → 密码含字母，受 Joi `number()` 限制（已知问题，待改 `Joi.string()`）
+
+### Prisma 连不上数据库
+
+- 检查 `DATABASE_URL`，并确认 `pnpm -C server-v2 exec prisma generate` 已执行
+- 若暂时不想用数据库，见 README「已知问题」第 6 条（可移除 `PrismaModule`）
+
+### 依赖问题
 
 ```bash
-# 清理并重新安装
-pnpm clean
-pnpm install -w
+pnpm clean && pnpm install -w
 ```
 
-### 问题：ESLint 错误被拒绝
+### 类型错误
 
 ```bash
-# 自动修复
-pnpm lint:fix
-
-# 或查看详细错误
-pnpm lint
-```
-
-### 问题：TypeScript 类型错误
-
-```bash
-# 检查类型
 pnpm type-check
-
-# 查看前端详细信息
-pnpm -C client type-check
+pnpm -C server-v2 exec tsc --noEmit -p tsconfig.json
 ```
 
 ## 🔗 相关文档
 
-- [工程化最佳实践](.scripts/ENGINEERING.md) - 详细的工程化配置指南
-- [README.md](README.md) - 项目概述
-- [项目架构规范](.catpaw/rules/project-architecture.md) - 架构设计
-- [前端标准](.catpaw/rules/frontend-standards.md) - 前端最佳实践
-- [后端标准](.catpaw/rules/backend-standards.md) - 后端最佳实践
+- [README.md](../README.md)
+- [文档索引](INDEX.md)
+- [架构规范](../.claude/rules/architecture.md)
+- [API 路由规范](../.claude/rules/api-routes.md)
+- [服务层规范](../.claude/rules/services.md)
+- [贡献指南](../CONTRIBUTING.md)
 
 ## ❓ 常见问题
 
-**Q: 如何改变媒体目录？**
-A: 编辑 `.env` 文件，修改 `MEDIA_ROOT` 环境变量。
+**Q: 如何更换媒体目录？**
+A: 改 `server-v2/.env` 的 `MEDIA_ROOT`，重启后端。
 
-**Q: 构建生产版本如何部署？**
-A: 运行 `pnpm build`，然后 `pnpm start`。详见生产构建说明。
+**Q: 生产如何部署？**
+A: `pnpm build` 生成 `client/dist` + `server-v2/dist`，`NODE_ENV=production pnpm start`（后端同时托管前端）。
 
-**Q: 如何跳过 Git 钩子？**
-A: `git commit --no-verify` (不推荐)
+**Q: 为什么打开后端 :4000 也能看到页面？**
+A: 开发期 `main.ts` 把非 API 请求反代到 Vite dev server（硬编码 IP）。
 
-**Q: 测试文件放在哪里？**
-A: `src/__tests__/` 目录下，文件名以 `.test.ts` 或 `.test.tsx` 结尾。
-
----
-
-**需要帮助？** 查看 [.scripts/ENGINEERING.md](.scripts/ENGINEERING.md) 获取详细文档。
+**Q: 测试文件放哪？**
+A: 前端 `client/src/**/__tests__` 或 `*.test.ts(x)`；后端 `server-v2/src/**/*.spec.ts`（Jest）。

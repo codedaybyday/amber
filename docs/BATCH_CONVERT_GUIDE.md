@@ -1,5 +1,7 @@
 # AVI 批量转码工具使用指南
 
+> ⚠️ **历史文档（Express 版）**：文中脚本（`server/batch-convert-avi.js`）已随 `server/` 于 2026-11 删除，当前仓库不再提供该工具。仅作记录。
+
 ## 概述
 
 `batch-convert-avi.js` 是一个 Node.js 工具，用于**递归扫描目录**并将所有 AVI 文件转码为 MP4 格式，然后替换原文件。

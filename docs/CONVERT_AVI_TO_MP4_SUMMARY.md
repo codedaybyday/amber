@@ -1,5 +1,7 @@
 # AVI 转 MP4 替换方案 - 完整总结
 
+> ⚠️ **历史文档（Express 版）**：文中 `/api/convert-avi-to-mp4` 等接口实现于已删除的 `server/index.js`，`server-v2` 未迁移该能力。仅作记录。
+
 ## 功能需求
 
 用户需要：

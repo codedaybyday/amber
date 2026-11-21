@@ -40,11 +40,19 @@ jobs:
       - name: Build frontend
         run: pnpm -C client build
 
+      - name: Prisma generate
+        run: pnpm -C server-v2 exec prisma generate
+
+      - name: Build backend (NestJS)
+        run: pnpm -C server-v2 build
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: build-artifacts
-          path: client/dist
+          path: |
+            client/dist
+            server-v2/dist
 
       - name: Create release
         if: startsWith(github.ref, 'refs/tags/')

@@ -1,69 +1,95 @@
 #!/usr/bin/env node
+/**
+ * 项目环境自检脚本（CommonJS，`node .scripts/validate-env.js` 直接可运行）
+ */
 
-import { existsSync } from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+const { existsSync } = require('fs');
+const path = require('path');
+const { execSync } = require('child_process');
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
+const serverDir = path.join(projectRoot, 'server-v2');
+
+function resolveFromServer(pkg) {
+  try {
+    require.resolve(pkg, { paths: [serverDir] });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 console.log('🔍 Validating project environment...\n');
 
 const checks = [
   {
-    name: 'Node.js version',
+    name: 'Node.js version (>= 18)',
     check: () => {
-      const version = process.version;
-      const major = parseInt(version.slice(1));
-      return major >= 16 ? { ok: true, msg: version } : { ok: false, msg: `${version} (requires >= 16)` };
-    }
+      const major = parseInt(process.version.slice(1), 10);
+      return major >= 18
+        ? { ok: true, msg: process.version }
+        : { ok: false, msg: `${process.version} (requires >= 18)` };
+    },
   },
   {
     name: 'pnpm installed',
     check: () => {
       try {
-        require.resolve('pnpm');
-        return { ok: true, msg: 'Available' };
+        const v = execSync('pnpm --version', { encoding: 'utf-8' }).trim();
+        return { ok: true, msg: v };
       } catch {
-        return { ok: false, msg: 'Not found in node_modules' };
+        return { ok: false, msg: 'Not found in PATH' };
       }
-    }
+    },
   },
   {
-    name: 'Server package.json',
+    name: 'server-v2/package.json',
     check: () => {
-      const exists = existsSync(path.join(projectRoot, 'server/package.json'));
+      const exists = existsSync(path.join(serverDir, 'package.json'));
       return { ok: exists, msg: exists ? '✓' : '✗ Missing' };
-    }
+    },
   },
   {
-    name: 'Client package.json',
+    name: 'server-v2/.env',
     check: () => {
-      const exists = existsSync(path.join(projectRoot, 'client/package.json'));
+      const exists = existsSync(path.join(serverDir, '.env'));
+      return {
+        ok: exists,
+        msg: exists ? '✓' : '✗ Missing（cp server-v2/.env.example server-v2/.env）',
+      };
+    },
+  },
+  {
+    name: 'client/package.json',
+    check: () => {
+      const exists = existsSync(path.join(projectRoot, 'client', 'package.json'));
       return { ok: exists, msg: exists ? '✓' : '✗ Missing' };
-    }
+    },
   },
   {
-    name: 'FFmpeg available',
-    check: () => {
-      try {
-        require.resolve('ffmpeg-static');
-        return { ok: true, msg: 'Bundled (ffmpeg-static)' };
-      } catch {
-        return { ok: false, msg: 'Not installed' };
-      }
-    }
+    name: 'FFmpeg (ffmpeg-static)',
+    check: () =>
+      resolveFromServer('ffmpeg-static')
+        ? { ok: true, msg: 'Bundled (ffmpeg-static)' }
+        : { ok: false, msg: 'Not installed in server-v2' },
   },
   {
-    name: 'Sharp installed',
+    name: 'Sharp',
+    check: () =>
+      resolveFromServer('sharp')
+        ? { ok: true, msg: 'Available' }
+        : { ok: false, msg: 'Not installed in server-v2' },
+  },
+  {
+    name: 'Prisma client generated',
     check: () => {
-      try {
-        require.resolve('sharp');
-        return { ok: true, msg: 'Available' };
-      } catch {
-        return { ok: false, msg: 'Not installed' };
-      }
-    }
+      const generated = path.join(serverDir, 'generated', 'prisma', 'client.ts');
+      const exists = existsSync(generated);
+      return {
+        ok: exists,
+        msg: exists ? '✓' : '✗ Missing（pnpm -C server-v2 exec prisma generate）',
+      };
+    },
   },
 ];
 
@@ -73,9 +99,7 @@ let failed = 0;
 for (const { name, check } of checks) {
   const result = check();
   const icon = result.ok ? '✅' : '❌';
-  const status = result.ok ? 'OK' : 'FAIL';
-  console.log(`${icon} ${name.padEnd(30)} [${status}] ${result.msg}`);
-
+  console.log(`${icon} ${name.padEnd(34)} [${result.ok ? 'OK' : 'FAIL'}] ${result.msg}`);
   if (result.ok) passed++;
   else failed++;
 }
@@ -83,13 +107,13 @@ for (const { name, check } of checks) {
 console.log(`\n📊 Summary: ${passed} passed, ${failed} failed\n`);
 
 if (failed > 0) {
-  console.log('⚠️  Some checks failed. Run `pnpm install -w` to install dependencies.\n');
+  console.log('⚠️  存在未通过项，先处理上面的提示，再运行：pnpm install -w\n');
   process.exit(1);
 }
 
 console.log('✨ All checks passed! You can start development.\n');
 console.log('Next steps:');
-console.log('  1. Copy .env.example to .env and update MEDIA_ROOT');
-console.log('  2. Run: pnpm install -w');
-console.log('  3. Run: pnpm run dev');
+console.log('  1. cp server-v2/.env.example server-v2/.env，填写 MEDIA_ROOT / ACCESS_PASSWORD / DATABASE_URL');
+console.log('  2. pnpm install -w');
+console.log('  3. pnpm run dev   → 前端 :5173，后端 :4000');
 console.log('');

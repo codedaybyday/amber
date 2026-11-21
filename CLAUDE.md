@@ -10,92 +10,110 @@ This file provides guidance to Claude Code (claude.ai/code) when working with th
 
 ## Overview
 
-A minimal media browsing application — backend scans a local directory recursively and serves images/videos over HTTP, frontend provides a masonry-style gallery with infinite scroll, folder navigation, and a media viewer modal.
+A minimal local media browser. The backend recursively scans `MEDIA_ROOT`, serves original files and on-demand thumbnails; the frontend renders a masonry gallery with infinite scroll, folder navigation, and a fullscreen viewer.
 
-- **Backend**: Node.js + Express + TypeScript, port 4000
-- **Frontend**: React 18 + Vite + TypeScript, port 5173 (proxies `/api` `/media` to backend)
-- **Package manager**: pnpm 8.12 (workspace monorepo: `server/` + `client/`)
-- **No database** — file system is source of truth; in-memory cache with 5-min TTL
+- **Backend**: NestJS 11 + TypeScript (strict) + Prisma 7, port 4000 — `server-v2/` (the only backend; the old Express `server/` is archived under git tag `archive/express-server`)
+- **Frontend**: React 18 + Vite + TypeScript, port 5173 (proxies `/api` to backend); production build is served by Nest at `/`
+- **Package manager**: pnpm 8.12, workspace packages: `server-v2/`, `client/`
+- **No business database** — the filesystem is the source of truth; favorites live in `.metadata.json`, playback stats in `.playback.json`, thumbnails in `.thumbs/`. Prisma is wired but its schema is still the scaffold `User/Post` template, and `PrismaService.onModuleInit` does `$connect()`, so a reachable `DATABASE_URL` is a startup prerequisite.
 
 ## Essential Commands
 
 ```bash
-pnpm install -w          # Install all workspace dependencies
-pnpm run dev             # Start both server + client concurrently
-pnpm run dev:server      # Backend only (:4000)
-pnpm run dev:client      # Frontend only (:5173)
-pnpm lint                # ESLint across both packages
-pnpm lint:fix            # Auto-fix lint issues
-pnpm format              # Prettier across both packages
-pnpm test                # Run all Vitest tests (client/)
-pnpm test -- App.test.tsx # Run specific test file
-pnpm build               # Production build → client/dist/
-pnpm validate            # Environment validation
+pnpm install -w                 # install all workspace deps
+pnpm -C server-v2 exec prisma generate   # generate Prisma Client (needed after schema change / fresh clone)
+pnpm run dev                    # backend (:4000) + frontend (:5173)
+pnpm run dev:server             # backend only
+pnpm run dev:server:watch       # backend only, watch mode
+pnpm run dev:client             # frontend only
+pnpm lint / lint:fix / format   # across server-v2 + client
+pnpm type-check                 # client tsc + server-v2 tsc --noEmit
+pnpm test                       # client vitest --run + server-v2 jest
+pnpm test:server                # server-v2 jest only
+pnpm build                      # client/dist + server-v2/dist
+pnpm start                      # node server-v2/dist/main
+pnpm validate                   # environment self-check (.scripts/validate-env.js)
 ```
 
 ## Configuration
 
-Copy `.env.example` to `server/.env`:
+`cp server-v2/.env.example server-v2/.env`. `ConfigModule.forRoot({ envFilePath: ['.env'] })` reads it **relative to the process cwd**, so always start through `pnpm -C server-v2 ...`.
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `MEDIA_ROOT` | (required) | Root directory to scan for media |
-| `MEDIA_TRASH` | `server/.trash` | Trash directory for soft-deletes |
-| `PORT` | `4000` | Backend port |
-| `ACCESS_PASSWORD` | (required) | 访问密码，未配置启动报错 |
-| `SESSION_SECRET` | (auto) | JWT 签名密钥，未配置随机生成 |
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `MEDIA_ROOT` | ✅ | — | Root directory to scan |
+| `ACCESS_PASSWORD` | ✅ | — | Single access password (Joi validates presence) |
+| `DATABASE_URL` | ✅ (runtime) | — | PostgreSQL DSN; Prisma connects on module init |
+| `MEDIA_TRASH` | | `<repo>/.trash` | Trash dir (currently unused by the delete path) |
+| `PORT` | | `4000` | Backend port |
+| `SESSION_SECRET` | | random per boot | JWT signing key; restart invalidates old cookies |
+| `NODE_ENV` | | `development` | `production` also serves `client/dist` at `/` |
 
 ---
 
 ## Patterns & Gotchas
 
-### Adding a new API route
+### Adding a new API endpoint
 
-1. Create a route file in `server/src/routes/` exporting a named `Router`
-2. Import and `router.use()` it in `server/src/routes/index.ts`
-3. Use `validate()` middleware with Zod schemas for query/body validation
-4. Wrap handlers with `asyncHandler()` — it forwards errors to `next()`
-5. If the route does mutation (rename/delete/favorite), call `clearFileCache()` from scanner
+1. Put it in an existing module under `server-v2/src/modules/<domain>/`, or create a new module (`x.module.ts` + `x.controller.ts` + `x.service.ts`).
+2. Declare a DTO in `dto.ts` with `class-validator`; the global `ValidationPipe` (`whitelist: true`, `transform: true`) validates and converts automatically.
+3. Register the module in `server-v2/src/app.module.ts` imports. Controllers are auto-registered by the module; routes get the global `/api` prefix from `main.ts`.
+4. Every route is protected by the global `AuthGuard` unless annotated `@Public()`.
+5. Path-taking handlers must call `safeResolveRel(mediaRoot, rel)` before touching the filesystem.
+6. Mutations (rename / delete / flatten / favorite) must call `clearFileCache()` from `common/utils/media-scan.util.ts` afterwards.
+
+### Auth
+
+- `AuthService`: `passwordMatches()` (timing-safe compare), `getToken()` (signs a JWT), `check(token)` (verifies).
+- `AuthGuard` is registered globally via `APP_GUARD`; `@Public()` is read through `Reflector.getAllAndOverride`.
+- Cookie name is `tv_token` (httpOnly, `sameSite: lax`); the constant is currently duplicated in `auth.controller.ts` and `auth.guard.ts`.
+
+⚠️ Known defect: `AuthGuard.canActivate` calls `authService.getToken()` (which **signs a fresh token**) instead of `check(token)`, so any non-empty `tv_token` cookie passes. Fix before touching auth: verify the incoming token.
 
 ### Path safety
 
-Always use `safeResolveRel(rel)` from `scanner.ts` when accepting user-supplied paths. It normalizes and validates against `MEDIA_ROOT`, throwing if the path escapes. **Do NOT** call `decodeURIComponent` on `req.query` values — Express already decodes them. `req.body` JSON values come as-is.
+`safeResolveRel(mediaRoot, rel)` normalizes `path.join(mediaRoot, rel)` and rejects escapes. Its current check is `abs.startsWith(mediaRoot)`, which also accepts sibling directories sharing the prefix (`/media-backup`) — prefer `path.relative()` semantics when you touch it. Do not re-`decodeURIComponent` query values (Express/Nest already decode them).
 
 ### Cache invalidation
 
-- **File cache** (`getCachedFiles`): 5-min TTL. After any mutation (rename/delete/flatten), call `clearFileCache()`.
-- **Metadata cache** (`getCachedMetadata`): call `clearMetadataCache()` after favorite changes.
-- **Playback stats** (`getCachedPlayStats`): modified in-place; `savePlayStats()` persists to `server/.playback.json` (gitignored).
-
-### Frontend data flow
-
-- Gallery fetches from `/api/items` or `/api/favorites` based on active tab
-- Items are cached in Gallery state keyed by `dir::mode::sortBy:sortOrder::tab`
-- Modal receives items via props; video playback tracking (tick/start) fires from Modal's `timeupdate` handler
-- Mutations call POST endpoints → clear server cache → reload gallery
+- **File list** — module-level `cachedFiles` with 5-min TTL (`fileCacheTTL`). After any fs mutation call `clearFileCache()`.
+- **Favorites** — `FavoritesService.cachedMetadata` (no TTL). `saveMetadata()` writes `.metadata.json` at repo root.
+- **Playback** — `PlaybackService.cachedStats` loaded from a path computed via `__dirname`, so dev (`src/.playback.json`) and prod (`dist/.playback.json`) differ.
+- **Thumbnails** — `MediaService.thumbPathFor()` keys on `SHA1(absolutePath|mtimeMs)`; files are written tmp-then-rename; no eviction.
 
 ### Mutation endpoints
 
-All mutation POST endpoints require either `path` (relativePath) or `id` in the body. They operate on the file system and clear the scanner cache after success:
-- `POST /api/rename` → renames file, returns `newPath`
-- `POST /api/dislike` → soft-deletes to `MEDIA_TRASH` (never permanent)
-- `POST /api/favorite` → toggles favorite in `.metadata.json`
-- `POST /api/flatten-dir` → moves all nested files to current directory
+| Endpoint | Body | Notes |
+|---|---|---|
+| `POST /api/list-item/rename` | `{ path, newName }` | `newName` is only `@IsString()` today — no invalid-char / separator validation |
+| `POST /api/list-item/dislike` | `{ id, ids, path, paths }` | Controller **does not await** the service; folder deletion uses `fs.unlink` and fails with `EISDIR` |
+| `POST /api/list-item/flatten-dir` | `{ dirPath }` | Copies children up then `rm`s the source; name collisions are skipped, so the skipped file is lost |
+| `POST /api/favorites` | `{ path, isFavorite }` | Persists to `.metadata.json` |
+
+### Frontend data flow
+
+- `Gallery.tsx` drives loading from `/api/list` or `/api/list/favorites` keyed by `dir::mode::sortBy:sortOrder::tab`.
+- Router state lives in URL query params (`?type=&dir=`), not React Router pages.
+- `Modal.tsx` gets `items` by props and renders `item.url` (an absolute `/media-files/...` string produced by the backend scan) and `item.thumb`.
+- Playback tracking / heatmap is disabled in the client (`Modal.tsx`) and the backend only exposes a stub `GET /api/playback/start`.
+
+### Dev proxy
+
+`server-v2/src/main.ts` reverse-proxies non-`/api`, non-`/media-files` traffic to `http://192.168.1.101:5173`; `client/vite.config.ts` proxies `/api` to `http://192.168.1.101:4000`. Both are hardcoded LAN IPs and the backend proxy is mounted unconditionally (including production).
 
 ### Pre-commit hooks
 
-Husky enforces on commit:
-- `pre-commit`: lint-staged (ESLint + Prettier on staged `.ts/.tsx/.js/.json/.css`)
-- `commit-msg`: conventional commit format `type(scope): subject` (types: feat, fix, perf, refactor, style, docs, test, chore)
+- `pre-commit`: lint-staged (ESLint --fix + Prettier on staged files)
+- `commit-msg`: conventional commits `type(scope): subject` — feat, fix, perf, refactor, style, docs, test, chore
 
 ---
 
 ## Key Design Decisions
 
-- **Soft-delete only** — `/api/dislike` moves files to `MEDIA_TRASH`, never permanently deletes
-- **Thumbnails on-demand** — first request generates via sharp/ffmpeg and caches in `server/.thumbs/`, keyed by SHA1(path + mtime). Served with 24h `Cache-Control`.
-- **In-memory over database** — file list scanned at startup, cached 5 min. `.metadata.json` for favorites, `.playback.json` for watch stats.
-- **单密码登录** — 环境变量 `ACCESS_PASSWORD`（required），JWT 签名 session cookie；`/api` 与 `/media` 均需 `requireAuth`
-- **Path traversal protection** — `safeResolveRel()` normalizes and validates all user-supplied paths before any filesystem operation.
-- **Frontend aggressive caching** — Gallery caches directory listings to avoid redundant API calls during navigation.
-- **Playback position in localStorage** — keyed by `video_position_<itemId>`, restored on `loadedmetadata`.
+- **Filesystem as source of truth** — no media table; in-memory file list with 5-min TTL, JSON sidecar files for favorites/playback.
+- **Thumbnails on demand** — `sharp` for images (max width 640, JPEG q80), `ffmpeg-static` first frame at 1s for videos, tmp+rename, `Cache-Control: public, max-age=86400`.
+- **Single-password auth** — `ACCESS_PASSWORD` env var + JWT cookie; `/media-files` is served by `ServeStaticModule` without a guard.
+- **Folder mode vs flat mode** — `mode=folder` returns one folder level (with counts and total size), `mode=flat` returns every descendant file.
+- **File ID** — `Buffer.from(absolutePath).toString('base64')`; decoding yields the absolute path, which is then re-checked against `MEDIA_ROOT`.
+- **Frontend aggressive caching** — directory listings cached in Gallery state to avoid redundant fetches while navigating.
+- **Playback position** — kept in localStorage (`video_position_<itemId>`), independent of server stats.

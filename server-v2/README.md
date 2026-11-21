@@ -1,8 +1,8 @@
 # Server v2 — NestJS 后端
 
-`tv-server` 的**后端重写版本**，基于 [NestJS](https://nestjs.com/) 11 + TypeScript（strict）。目标是把原 Express 版（`server/`）改造为模块化、依赖注入、DTO 校验驱动的架构。当前与 `server/` 并行维护，由 `client` 通过 `src/lib/api.ts` 的 `v2` 开关切换。
+`tv-server` 的**唯一后端**，基于 [NestJS](https://nestjs.com/) 11 + TypeScript（strict）。原 Express 版（`server/`）已于 2026-11 删除，代码可从 git 标签 `archive/express-server` 找回；前端 `client` 已固定对接本服务（`client/src/lib/api.ts` 中 `v2 = true`）。
 
-> 端口与 `server` 一致（默认 `4000`）。生产构建输出到 `server-v2/dist/`。
+> 端口 `4000`。生产构建输出到 `server-v2/dist/`；`NODE_ENV=production` 时额外托管 `client/dist`。
 
 ## 技术栈
 
@@ -57,10 +57,10 @@ src/
 | `/media-files` | `MEDIA_ROOT` | 媒体文件，`Cache-Control: public, max-age=86400` |
 | `''` | `client/dist` | 前端构建产物，`exclude: ['/api{*path}']` 避免覆盖 API |
 
-> 注意：`server-v2` 的媒体静态前缀是 **`/media-files`**，而 `server/` 是 `/media`，前端 `v2` 模式已适配。
+> 注意：媒体静态前缀是 **`/media-files`**（前端已按此适配）。
 
 ### Path 安全
-所有接受用户路径的接口都经过 `safeResolveRel(mediaRoot, rel)`：规范化后校验 `startsWith(mediaRoot)`，逃逸即抛错。变更操作（rename / dislike / flatten）成功后调用 `clearFileCache()` 强制下次重扫。
+所有接受用户路径的接口都经过 `safeResolveRel(mediaRoot, rel)`：规范化后校验未逃逸 `MEDIA_ROOT`，逃逸即抛错。**已知弱点**：当前是 `startsWith(mediaRoot)` 字符串前缀判断，同前缀兄弟目录（如 `/media-backup`）会误判通过，改动时请改用 `path.relative()`。变更操作（rename / dislike / flatten）成功后调用 `clearFileCache()` 强制下次重扫。
 
 ### 缩略图
 `GET /api/media/thumb?path=<relativePath>`（兼容 `p` / `id` 参数）→ `MediaService` 用 `sharp`（图片）/ `ffmpeg`（视频）生成，缓存于 `.thumbs/`，按 `path + mtimeMs` 生成文件名；响应 `Cache-Control: public, max-age=86400`。
@@ -77,54 +77,48 @@ src/
 | GET | `/api/list/favorites` | ❌ | 收藏列表 |
 | GET | `/api/media/thumb` | ❌ | 缩略图（按需生成 + 缓存） |
 | POST | `/api/list-item/rename` | ❌ | 重命名，返回新相对路径 |
-| POST | `/api/list-item/dislike` | ❌ | 软删除到 `MEDIA_TRASH` |
+| POST | `/api/list-item/dislike` | ❌ | 删除。**当前实现为 `fs.unlink` 永久删除，且目录会因 `EISDIR` 失败**、控制器未 `await`（见根 README 已知问题） |
 | POST | `/api/list-item/flatten-dir` | ❌ | 子目录文件拍平到当前目录 |
 | POST | `/api/favorites` | ❌ | 切换收藏（`{ path, isFavorite }`），持久化 `.metadata.json` |
 | GET | `/api/playback/start` | ❌ | 占位（播放追踪暂未迁移） |
 
-> 与 `server/` 的差异：暂无 `logout`、`/playback/tick`、`/playback/stats`；媒体静态前缀为 `/media-files`。
+> 尚未迁移的能力：`logout`、`/playback/tick`、`/playback/stats`（前端热力图已关闭）。
 
 ## 配置（环境变量）
 
-与 `server/` 共用同一套变量；`server-v2` 额外在启动时强制校验。
+读取 `server-v2/.env`（`envFilePath: ['.env']`，相对启动目录），启动时经 Joi 校验。
 
 | 变量 | 必填 | 默认 | 说明 |
 |------|------|------|------|
-| `ACCESS_PASSWORD` | ✅ | — | 访问密码 |
+| `ACCESS_PASSWORD` | ✅ | — | 访问密码（Joi 当前声明为 `number()`，纯字母密码会启动失败） |
 | `MEDIA_ROOT` | ✅ | — | 媒体根目录（递归扫描） |
-| `MEDIA_TRASH` | | `server-v2/.trash` | 软删除目标目录 |
+| `DATABASE_URL` | ✅（运行时） | — | PostgreSQL 连接串，`PrismaService.onModuleInit` 会连接 |
+| `MEDIA_TRASH` | | `<仓库根>/.trash` | 回收站目录（当前删除路径未使用） |
 | `PORT` | | `4000` | 后端端口 |
-| `SESSION_SECRET` | | 随机生成 | JWT 签名密钥 |
-| `CORS_ORIGIN` | | `*` | 跨域来源 |
-| `NODE_ENV` | | `development` | 运行环境 |
+| `SESSION_SECRET` | | 每次启动随机 | JWT 签名密钥 |
+| `NODE_ENV` | | `development` | `production` 时托管 `client/dist` |
 
-复制模板：`cp server-v2/.env.example server-v2/.env`（若不存在，参考根 `server/.env.example`）。
+复制模板：`cp server-v2/.env.example server-v2/.env`。
 
 ## 常用命令
 
 ```bash
 pnpm -C server-v2 install     # 安装依赖（或根目录 pnpm install -w）
-pnpm run dev:server-v2        # 启动（nest start），监听 4000
+pnpm run dev:server           # 启动（nest start），监听 4000
 pnpm -C server-v2 start:dev   # watch 模式
 pnpm -C server-v2 build       # 编译到 dist/
 pnpm -C server-v2 start:prod  # 运行 dist/main（生产）
-pnpm -C server-v2 lint        # ESLint（--fix）
+pnpm -C server-v2 lint        # ESLint
+pnpm -C server-v2 lint:fix    # ESLint 自动修复
+pnpm -C server-v2 type-check  # tsc --noEmit
 pnpm -C server-v2 format      # Prettier
 pnpm -C server-v2 test        # Jest 单元测试
 pnpm -C server-v2 test:e2e    # Jest e2e
 ```
 
-## 与 `server/`（Express 版）的差异速查
+## 与已归档 Express 版的关系
 
-| 维度 | `server/` | `server-v2/` |
-|------|-----------|--------------|
-| 框架 | Express 4 | NestJS 11 |
-| 校验 | `zod`（中间件） | `class-validator` DTO（全局 Pipe） |
-| 鉴权 | `requireAuth` 中间件 | 全局 `AuthGuard` + `@Public()` |
-| 媒体静态 | `/media` | `/media-files` |
-| Cookie 名 | — | `tv_token` |
-| 播放追踪 | 完整 | 暂未迁移（占位） |
-| 前端切换 | 默认 | `v2` 开关开启 |
+Express 版（`server/`）已完成历史使命：能力全部由本模块承接（播放统计除外），代码只保留在 git 标签 `archive/express-server`。两者实现差异不再维护对照表，以本文与根 `README.md` 为准。
 
 ## License
 

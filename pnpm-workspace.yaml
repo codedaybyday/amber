@@ -1,4 +1,3 @@
 packages:
-  - 'server'
   - 'server-v2'
   - 'client'

@@ -1,5 +1,7 @@
 # MP4 兼容性检查工具使用指南
 
+> ⚠️ **历史文档（Express 版）**：文中脚本（`server/mp4-checker.js`）已随 `server/` 于 2026-11 删除，当前仓库不再提供该工具。仅作记录。
+
 ## 文件清单
 
 - `server/mp4-checker.js` - 核心模块（MP4 检测和转换逻辑）

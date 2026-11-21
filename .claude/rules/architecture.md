@@ -1,5 +1,5 @@
 ---
-description: 系统架构总览 — 分层结构、缓存体系、数据流向、关键设计决策
+description: 系统架构总览 — 分层结构、鉴权、缓存体系、数据流向、关键设计决策（NestJS 版）
 ---
 
 # 系统架构
@@ -7,76 +7,81 @@ description: 系统架构总览 — 分层结构、缓存体系、数据流向�
 ## 分层结构
 
 ```
-client/ (React 18 + Vite)          server/ (Express + TypeScript)
-├── Gallery/                        ├── routes/        ← API 端点
-│   ├── Gallery.tsx (主控)          ├── services/      ← 业务逻辑 + 缓存
-│   ├── FileCard.tsx                ├── middleware/     ← validate / asyncHandler / errorHandler / auth
-│   └── FilterBar.tsx               └── index.ts       ← 入口，创建 HTTP server
-├── Modal.tsx (全屏播放器)
-├── ImageViewer.tsx
-└── hooks/ (useToast, useMediaQuery)
+client/ (React 18 + Vite)           server-v2/ (NestJS 11 + Prisma 7)
+├── Gallery/                        ├── main.ts          ← bootstrap：cookieParser / api 前缀 / ValidationPipe / dev 反代
+│   ├── Gallery.tsx (主控)          ├── app.module.ts    ← Config / ServeStatic / APP_GUARD 装配
+│   ├── FileCard.tsx                ├── config/          ← app.config.ts（registerAs('app')）/ env.validation.ts（Joi）
+│   ├── FolderCard.tsx              ├── common/
+│   └── FilterBar.tsx               │   ├── guards/auth.guard.ts
+├── Modal.tsx (全屏播放器)          │   ├── decorators/public.decorator.ts
+├── ImageViewer.tsx                 │   └── utils/{media-scan,trash}.util.ts
+└── hooks/ (useToast, useMediaQuery)└── modules/{auth,list,list-item,media,favorites,playback,prisma}
 ```
 
-**核心原则：前端不直接访问文件系统，所有数据通过 `/api` 获取，媒体文件通过 `/media` 静态服务。**
+**核心原则**：前端不直接访问文件系统，列表/缩略图走 `/api`，原始媒体走 `/media-files` 静态服务。
 
-## 缓存体系（3 层独立缓存）
+## 鉴权架构
+
+```
+请求 → 全局 AuthGuard（APP_GUARD）
+        ├─ Reflector 读 @Public() → 放行（login / check）
+        ├─ 读 cookie tv_token
+        └─ 校验 token → 失败抛 UnauthorizedException
+```
+
+- 密码校验：`AuthService.passwordMatches()` 用 `timingSafeEqual`。
+- 签发/校验：`getToken()` / `check(token)`，cookie 为 httpOnly + sameSite=lax。
+- ⚠️ 现状缺陷：`auth.guard.ts` 调用的是 `getToken()` 而非 `check(token)`，任意非空 cookie 都能通过；改动鉴权相关代码时必须先修这一点。
+
+## 缓存体系
 
 | 缓存 | 位置 | TTL | 失效方式 |
 |------|------|-----|----------|
-| 文件列表 | `scanner.ts` → `cachedFiles` | 5 min | 过期自动刷新 / `clearFileCache()` |
-| 收藏元数据 | `favorite.ts` → `cachedMetadata` | 无（手动） | `clearMetadataCache()` |
-| 播放统计 | `playback.ts` → `cachedStats` | 无（手动） | `clearPlayStatsCache()` |
+| 文件列表 | `common/utils/media-scan.util.ts` → `cachedFiles` | 5 min（`fileCacheTTL`） | 过期自动 / `clearFileCache()` |
+| 收藏元数据 | `FavoritesService.cachedMetadata` → `<仓库根>/.metadata.json` | 无 | 变更后写盘（内存副本继续使用，无自动失效） |
+| 播放统计 | `PlaybackService.cachedStats` → `src/.playback.json` 或 `dist/.playback.json` | 无 | 前端已关闭上报 |
+| 缩略图 | `<仓库根>/.thumbs/`（`app.config.thumbDir`） | 永不过期 | 无淘汰机制 |
 
-**缓存失效规则：**
-- 查询操作（GET）→ 只读缓存，不失效
-- 变更操作（POST rename/delete/flatten/favorite）→ 调对应的 `clear*` 函数
-- 文件列表缓存 TTL 5 分钟，变更后立即 `clearFileCache()` 强制下次请求重新扫描
+**规则**：GET 只读缓存；POST（rename / dislike / flatten / favorite）后调 `clearFileCache()`。
 
 ## 数据流向
 
-### 鉴权流
+### 查询（读）
 ```
-请求 → requireAuth → 路由 → ...
-```
-
-### 查询流（读）
-```
-磁盘文件 → scanner.scanDir() → 内存缓存 (5min TTL)
-  → routes/items.ts → filter/sort/paginate → JSON response
-  → Gallery.loadItems() → state → 渲染卡片
+MEDIA_ROOT 磁盘 → scanDir()（递归，跳过隐藏目录）→ 内存缓存(5min)
+  → ListService.buildViewItems()（folder / flat）→ sort → paginate
+  → JSON → Gallery.loadItems() → 卡片渲染
 ```
 
-### 变更流（写）
+### 变更（写）
 ```
-前端 POST → routes/files.ts → 文件系统操作 → clearFileCache()
-  → 前端重新 loadItems() → scanner 重新扫描 → 新数据
+POST → DTO 校验 → Service → 文件系统操作 → clearFileCache()
+  → 前端重新请求列表（缓存失效后重新扫描）
 ```
 
-### 播放追踪流（异步）
+### 静态资源
 ```
-Modal timeupdate → POST /api/playback/tick (每秒一次)
-  → playback.ts getOrCreateStats() → 更新 heatmap 数组
-  → savePlayStats() → 写入 .playback.json
+/media-files/*  → ServeStaticModule(rootPath = MEDIA_ROOT)，Cache-Control 86400
+/api/media/thumb?path= → MediaService（sharp / ffmpeg）→ .thumbs/ 命中或生成
 ```
 
 ## Path 安全架构
 
-所有接受用户输入路径的端点必须经过 `safeResolveRel()`：
 ```
-用户输入 (relativePath)
-  → safeResolveRel(rel)
-    → path.join(config.mediaRoot, rel)
-    → path.normalize()
-    → 校验 startsWith(config.mediaRoot)
-  → 通过：返回绝对路径 / 失败：抛出 Error
+用户输入 relativePath
+  → safeResolveRel(mediaRoot, rel)
+    → path.normalize(path.join(mediaRoot, rel))
+    → 断言 abs 未逃逸 mediaRoot
+  → 通过：绝对路径 / 失败：抛 Error
 ```
 
-**坑：Express 已自动解码 `req.query`，不要再调 `decodeURIComponent()`；`req.body` JSON 值未经编解码，直接使用。**
+**已知弱点**：当前用 `abs.startsWith(mediaRoot)`，同前缀兄弟目录（`/media-backup`）会误判通过；应改用 `path.relative()` 判断。
 
 ## 关键设计决策
 
-- **无数据库**：文件系统是唯一数据源，`.metadata.json` 存收藏，`.playback.json` 存播放统计
-- **缩略图按需生成**：首次请求时 sharp/ffmpeg 生成，缓存在 `server/.thumbs/`，key = SHA1(path + mtime)
-- **软删除**：`/api/dislike` 将文件移到 `MEDIA_TRASH`，永不物理删除
-- **前端路由**：基于 URL query params（`?type=&dir=`），无 React Router 页面路由
-- **状态管理**：鉴权状态用 `useAuthStore`（Zustand）；Gallery 数据仍用 React local state + URL params
+- **文件系统即数据源**：无媒体表；收藏 `.metadata.json`、播放 `.playback.json`、缩略图 `.thumbs/`。
+- **Prisma 只是接线未承载业务**：schema 仍是脚手架 `User/Post`，`PrismaService` 在 `onModuleInit` 里 `$connect()`，因此 Postgres 连接是启动前置条件。
+- **缩略图按需生成**：key = `SHA1(absolutePath|mtimeMs)`，tmp+rename 落盘，24h 缓存头。
+- **单密码鉴权**：`ACCESS_PASSWORD` + JWT cookie `tv_token`；`/media-files` 由静态模块直出，无 guard。
+- **前端路由**：URL query params（`?type=&dir=`），无页面级 React Router 路由。
+- **状态管理**：鉴权用 `useAuthStore`（Zustand），Gallery 数据用 React local state。

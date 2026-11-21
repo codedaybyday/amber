@@ -1,5 +1,7 @@
 # MP4 兼容性工具 - 完整总结
 
+> ⚠️ **历史文档（Express 版）**：文中工具与接口（`server/mp4-checker.js`、Express 路由）已随 `server/` 于 2026-11 删除。仅作记录。
+
 ## 问题解决
 
 为什么某些 MP4 文件在 macOS 和浏览器中无法播放？

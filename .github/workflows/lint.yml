@@ -38,4 +38,4 @@ jobs:
         run: pnpm type-check
 
       - name: Format check
-        run: pnpm -C server format --check && pnpm -C client format --check
+        run: pnpm -C server-v2 exec prettier --check "src/**/*.ts" "test/**/*.ts" && pnpm -C client exec prettier --check "src/**/*.{ts,tsx,css}"
