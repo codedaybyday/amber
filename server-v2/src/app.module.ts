@@ -2,8 +2,8 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ServeStaticModule } from '@nestjs/serve-static';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+// import { AppController } from './app.controller';
+// import { AppService } from './app.service';
 import appConfig from './config/app.config';
 import { envValidationSchema } from './config/env.validation';
 import { ListModule } from './modules/list/list.module';
@@ -14,6 +14,7 @@ import { FavoritesModule } from './modules/favorites/favorites.module';
 import { ListItemModule } from './modules/list-item/list-Item.module';
 import { AuthGuard } from './common/guards/auth.guard';
 import { PrismaModule } from './modules/prisma/prisma.module';
+import type { Response } from 'express';
 
 @Module({
   imports: [
@@ -38,7 +39,10 @@ import { PrismaModule } from './modules/prisma/prisma.module';
             serveRoot: '/media-files',
             staticOptions: {
               setHeaders(res) {
-                res.setHeader('Cache-Control', 'public, max-age=86400');
+                (res as Response).setHeader(
+                  'Cache-Control',
+                  'public, max-age=86400',
+                );
               },
             },
           },

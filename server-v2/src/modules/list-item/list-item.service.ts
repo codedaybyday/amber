@@ -12,7 +12,7 @@ import {
   safeResolveRel,
   clearFileCache,
 } from '../../common/utils/media-scan.util';
-import { moveToTrash, ensureTrashDir } from '../../common/utils/trash.util';
+import { ensureTrashDir } from '../../common/utils/trash.util';
 import { FavoritesService } from '../../modules/favorites/favorites.service';
 import { MediaService } from '../media/media.service';
 
@@ -68,11 +68,14 @@ export class ListItemService {
 
     await ensureTrashDir();
 
-    const results: { moved: any[]; failed: any[] } = { moved: [], failed: [] };
+    const results: {
+      moved: any[];
+      failed: any[];
+    } = { moved: [], failed: [] };
     const metadata = await this.favoritesService.getCachedMetadata();
     let metadataChanged = false;
 
-    const processAbs = async (abs: any) => {
+    const processAbs = async (abs: string) => {
       try {
         const stat = await fs.stat(abs);
         const relPath = path
@@ -85,6 +88,7 @@ export class ListItemService {
             const t = this.mediaService.thumbPathFor(abs, stat.mtimeMs);
             if (fs.existsSync(t)) await fs.unlink(t);
           } catch (e) {
+            console.error('delete file failed:', e);
             /* ignore */
           }
         } else if (!stat.isDirectory()) {
@@ -98,7 +102,7 @@ export class ListItemService {
 
         if (stat.isDirectory()) {
           const prefix = relPath + '/';
-          for (const favPath of metadata?.favorites!) {
+          for (const favPath of metadata!.favorites) {
             if (favPath.startsWith(prefix)) {
               metadata!.favorites.delete(favPath);
               metadataChanged = true;
@@ -149,7 +153,7 @@ export class ListItemService {
     const { dirPath } = body;
 
     const subdirAbs = safeResolveRel(this.cfg.mediaRoot!, dirPath);
-    let stat;
+    let stat: fs.Stats;
     try {
       stat = await fs.stat(subdirAbs);
     } catch {
@@ -162,7 +166,7 @@ export class ListItemService {
 
     const parentAbs = path.dirname(subdirAbs);
 
-    async function copyContents(src: any, dst: any) {
+    async function copyContents(src: string, dst: string) {
       const entries = await fs.readdir(src, { withFileTypes: true });
       for (const entry of entries) {
         const srcPath = path.join(src, entry.name);
