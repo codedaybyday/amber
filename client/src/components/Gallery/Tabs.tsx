@@ -128,11 +128,11 @@ export function Tabs({
           className="bottom-action-bar"
           style={{
             position: 'fixed',
-            bottom: 0,
-            left: 0,
-            right: 0,
+            bottom: isMobile ? 12 : 0,
+            left: isMobile ? 10 : 0,
+            right: isMobile ? 10 : 0,
             zIndex: 99,
-            background: '#fff',
+            background: 'var(--color-bg-subtle)',
             boxShadow: '0 -2px 8px rgba(0,0,0,0.12)',
             padding: isMobile ? '8px 12px' : '12px 16px',
             display: 'flex',
@@ -140,7 +140,8 @@ export function Tabs({
             alignItems: 'center',
             flexWrap: 'wrap',
             justifyContent: 'space-between',
-            borderTop: '1px solid #e0e0e0',
+            borderTop: '1px solid var(--color-border)',
+            borderRadius: isMobile ? 14 : 0,
             maxHeight: isMobile ? 'auto' : '60px',
             overflow: 'auto',
             userSelect: 'none',
@@ -156,12 +157,12 @@ export function Tabs({
                 style={{
                   fontSize: isMobile ? '12px' : '14px',
                   padding: isMobile ? '6px 12px' : '8px 16px',
-                  background: '#1976d2',
-                  color: '#fff',
+                  background: 'var(--color-primary)',
+                  color: '#0b0b10',
                   border: 'none',
                   borderRadius: '4px',
                   cursor: 'pointer',
-                  fontWeight: '500',
+                  fontWeight: '600',
                   flexShrink: 0,
                 }}
               >
@@ -173,12 +174,12 @@ export function Tabs({
                   style={{
                     fontSize: isMobile ? '12px' : '14px',
                     padding: isMobile ? '6px 12px' : '8px 16px',
-                    background: '#4caf50',
-                    color: '#fff',
+                    background: 'var(--color-success)',
+                    color: '#0b0b10',
                     border: 'none',
                     borderRadius: '4px',
                     cursor: 'pointer',
-                    fontWeight: '500',
+                    fontWeight: '600',
                     flexShrink: 0,
                   }}
                   title="将该目录中的文件移至上一级，并删除该目录"
@@ -194,6 +195,10 @@ export function Tabs({
             style={{
               fontSize: isMobile ? '12px' : '14px',
               padding: isMobile ? '6px 12px' : '8px 16px',
+              background: 'var(--color-bg-hover)',
+              color: 'var(--color-text)',
+              border: 'none',
+              borderRadius: '4px',
               flexShrink: 0,
             }}
           >
@@ -207,8 +212,8 @@ export function Tabs({
                 style={{
                   fontSize: isMobile ? '12px' : '14px',
                   padding: isMobile ? '6px 12px' : '8px 16px',
-                  background: '#1976d2',
-                  color: '#fff',
+                  background: 'var(--color-bg-hover)',
+                  color: 'var(--color-text)',
                   border: 'none',
                   borderRadius: '4px',
                   cursor: 'pointer',
@@ -224,8 +229,8 @@ export function Tabs({
                   style={{
                     fontSize: isMobile ? '12px' : '14px',
                     padding: isMobile ? '6px 12px' : '8px 16px',
-                    background: '#ff9800',
-                    color: '#fff',
+                    background: 'var(--color-bg-hover)',
+                    color: 'var(--color-text)',
                     border: 'none',
                     borderRadius: '4px',
                     cursor: 'pointer',
@@ -242,7 +247,7 @@ export function Tabs({
                 style={{
                   fontSize: isMobile ? '12px' : '14px',
                   padding: isMobile ? '6px 12px' : '8px 16px',
-                  background: selectedCount > 0 ? '#d32f2f' : '#ccc',
+                  background: selectedCount > 0 ? 'var(--color-danger)' : 'rgba(255, 255, 255, 0.08)',
                   color: '#fff',
                   border: 'none',
                   borderRadius: '4px',
@@ -258,6 +263,10 @@ export function Tabs({
                 style={{
                   fontSize: isMobile ? '12px' : '14px',
                   padding: isMobile ? '6px 12px' : '8px 16px',
+                  background: 'var(--color-bg-hover)',
+                  color: 'var(--color-text)',
+                  border: 'none',
+                  borderRadius: '4px',
                   flexShrink: 0,
                 }}
               >
