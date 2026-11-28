@@ -17,8 +17,14 @@ export class AuthController {
 
   @Public()
   @Post('login')
-  login(@Body() body: any, @Res({ passthrough: true }) res: Response) {
-    if (!this.authServide.passwordMatches(body?.password as string)) {
+  login(
+    @Body('password') password: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    // 1. 请求体获取密码
+    // 2. 密码和内置的密码比较
+    // 3. 相等的话比较cookie值
+    if (!this.authServide.passwordMatches(password)) {
       return { error: { code: 'INVALID_PASSWORD', message: '密码错误' } };
     }
     const token = this.authServide.getToken();
@@ -32,6 +38,7 @@ export class AuthController {
     return { ok: true };
   }
 
+  // 首次加载的时候会检查是否登录，若没有跳转到登录页面
   @Public()
   @Get('check')
   check(@Req() req: Request) {

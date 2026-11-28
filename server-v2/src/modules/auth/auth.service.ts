@@ -18,14 +18,12 @@ export class AuthService {
   }
 
   passwordMatches(password?: string) {
+    // 比较密码，目前密码是保存在配置文件中
     if (!this._passwordMatches(password!, this.cfg.accessPassword!)) {
       return false;
     }
 
     return true;
-    // const token = jwt.sign({}, this.cfg.sessionSecret)
-    // res.cookie(AUTH_COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/' })
-    // res.json({ ok: true })
   }
 
   getToken() {
