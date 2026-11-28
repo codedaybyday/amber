@@ -187,16 +187,32 @@ export function FileCard({
       }}
     >
       {selectionMode && (
-        <label style={{ position: 'absolute', left: 8, top: 8, zIndex: 12 }}>
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={(e) => {
-              e.stopPropagation()
-              onToggleSelect(item.id)
-            }}
-          />
-        </label>
+        <div
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggleSelect(item.id)
+          }}
+          style={{
+            position: 'absolute',
+            left: 8,
+            top: 8,
+            zIndex: 12,
+            width: 20,
+            height: 20,
+            borderRadius: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: selected ? 'var(--color-primary)' : 'rgba(21, 21, 28, 0.6)',
+            border: selected ? '1px solid var(--color-primary)' : '1px solid rgba(255, 255, 255, 0.35)',
+            color: selected ? '#0b0b10' : 'transparent',
+            fontSize: 12,
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          ✓
+        </div>
       )}
       {!selectionMode && (
         <button
@@ -221,6 +237,7 @@ export function FileCard({
             alignItems: 'center',
             justifyContent: 'center',
             fontSize: '18px',
+            color: 'var(--color-primary)',
             transition: 'all 0.2s ease',
             backdropFilter: 'blur(2px)',
           }}
@@ -306,7 +323,7 @@ export function FileCard({
             bottom: 0,
             left: 0,
             right: 0,
-            background: 'rgba(0,0,0,0.6)',
+            background: 'linear-gradient(transparent, rgba(0,0,0,0.78))',
             color: 'white',
             padding: '4px 8px',
             fontSize: '12px',
@@ -324,7 +341,7 @@ export function FileCard({
             bottom: 0,
             left: 0,
             right: 0,
-            background: 'rgba(0,0,0,0.6)',
+            background: 'linear-gradient(transparent, rgba(0,0,0,0.78))',
             color: 'white',
             padding: '4px 8px',
             fontSize: '12px',

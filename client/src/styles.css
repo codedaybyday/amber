@@ -168,8 +168,7 @@ button {
 }
 
 button:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    box-shadow: 0 0 0 3px var(--glow-primary);
 }
 
 button:active:not(:disabled) {
@@ -202,6 +201,10 @@ button:active:not(:disabled) {
     /* Square aspect ratio ensures consistent height across all cards */
     /* This prevents row height misalignment in grid layout */
     aspect-ratio: 1;
+}
+
+.card:hover {
+    box-shadow: 0 0 0 3px var(--glow-primary);
 }
 
 .card .media-wrap {
