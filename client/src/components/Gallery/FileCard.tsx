@@ -181,8 +181,8 @@ export function FileCard({
         MozUserSelect: 'none',
         msUserSelect: 'none',
         background: selectionMode && selected ? 'rgba(245, 185, 66, 0.12)' : 'transparent',
-        border: selectionMode && selected ? '2px solid var(--color-primary)' : '2px solid transparent',
-        borderRadius: '4px',
+        border: selectionMode && selected ? '2px solid var(--color-primary)' : '2px solid var(--color-border)',
+        borderRadius: 'var(--radius-lg)',
         transition: 'background 0.2s ease, border 0.2s ease',
       }}
     >

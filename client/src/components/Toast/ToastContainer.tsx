@@ -59,7 +59,7 @@ export function ToastContainer() {
               gap: 12,
               padding: '12px 16px',
               background: colors.bg,
-              color: '#fff',
+              color: colors.icon,
               borderRadius: 8,
               fontSize: 14,
               boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
