@@ -27,9 +27,9 @@ export async function moveToTrash(absPath: string) {
   try {
     console.log('moveToTrash', absPath, finalDest);
     await fs.rename(absPath, finalDest);
-  } catch (err) {
+  } catch (err: unknown) {
     // Cross-device fallback
-    if ((err as any).code === 'EXDEV') {
+    if ((err as NodeJS.ErrnoException).code! === 'EXDEV') {
       const stat = await fs.stat(absPath);
       if (stat.isDirectory()) {
         await fs.copy(absPath, finalDest);
@@ -55,6 +55,7 @@ export async function ensureTrashDir() {
   try {
     await fs.mkdir(cfg.mediaTrash, { recursive: true });
   } catch (e) {
+    console.log('[ensureTrashDir]:', e);
     /* ignore */
   }
 }

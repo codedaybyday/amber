@@ -301,17 +301,16 @@ export class ListService {
       include: {
         posts: true,
       },
-    })
-    console.log('Created user:', user)
+    });
+    console.log('Created user:', user);
 
     // Fetch all users with their posts
     const allUsers = await this.prismaService.prisma.user.findMany({
       include: {
         posts: true,
       },
-    })
-    console.log('All users:', JSON.stringify(allUsers, null, 2))
-
+    });
+    console.log('All users:', JSON.stringify(allUsers, null, 2));
   }
 
   async getList(queryDto: ListQueryDto) {
@@ -368,13 +367,13 @@ export class ListService {
         playStatsMap,
         thumbPrefix,
         getFlatExtra: (f) => ({
-          isFavorite: metadata!.favorites.has(f.relativePath),
+          isFavorite: metadata.favorites.has(f.relativePath),
         }),
       });
       // 给目录打上isFavorite
       for (const item of allItems) {
         if (item.isDir) {
-          item.isFavorite = metadata!.favorites.has(item.relativePath);
+          item.isFavorite = metadata.favorites.has(item.relativePath);
         }
       }
     } else {

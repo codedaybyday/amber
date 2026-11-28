@@ -95,16 +95,16 @@ export class ListItemService {
           throw new Error('not a file or directory');
         }
 
-        if (metadata!.favorites.has(relPath)) {
-          metadata!.favorites.delete(relPath);
+        if (metadata.favorites.has(relPath)) {
+          metadata.favorites.delete(relPath);
           metadataChanged = true;
         }
 
         if (stat.isDirectory()) {
           const prefix = relPath + '/';
-          for (const favPath of metadata!.favorites) {
+          for (const favPath of metadata.favorites) {
             if (favPath.startsWith(prefix)) {
-              metadata!.favorites.delete(favPath);
+              metadata.favorites.delete(favPath);
               metadataChanged = true;
             }
           }

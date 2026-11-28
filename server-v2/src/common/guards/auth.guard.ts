@@ -1,4 +1,9 @@
-import { Injectable,CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { type Request } from 'express';
 import { AuthService } from '../../modules/auth/auth.service';
@@ -9,11 +14,15 @@ export const AUTH_COOKIE = 'tv_token';
 @Injectable()
 export class AuthGuard implements CanActivate {
   // !! 为什么这里能注入？有点乱
-  constructor(private readonly reflector: Reflector, private readonly authService: AuthService) {}
-  async canActivate(context: ExecutionContext) {
-    const isPublic = this.reflector.getAllAndOverride(IS_PUBLIC_KEY, [
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly authService: AuthService,
+  ) {}
+
+  canActivate(context: ExecutionContext) {
+    const isPublic: boolean = this.reflector.getAllAndOverride(IS_PUBLIC_KEY, [
       context.getHandler(),
-      context.getClass()
+      context.getClass(),
     ]);
 
     // ✅静态资源：没有controller handler，直接放行（交给ServeStaticModule处理）
@@ -22,8 +31,7 @@ export class AuthGuard implements CanActivate {
     }
 
     const req = context.switchToHttp().getRequest<Request>();
-    const token = req.cookies?.[AUTH_COOKIE];
-
+    const token = req.cookies?.[AUTH_COOKIE] as string;
 
     if (!token) {
       throw new UnauthorizedException({
@@ -32,7 +40,7 @@ export class AuthGuard implements CanActivate {
       });
     }
 
-    const user = await this.authService.getToken();
+    const user = this.authService.getToken();
     if (!user) {
       throw new UnauthorizedException({
         code: 'UNAUTHORIZED',
@@ -40,7 +48,7 @@ export class AuthGuard implements CanActivate {
       });
     }
 
-    // @ts-ignore
+    // @ts-expect-error 自定义的字段
     req.user = user;
     return true;
   }

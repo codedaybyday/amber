@@ -3,7 +3,8 @@ import { Injectable, Inject } from '@nestjs/common';
 import appConfig from 'src/config/app.config';
 import { type ConfigType } from '@nestjs/config';
 
-type CachedMetadata = Record<string, Set<string>> | null;
+type Metadata = { favorites: Set<string> };
+type CachedMetadata = Metadata | null;
 
 @Injectable()
 export class FavoritesService {
@@ -14,26 +15,29 @@ export class FavoritesService {
     this.cachedMetadata = null;
   }
 
-  async getCachedMetadata(): Promise<CachedMetadata> {
+  async getCachedMetadata(): Promise<Metadata> {
     if (!this.cachedMetadata) {
       this.cachedMetadata = await this.loadMetadata();
     }
-    return this.cachedMetadata!;
+    return this.cachedMetadata;
   }
 
   /**
    * Load metadata from disk.
    * @returns {Promise<{ favorites: Set<string> }>}
    */
-  async loadMetadata() {
+  async loadMetadata(): Promise<Metadata> {
     try {
       if (fs.existsSync(this.cfg.metadataFile)) {
         const content = await fs.readFile(this.cfg.metadataFile, 'utf-8');
-        const data = JSON.parse(content);
-        return { favorites: new Set((data.favorites as string[]) || []) };
+        const data = JSON.parse(content) as { favorites?: string[] };
+        return { favorites: new Set(data.favorites ?? []) };
       }
-    } catch (e: any) {
-      console.warn('Failed to load metadata:', e.message);
+    } catch (e) {
+      console.warn(
+        'Failed to load metadata:',
+        (e as NodeJS.ErrnoException).message,
+      );
     }
     return { favorites: new Set<string>() };
   }
@@ -42,7 +46,7 @@ export class FavoritesService {
    * @param {{ favorites: Set<string> }} metadata
    * @returns {Promise<void>}
    */
-  async saveMetadata(metadata: any) {
+  async saveMetadata(metadata: Metadata): Promise<void> {
     try {
       const data = {
         favorites: Array.from(metadata.favorites),
@@ -50,8 +54,8 @@ export class FavoritesService {
 
       console.log('metadataFile', this.cfg.metadataFile);
       await fs.writeFile(this.cfg.metadataFile, JSON.stringify(data, null, 2));
-    } catch (e: any) {
-      console.error('Failed to save metadata:', e.message);
+    } catch (e) {
+      console.error('Failed to save metadata:', (e as Error).message);
     }
   }
 
@@ -62,8 +66,8 @@ export class FavoritesService {
     this.cachedMetadata = null;
   }
 
-  isDirFavorite(normalized: any, favorites: any) {
-    if (!normalized) return false;
+  isDirFavorite(normalized: string, favorites?: Set<string>) {
+    if (!normalized || !favorites) return false;
     if (favorites.has(normalized)) return true;
     const parts = normalized.split('/');
     for (let i = parts.length - 1; i >= 0; i--) {

@@ -93,7 +93,7 @@ export async function scanDir(
 }
 
 // In-memory cache
-let cachedFiles: any[] | null = null;
+let cachedFiles: ScanDirResult[] | null = null;
 let cacheAt = 0;
 
 /**
@@ -107,7 +107,9 @@ export async function getCachedFiles(
   const now = Date.now();
   if (!cachedFiles || now - cacheAt > fileCacheTTL) {
     cachedFiles = await scanDir(mediaRoot);
-    cachedFiles.sort((a: any, b: any) => a.name.localeCompare(b.name));
+    cachedFiles.sort((a: ScanDirResult, b: ScanDirResult) => {
+      return a.name.localeCompare(b.name);
+    });
     cacheAt = now;
   }
   return cachedFiles;

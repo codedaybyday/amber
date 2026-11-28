@@ -70,7 +70,8 @@ export class MediaController {
     let readStream;
     try {
       readStream = createReadStream(thumbP);
-    } catch (e) {
+      // eslint-disable-next-line
+    } catch (e: any) {
       // 打开失败，重新生成一次缩略图
       const ext = path.extname(abs).toLowerCase();
       if (imageExts.has(ext)) {

@@ -38,9 +38,9 @@ export class FavoriteController {
     const pathKey = String(relativePath);
 
     if (isFavorite) {
-      metadata!.favorites.add(pathKey);
+      metadata.favorites.add(pathKey);
     } else {
-      metadata!.favorites.delete(pathKey);
+      metadata.favorites.delete(pathKey);
     }
 
     await this.favService.saveMetadata(metadata);

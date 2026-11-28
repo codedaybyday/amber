@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import fs, { constants as fsConstants } from 'fs-extra';
 import ffmpegStatic from 'ffmpeg-static';
 import { execFile } from 'child_process';
-
+// eslint-disable-next-line
 let FFMPEG_PATH = ffmpegStatic || null;
 
 @Injectable()
@@ -20,6 +20,7 @@ export class MediaService {
       try {
         await fs.mkdir(cfg.thumbDir, { recursive: true });
       } catch (e: any) {
+        console.log('mkdir error:', e);
         /* ignore */
       }
     })();
@@ -56,7 +57,7 @@ export class MediaService {
     const tmpStat = await fs.stat(tmpPath);
 
     if (tmpStat.size <= 0) {
-      throw 'thumb write error';
+      throw new Error('thumb write error');
     }
     await fs.rename(tmpPath, outPath);
   }
@@ -92,24 +93,22 @@ export class MediaService {
         '-y',
         tmpPath,
       ];
-      execFile(
-        ff,
-        args,
-        { windowsHide: true },
-        async (err, _stdout, stderr) => {
-          if (err) {
-            const errMsg = stderr || String(err);
-            return reject(new Error(`ffmpeg error: ${errMsg}`));
-          }
+      execFile(ff, args, { windowsHide: true }, (err, _stdout, stderr) => {
+        if (err) {
+          const errMsg = stderr || err.message;
+          reject(new Error(`ffmpeg error: ${errMsg}`));
+          return;
+        }
+        void (async () => {
           const tmpStat = await fs.stat(tmpPath);
 
           if (tmpStat.size <= 0) {
-            throw 'thumb write error';
+            throw new Error('thumb write error');
           }
           await fs.rename(tmpPath, outPath);
           resolve();
-        },
-      );
+        })().catch(reject);
+      });
     });
   }
 
@@ -128,6 +127,7 @@ export class MediaService {
         await fs.access(FFMPEG_PATH, fsConstants.F_OK);
         try {
           await fs.chmod(FFMPEG_PATH, 0o755);
+          // eslint-disable-next-line
         } catch (e: any) {
           /* ignore */
         }
@@ -148,7 +148,7 @@ export class MediaService {
             resolve();
           }
         }
-        const errMsg = stderr || String(err) || 'ffmpeg not found';
+        const errMsg = stderr || err?.message || 'ffmpeg not found';
         reject(new Error(`FFmpeg binary not available: ${errMsg}`));
       });
     });
