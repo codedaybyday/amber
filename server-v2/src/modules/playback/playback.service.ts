@@ -34,11 +34,9 @@ export class PlaybackService {
         const data = JSON.parse(content);
         const map = new Map<string, PlayStats>();
         for (const [key, value] of Object.entries(data)) {
-          const v = value;
+          const v = value as PlayStats;
           map.set(key, {
-            // eslint-disable-next-line
             playCount: v.playCount ?? 0,
-            // eslint-disable-next-line
             heatmap: Array.isArray(v.heatmap) ? v.heatmap : [],
           });
         }
@@ -55,6 +53,6 @@ export class PlaybackService {
     if (!this.cachedStats) {
       this.cachedStats = await this.loadPlayStats();
     }
-    return this.cachedStats!;
+    return this.cachedStats;
   }
 }
