@@ -29,7 +29,7 @@ export function ConfirmDialog() {
     >
       <div
         style={{
-          backgroundColor: '#fff',
+          backgroundColor: 'var(--color-bg-subtle)',
           borderRadius: 8,
           padding: '24px',
           maxWidth: 400,
@@ -38,10 +38,10 @@ export function ConfirmDialog() {
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 style={{ margin: '0 0 12px 0', fontSize: 18, fontWeight: 600, color: '#333' }}>
+        <h2 style={{ margin: '0 0 12px 0', fontSize: 18, fontWeight: 600, color: 'var(--color-text)' }}>
           {dialog.title}
         </h2>
-        <p style={{ margin: '12px 0 24px 0', fontSize: 14, color: '#666', lineHeight: 1.5 }}>
+        <p style={{ margin: '12px 0 24px 0', fontSize: 14, color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
           {dialog.message}
         </p>
         <div
@@ -55,19 +55,19 @@ export function ConfirmDialog() {
             onClick={handleCancel}
             style={{
               padding: '8px 16px',
-              border: '1px solid #ddd',
+              border: '1px solid var(--color-border)',
               borderRadius: 4,
-              backgroundColor: '#f5f5f5',
-              color: '#333',
+              backgroundColor: 'var(--color-bg-hover)',
+              color: 'var(--color-text)',
               fontSize: 14,
               cursor: 'pointer',
               transition: 'all 0.2s',
             }}
             onMouseEnter={(e) => {
-              ;(e.target as HTMLButtonElement).style.backgroundColor = '#efefef'
+              ;(e.target as HTMLButtonElement).style.backgroundColor = 'var(--color-bg)'
             }}
             onMouseLeave={(e) => {
-              ;(e.target as HTMLButtonElement).style.backgroundColor = '#f5f5f5'
+              ;(e.target as HTMLButtonElement).style.backgroundColor = 'var(--color-bg-hover)'
             }}
           >
             {dialog.cancelText || '取消'}
@@ -78,8 +78,8 @@ export function ConfirmDialog() {
               padding: '8px 16px',
               border: 'none',
               borderRadius: 4,
-              backgroundColor: dialog.isDangerous ? '#d32f2f' : '#2196f3',
-              color: '#fff',
+              backgroundColor: dialog.isDangerous ? 'var(--color-danger)' : 'var(--color-primary)',
+              color: dialog.isDangerous ? '#fff' : '#0b0b10',
               fontSize: 14,
               cursor: 'pointer',
               fontWeight: 500,

@@ -86,7 +86,7 @@ export default function RenameDialog({
     >
       <div
         style={{
-          background: '#fff',
+          background: 'var(--color-bg-subtle)',
           borderRadius: '8px',
           padding: isMobile ? '16px' : '24px',
           minWidth: isMobile ? 'auto' : '320px',
@@ -115,7 +115,9 @@ export default function RenameDialog({
             width: '100%',
             padding: isMobile ? '10px 12px' : '8px 12px',
             marginBottom: '16px',
-            border: '1px solid #ccc',
+            background: 'var(--color-bg)',
+            color: 'var(--color-text)',
+            border: '1px solid var(--color-border)',
             borderRadius: '4px',
             fontSize: isMobile ? '16px' : '14px',
             boxSizing: 'border-box',
@@ -133,9 +135,10 @@ export default function RenameDialog({
             onClick={onCancel}
             style={{
               padding: isMobile ? '12px 16px' : '8px 16px',
-              border: '1px solid #ccc',
+              border: '1px solid var(--color-border)',
               borderRadius: '4px',
-              background: '#fff',
+              background: 'var(--color-bg)',
+              color: 'var(--color-text)',
               cursor: 'pointer',
               fontSize: isMobile ? '14px' : '14px',
               width: isMobile ? '100%' : 'auto',
@@ -149,8 +152,8 @@ export default function RenameDialog({
               padding: isMobile ? '12px 16px' : '8px 16px',
               border: 'none',
               borderRadius: '4px',
-              background: '#1976d2',
-              color: '#fff',
+              background: 'var(--color-primary)',
+              color: '#0b0b10',
               cursor: 'pointer',
               fontSize: isMobile ? '14px' : '14px',
               fontWeight: 500,

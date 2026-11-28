@@ -802,7 +802,7 @@ export default function Modal({
                 padding: '8px 10px',
                 minWidth: '40px',
                 minHeight: '40px',
-                background: 'rgba(255,255,255,0.1)',
+                background: 'rgba(21,21,28,0.6)',
                 border: 'none',
                 color: '#fff',
                 cursor: 'pointer',
@@ -826,7 +826,7 @@ export default function Modal({
                 padding: '8px 10px',
                 minWidth: '40px',
                 minHeight: '40px',
-                background: 'rgba(255,255,255,0.1)',
+                background: 'rgba(21,21,28,0.6)',
                 border: 'none',
                 color: '#fff',
                 cursor: 'pointer',
@@ -1117,7 +1117,7 @@ export default function Modal({
                     top: 0,
                     height: '100%',
                     width: `${duration > 0 ? (current / duration) * 100 : 0}%`,
-                    background: '#ef4444',
+                    background: 'var(--color-primary)',
                     borderRadius: '3px',
                     zIndex: 2,
                     transition: isDraggingProgressRef.current ? 'none' : 'width 0.1s linear',
@@ -1213,7 +1213,7 @@ export default function Modal({
                 onToggleFavorite(item.relativePath, !item.isFavorite)
               }}
               style={{
-                background: 'rgba(255,255,255,0.15)',
+                background: 'rgba(21,21,28,0.6)',
                 border: 'none',
                 borderRadius: '50%',
                 width: 36,
@@ -1223,15 +1223,15 @@ export default function Modal({
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: '20px',
-                color: '#fff',
+                color: 'var(--color-primary)',
                 transition: 'all 0.2s ease',
               }}
               onMouseEnter={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)'
+                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(21,21,28,0.85)'
                   ; (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.1)'
               }}
               onMouseLeave={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'
+                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(21,21,28,0.6)'
                   ; (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)'
               }}
               title={item.isFavorite ? '取消收藏' : '加入收藏'}

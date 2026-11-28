@@ -9,11 +9,11 @@ const TOAST_ICONS = {
 }
 
 const TOAST_COLORS = {
-  success: { bg: '#4caf50', icon: '#fff' },
-  error: { bg: '#d32f2f', icon: '#fff' },
-  info: { bg: '#2196f3', icon: '#fff' },
-  warning: { bg: '#ff9800', icon: '#fff' },
-  loading: { bg: '#1976d2', icon: '#fff' },
+  success: { bg: '#66bb6a', icon: '#0b0b10' },
+  error: { bg: '#c0392b', icon: '#fff' },
+  info: { bg: '#4a90d9', icon: '#0b0b10' },
+  warning: { bg: '#ff9800', icon: '#0b0b10' },
+  loading: { bg: '#f5b942', icon: '#0b0b10' },
 }
 
 export function ToastContainer() {
