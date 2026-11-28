@@ -58,7 +58,7 @@ export function FolderCard({
           </div>
         ) : (
           !folder.thumb ? (
-            <div style={{ height: 120, background: '#eee' }} />
+            <div style={{ height: 120, background: 'var(--color-bg-hover)' }} />
           ) : (
             <img src={folder.thumb} alt={folder.name} />
           )
@@ -83,8 +83,8 @@ export function FolderCard({
               position: 'absolute',
               right: 8,
               top: 8,
-              background: 'rgba(59, 130, 246, 0.8)',
-              color: '#fff',
+              background: 'rgba(245, 185, 66, 0.9)',
+              color: '#0b0b10',
               padding: '2px 6px',
               borderRadius: 6,
               fontSize: '12px',

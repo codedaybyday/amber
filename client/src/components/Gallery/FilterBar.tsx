@@ -48,8 +48,8 @@ export function FilterBar({
     <div
       style={{
         padding: '12px 16px',
-        background: '#fafafa',
-        borderBottom: '1px solid #eee',
+        background: 'var(--color-bg-subtle)',
+        borderBottom: '1px solid var(--color-border)',
         display: 'flex',
         gap: '12px',
         alignItems: 'center',
@@ -58,14 +58,16 @@ export function FilterBar({
     >
       {/* Sort Controls */}
       <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-        <label style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>排序:</label>
+        <label style={{ fontSize: '12px', color: 'var(--color-text-secondary)', fontWeight: 500 }}>排序:</label>
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as SortBy)}
           style={{
             padding: '6px 8px',
             borderRadius: '4px',
-            border: '1px solid #ddd',
+            border: '1px solid var(--color-border)',
+            background: 'var(--color-bg)',
+            color: 'var(--color-text)',
             fontSize: '12px',
           }}
         >
@@ -79,8 +81,9 @@ export function FilterBar({
           style={{
             padding: '6px 12px',
             borderRadius: '4px',
-            border: '1px solid #ddd',
-            background: '#fff',
+            border: '1px solid var(--color-border)',
+            background: 'var(--color-bg)',
+            color: 'var(--color-text)',
             cursor: 'pointer',
             fontSize: '12px',
             minWidth: '60px',
@@ -97,11 +100,11 @@ export function FilterBar({
         style={{
           padding: '6px 12px',
           borderRadius: '4px',
-          border: '1px solid #ddd',
-          background: expandFilter ? '#e3f2fd' : '#fff',
+          border: '1px solid var(--color-border)',
+          background: expandFilter ? 'rgba(245, 185, 66, 0.10)' : 'var(--color-bg)',
           cursor: 'pointer',
           fontSize: '12px',
-          color: expandFilter ? '#1976d2' : '#666',
+          color: expandFilter ? 'var(--color-primary)' : 'var(--color-text-secondary)',
         }}
       >
         筛选 {expandFilter ? '▼' : '▶'}
@@ -116,7 +119,7 @@ export function FilterBar({
             alignItems: 'center',
             width: '100%',
             paddingTop: '8px',
-            borderTop: '1px solid #eee',
+            borderTop: '1px solid var(--color-border)',
             flexWrap: 'wrap',
           }}
         >
@@ -174,7 +177,9 @@ export function FilterBar({
                   padding: '4px',
                   marginLeft: '4px',
                   borderRadius: '3px',
-                  border: '1px solid #ddd',
+                  border: '1px solid var(--color-border)',
+                  background: 'var(--color-bg)',
+                  color: 'var(--color-text)',
                   fontSize: '11px',
                 }}
                 placeholder="0"
@@ -192,7 +197,9 @@ export function FilterBar({
                   padding: '4px',
                   marginLeft: '4px',
                   borderRadius: '3px',
-                  border: '1px solid #ddd',
+                  border: '1px solid var(--color-border)',
+                  background: 'var(--color-bg)',
+                  color: 'var(--color-text)',
                   fontSize: '11px',
                 }}
                 placeholder="无限制"
@@ -215,11 +222,11 @@ export function FilterBar({
               marginLeft: 'auto',
               padding: '6px 12px',
               borderRadius: '4px',
-              border: '1px solid #ddd',
-              background: '#fff',
+              border: '1px solid var(--color-border)',
+              background: 'var(--color-bg)',
               cursor: 'pointer',
               fontSize: '12px',
-              color: '#666',
+              color: 'var(--color-text-secondary)',
             }}
           >
             重置

@@ -180,8 +180,8 @@ export function FileCard({
         WebkitUserSelect: 'none',
         MozUserSelect: 'none',
         msUserSelect: 'none',
-        background: selectionMode && selected ? 'rgba(25, 118, 210, 0.1)' : 'transparent',
-        border: selectionMode && selected ? '2px solid #1976d2' : '2px solid transparent',
+        background: selectionMode && selected ? 'rgba(245, 185, 66, 0.12)' : 'transparent',
+        border: selectionMode && selected ? '2px solid var(--color-primary)' : '2px solid transparent',
         borderRadius: '4px',
         transition: 'background 0.2s ease, border 0.2s ease',
       }}
@@ -211,7 +211,7 @@ export function FileCard({
             right: 8,
             top: 8,
             zIndex: 12,
-            background: 'rgba(255, 255, 255, 0.8)',
+            background: 'rgba(21, 21, 28, 0.7)',
             border: 'none',
             borderRadius: '50%',
             width: 32,
@@ -225,11 +225,11 @@ export function FileCard({
             backdropFilter: 'blur(2px)',
           }}
           onMouseEnter={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255, 255, 255, 1)'
+            (e.currentTarget as HTMLButtonElement).style.background = 'rgba(21, 21, 28, 0.95)'
             ;(e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.1)'
           }}
           onMouseLeave={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255, 255, 255, 0.8)'
+            (e.currentTarget as HTMLButtonElement).style.background = 'rgba(21, 21, 28, 0.7)'
             ;(e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)'
           }}
           title={item.isFavorite ? '取消收藏' : '加入收藏'}

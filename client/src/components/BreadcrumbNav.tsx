@@ -31,9 +31,9 @@ export function BreadcrumbNav({ currentPath, onNavigate }: BreadcrumbNavProps) {
         gap: 4,
         padding: isMobile ? '8px 12px' : '8px 16px',
         fontSize: isMobile ? 12 : 13,
-        color: '#666',
-        background: '#fafafa',
-        borderBottom: '1px solid #e0e0e0',
+        color: 'var(--color-text-secondary)',
+        background: 'var(--color-bg-subtle)',
+        borderBottom: '1px solid var(--color-border-light)',
         overflow: 'auto',
         whiteSpace: 'nowrap',
       }}
@@ -45,7 +45,7 @@ export function BreadcrumbNav({ currentPath, onNavigate }: BreadcrumbNavProps) {
             style={{
               background: 'none',
               border: 'none',
-              color: index === breadcrumbs.length - 1 ? '#333' : '#1976d2',
+              color: index === breadcrumbs.length - 1 ? 'var(--color-text)' : 'var(--color-primary)',
               cursor: index === breadcrumbs.length - 1 ? 'default' : 'pointer',
               fontSize: 'inherit',
               padding: '4px 8px',
@@ -56,7 +56,7 @@ export function BreadcrumbNav({ currentPath, onNavigate }: BreadcrumbNavProps) {
             {crumb.name}
           </button>
           {index < breadcrumbs.length - 1 && (
-            <span style={{ color: '#999', margin: '0 2px' }}>/</span>
+            <span style={{ color: 'var(--color-text-muted)', margin: '0 2px' }}>/</span>
           )}
         </React.Fragment>
       ))}

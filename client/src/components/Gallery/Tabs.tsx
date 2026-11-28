@@ -51,7 +51,7 @@ export function Tabs({
           position: 'sticky',
           top: 0,
           zIndex: 100,
-          background: '#fff',
+          background: 'var(--color-bg)',
           boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
         }}
       >
