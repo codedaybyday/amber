@@ -865,7 +865,7 @@ export default function Gallery({
 
         <div style={{ textAlign: 'center', padding: '12px' }}>
           {loadingMore && <div className="loading">加载中…</div>}
-          {!hasMore && <div style={{ color: '#666' }}>没有更多内容</div>}
+          {!hasMore && <div style={{ color: 'var(--color-text-secondary)' }}>没有更多内容</div>}
           <div ref={sentinelRef} style={{ height: 1 }} />
         </div>
       </div>

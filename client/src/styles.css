@@ -476,7 +476,7 @@ button:active:not(:disabled) {
 
 .modal-caption {
     padding-top: 8px;
-    color: #666
+    color: var(--color-text-secondary)
 }
 
 /* Fullscreen adjustments for modal-inner */
@@ -729,9 +729,9 @@ button:active:not(:disabled) {
   overflow: hidden;
   box-sizing: border-box;
   background:
-    radial-gradient(circle at 8% 12%, rgba(25, 118, 210, 0.18), transparent 45%),
-    radial-gradient(circle at 92% 88%, rgba(25, 118, 210, 0.14), transparent 45%),
-    linear-gradient(135deg, #e3f2fd 0%, #f5f7fa 45%, #e8f0fe 100%);
+    radial-gradient(circle at 8% 12%, rgba(245, 185, 66, 0.12), transparent 45%),
+    radial-gradient(circle at 92% 88%, rgba(245, 185, 66, 0.10), transparent 45%),
+    linear-gradient(135deg, #0b0b10 0%, #15151c 45%, #1f1f28 100%);
 }
 
 .login-form {
@@ -739,7 +739,7 @@ button:active:not(:disabled) {
   z-index: 1;
   width: 100%;
   max-width: 380px;
-  background: #fff;
+  background: var(--color-bg-subtle);
   border-radius: 16px;
   padding: 40px 36px;
   box-shadow: var(--shadow-lg);
@@ -779,6 +779,7 @@ button:active:not(:disabled) {
   padding: 12px 44px 12px 14px;
   font-size: 16px;
   color: var(--color-text);
+  background: var(--color-bg);
   border: 1px solid var(--color-border-light);
   border-radius: 10px;
   outline: none;
@@ -788,7 +789,7 @@ button:active:not(:disabled) {
 
 .login-input:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.15);
+  box-shadow: 0 0 0 3px var(--glow-primary);
 }
 
 button.login-toggle {
@@ -831,7 +832,7 @@ button.login-toggle:hover {
   box-sizing: border-box;
   font-size: 15px;
   font-weight: 600;
-  color: #fff;
+  color: #0b0b10;
   background: var(--color-primary);
   border: none;
   border-radius: 10px;
@@ -839,11 +840,11 @@ button.login-toggle:hover {
 }
 
 .login-submit:hover:not(:disabled) {
-  background: #1565c0;
+  background: #d9a03a;
 }
 
 .login-submit:disabled {
-  background: #9ec5ea;
+  background: rgba(245, 185, 66, 0.35);
   cursor: not-allowed;
 }
 
