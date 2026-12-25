@@ -16,20 +16,26 @@ async function bootstrap() {
       transform: true, // 自动把http原始参数转成DTO实例
     }),
   );
-  app.use(
-    '/',
-    createProxyMiddleware({
-      target: 'http://192.168.1.101:5173',
-      changeOrigin: true,
-      pathFilter: (path) => {
-        if (path.startsWith('/media-files')) {
-          return false;
-        }
+  // 开发环境把页面请求反代到 Vite；生产环境由 ServeStaticModule 直出 client/dist
+  if (process.env.NODE_ENV !== 'production') {
+    const clientUrl = process.env.DEV_CLIENT_URL ?? 'http://127.0.0.1:5173';
+    app.use(
+      '/',
+      createProxyMiddleware({
+        target: clientUrl,
+        changeOrigin: true,
+        ws: true,
+        pathFilter: (path) => {
+          if (path.startsWith('/media-files')) {
+            return false;
+          }
 
-        return !path.startsWith('/api');
-      },
-    }),
-  );
+          return !path.startsWith('/api');
+        },
+      }),
+    );
+  }
+
   await app.listen(process.env.PORT ?? 4000);
 }
 bootstrap();
