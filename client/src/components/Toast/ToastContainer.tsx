@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useToastStore } from '../../hooks/useToast';
 const TOAST_ICONS = {
   success: '✓',

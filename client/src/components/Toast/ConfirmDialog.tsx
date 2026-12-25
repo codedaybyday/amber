@@ -1,4 +1,3 @@
-import React from 'react';
 import { useToastStore } from '../../hooks/useToast';
 
 export function ConfirmDialog() {

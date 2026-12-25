@@ -113,7 +113,7 @@ export default function ImageViewer({ src, alt, onGestureStart, onGestureEnd }: 
     }
   };
 
-  const handleWheel = (e: React.WheelEvent) => {
+  const handleWheel = () => {
     // 禁用滚轮缩放，避免与页面滚动冲突
   };
 

@@ -50,7 +50,7 @@ description: 项目通用规范 — 语言与文档、编码与格式化、依�
 | Lint | `pnpm lint` | 前后端均 0 error |
 | 测试 | `pnpm test` | client Vitest + server-v2 Jest 全绿 |
 | 构建 | `pnpm build` | client Vite + server-v2 Nest 构建通过 |
-| 类型检查 | `pnpm type-check` | 0 error（存量债务见第 8 节，新代码不得新增） |
+| 类型检查 | `pnpm type-check` | 前后端均 0 error |
 | 环境自检 | `pnpm validate` | 配置齐全 |
 
 - 测试位置：前端 `client/src/**/*.test.ts(x)`（Vitest），后端 `server-v2/src/**/*.spec.ts`（Jest）。
@@ -77,5 +77,4 @@ description: 项目通用规范 — 语言与文档、编码与格式化、依�
 
 - 规范变更流程：修改本规则 → 同步 `.claude/rules/*` 与对应工具配置 → 更新 `CONTRIBUTING.md` / `CLAUDE.md` / `docs/INDEX.md` 引用 → 用独立提交记录。
 - **存量债务登记**（在独立任务中清理，不夹带在功能提交里）：
-  - `pnpm type-check`：client 存在未使用导入/变量与 `FolderCard.tsx` 引用旧类型（`Folder`/`Item`）等存量错误。
   - `pnpm lint`：前后端已无 error，仍有 `no-console`、`no-unused-vars`、`react-hooks/exhaustive-deps`、`no-floating-promises`、`no-unsafe-argument` 等存量 warning，按模块逐步收敛。

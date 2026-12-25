@@ -3,13 +3,6 @@ import ImageViewer from './ImageViewer';
 import { useToast, useConfirm } from '../hooks/useToast';
 import { apiFetch, AuthError, API } from '../lib/api';
 
-type Item = {
-  id: string;
-  name: string;
-  url: string;
-  type: 'image' | 'video';
-};
-
 // 临时关闭热力图能力：heatmap 的 tick 每秒上报一次 + stats 每 10s 轮询，
 // 是限流配额（15min/1000）的主要消耗源。恢复时改回 true 即可。
 const HEATMAP_ENABLED: boolean = false;

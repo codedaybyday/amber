@@ -39,7 +39,7 @@ function formatFileSize(bytes?: number): string {
 
 export function FileCard({
   item,
-  index,
+  // index,
   selectionMode,
   selected,
   onToggleSelect,

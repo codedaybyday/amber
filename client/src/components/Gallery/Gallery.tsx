@@ -59,9 +59,6 @@ export default function Gallery({
   const [minSize, setMinSize] = useState(0); // in MB
   const [maxSize, setMaxSize] = useState(Infinity); // in MB
 
-  // Column layout state (for responsive design and SkeletonLoader)
-  const [cols, setCols] = useState(4);
-
   // Selection range tracking (for Shift+click)
   const lastSelectedIndexRef = useRef<number | null>(null);
 
@@ -87,20 +84,6 @@ export default function Gallery({
   const dirHasFoldersRef = useRef<Map<string, boolean>>(new Map());
 
   const { isMobile } = useMediaQuery();
-
-  // Responsive columns
-  useEffect(() => {
-    function onResize() {
-      const w = window.innerWidth;
-      let c = 4;
-      if (w < 700) c = 2;
-      else if (w < 1000) c = 3;
-      setCols(c);
-    }
-    onResize();
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
 
   const effectiveDir = currentDir;
   // Use unified API for both modes: dirItems contains the loaded data

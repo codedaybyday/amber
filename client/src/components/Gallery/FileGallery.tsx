@@ -1,4 +1,4 @@
-import React from 'react';
+// import React from 'react';
 import { MediaItem } from './types';
 import { FileCard } from './FileCard';
 
@@ -16,7 +16,7 @@ interface FileGalleryProps {
 export function FileGallery({
   items,
   selectionMode,
-  effectiveDir,
+  // effectiveDir,
   selectedIds,
   onToggleSelect,
   onCardClick,
