@@ -1,28 +1,28 @@
-import React, { useState } from 'react'
-import { Folder, Item, DEBUG_USE_PLACEHOLDERS } from './types'
-import { API } from '@/lib/api'
+import React, { useState } from 'react';
+import { Folder, Item, DEBUG_USE_PLACEHOLDERS } from './types';
+import { API } from '@/lib/api';
 
 interface FolderCardProps {
-  folder: Folder
-  tab: 'all' | 'image' | 'video'
-  expanded: boolean
-  expandedFiles: Item[]
-  onClick: () => void
-  onToggleExpand: () => void
-  onEnter: () => void
+  folder: Folder;
+  tab: 'all' | 'image' | 'video';
+  expanded: boolean;
+  expandedFiles: Item[];
+  onClick: () => void;
+  onToggleExpand: () => void;
+  onEnter: () => void;
 }
 
 // 调试模式：生成调试文件夹名称
 function getDebugFolderName(folder: Folder): string {
-  return `📁 调试文件夹 ${folder.count}项 ${folder.id.slice(0, 8)}`
+  return `📁 调试文件夹 ${folder.count}项 ${folder.id.slice(0, 8)}`;
 }
 
 // 调试模式：生成调试文件名称
 function getDebugFileName(item: Item): string {
   if (item.type === 'video') {
-    return `🎬 调试视频 ${item.id.slice(0, 8)}`
+    return `🎬 调试视频 ${item.id.slice(0, 8)}`;
   }
-  return `🖼️ 调试图片 ${item.id.slice(0, 8)}`
+  return `🖼️ 调试图片 ${item.id.slice(0, 8)}`;
 }
 
 export function FolderCard({
@@ -34,15 +34,11 @@ export function FolderCard({
   onToggleExpand,
   onEnter,
 }: FolderCardProps) {
-  const displayName = DEBUG_USE_PLACEHOLDERS ? getDebugFolderName(folder) : folder.name
+  const displayName = DEBUG_USE_PLACEHOLDERS ? getDebugFolderName(folder) : folder.name;
 
   return (
     <div key={folder.id} className="card folder-card">
-      <div
-        className="media-wrap"
-        onClick={onClick}
-        style={{ cursor: 'pointer' }}
-      >
+      <div className="media-wrap" onClick={onClick} style={{ cursor: 'pointer' }}>
         {DEBUG_USE_PLACEHOLDERS ? (
           <div
             style={{
@@ -56,12 +52,10 @@ export function FolderCard({
           >
             📁
           </div>
+        ) : !folder.thumb ? (
+          <div style={{ height: 120, background: 'var(--color-bg-hover)' }} />
         ) : (
-          !folder.thumb ? (
-            <div style={{ height: 120, background: 'var(--color-bg-hover)' }} />
-          ) : (
-            <img src={folder.thumb} alt={folder.name} />
-          )
+          <img src={folder.thumb} alt={folder.name} />
         )}
         <div className="name">{displayName}</div>
         <div
@@ -95,16 +89,26 @@ export function FolderCard({
         )}
       </div>
       <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-        <button onClick={(e) => { e.stopPropagation(); onToggleExpand() }}>
+        <button
+          onClick={e => {
+            e.stopPropagation();
+            onToggleExpand();
+          }}
+        >
           {expanded ? '收起' : '展开'}
         </button>
-        <button onClick={(e) => { e.stopPropagation(); onEnter() }}>
+        <button
+          onClick={e => {
+            e.stopPropagation();
+            onEnter();
+          }}
+        >
           进入目录
         </button>
       </div>
       {expanded && (
         <div className="folder-preview" style={{ marginTop: 8 }}>
-          {expandedFiles.map((it) => {
+          {expandedFiles.map(it => {
             if (DEBUG_USE_PLACEHOLDERS) {
               return (
                 <div
@@ -123,10 +127,10 @@ export function FolderCard({
                 >
                   {it.type === 'video' ? '🎬' : '🖼️'}
                 </div>
-              )
+              );
             }
-            const rel = it.relativePath || it.name
-            const thumbUrl = it.thumb || `${API.thumb}?path=${encodeURIComponent(rel)}`
+            const rel = it.relativePath || it.name;
+            const thumbUrl = it.thumb || `${API.thumb}?path=${encodeURIComponent(rel)}`;
             return (
               <img
                 key={it.id}
@@ -139,10 +143,10 @@ export function FolderCard({
                   marginTop: 6,
                 }}
               />
-            )
+            );
           })}
         </div>
       )}
     </div>
-  )
+  );
 }

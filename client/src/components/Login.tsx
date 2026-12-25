@@ -1,24 +1,24 @@
-import React from 'react'
-import { useAuthStore } from '../store/auth'
+import React from 'react';
+import { useAuthStore } from '../store/auth';
 
 export default function Login() {
-  const login = useAuthStore((s) => s.login)
-  const [password, setPassword] = React.useState('')
-  const [error, setError] = React.useState('')
-  const [loading, setLoading] = React.useState(false)
-  const [showPassword, setShowPassword] = React.useState(false)
+  const login = useAuthStore(s => s.login);
+  const [password, setPassword] = React.useState('');
+  const [error, setError] = React.useState('');
+  const [loading, setLoading] = React.useState(false);
+  const [showPassword, setShowPassword] = React.useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!password || loading) return
-    setLoading(true)
-    setError('')
+    e.preventDefault();
+    if (!password || loading) return;
+    setLoading(true);
+    setError('');
     try {
-      await login(password)
+      await login(password);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '登录失败')
+      setError(err instanceof Error ? err.message : '登录失败');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
   }
 
@@ -38,13 +38,13 @@ export default function Login() {
             type={showPassword ? 'text' : 'password'}
             placeholder="请输入访问密码"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={e => setPassword(e.target.value)}
             autoFocus
           />
           <button
             type="button"
             className="login-toggle"
-            onClick={() => setShowPassword((v) => !v)}
+            onClick={() => setShowPassword(v => !v)}
             aria-label={showPassword ? '隐藏密码' : '显示密码'}
           >
             {showPassword ? '🙈' : '👁'}
@@ -58,5 +58,5 @@ export default function Login() {
         </button>
       </form>
     </div>
-  )
+  );
 }

@@ -1,18 +1,18 @@
-import React from 'react'
-import { useToastStore } from '../../hooks/useToast'
+import React from 'react';
+import { useToastStore } from '../../hooks/useToast';
 
 export function ConfirmDialog() {
-  const dialog = useToastStore((state) => state.confirmDialog)
+  const dialog = useToastStore(state => state.confirmDialog);
 
-  if (!dialog) return null
+  if (!dialog) return null;
 
   const handleConfirm = () => {
-    dialog.onConfirm()
-  }
+    dialog.onConfirm();
+  };
 
   const handleCancel = () => {
-    dialog.onCancel()
-  }
+    dialog.onCancel();
+  };
 
   return (
     <div
@@ -36,12 +36,26 @@ export function ConfirmDialog() {
           boxShadow: '0 4px 16px rgba(0,0,0,0.2)',
           animation: 'scaleIn 0.2s ease-out',
         }}
-        onClick={(e) => e.stopPropagation()}
+        onClick={e => e.stopPropagation()}
       >
-        <h2 style={{ margin: '0 0 12px 0', fontSize: 18, fontWeight: 600, color: 'var(--color-text)' }}>
+        <h2
+          style={{
+            margin: '0 0 12px 0',
+            fontSize: 18,
+            fontWeight: 600,
+            color: 'var(--color-text)',
+          }}
+        >
           {dialog.title}
         </h2>
-        <p style={{ margin: '12px 0 24px 0', fontSize: 14, color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+        <p
+          style={{
+            margin: '12px 0 24px 0',
+            fontSize: 14,
+            color: 'var(--color-text-secondary)',
+            lineHeight: 1.5,
+          }}
+        >
           {dialog.message}
         </p>
         <div
@@ -63,11 +77,11 @@ export function ConfirmDialog() {
               cursor: 'pointer',
               transition: 'all 0.2s',
             }}
-            onMouseEnter={(e) => {
-              ;(e.target as HTMLButtonElement).style.backgroundColor = 'var(--color-bg)'
+            onMouseEnter={e => {
+              (e.target as HTMLButtonElement).style.backgroundColor = 'var(--color-bg)';
             }}
-            onMouseLeave={(e) => {
-              ;(e.target as HTMLButtonElement).style.backgroundColor = 'var(--color-bg-hover)'
+            onMouseLeave={e => {
+              (e.target as HTMLButtonElement).style.backgroundColor = 'var(--color-bg-hover)';
             }}
           >
             {dialog.cancelText || '取消'}
@@ -85,13 +99,13 @@ export function ConfirmDialog() {
               fontWeight: 500,
               transition: 'all 0.2s',
             }}
-            onMouseEnter={(e) => {
-              const btn = e.target as HTMLButtonElement
-              btn.style.opacity = '0.9'
+            onMouseEnter={e => {
+              const btn = e.target as HTMLButtonElement;
+              btn.style.opacity = '0.9';
             }}
-            onMouseLeave={(e) => {
-              const btn = e.target as HTMLButtonElement
-              btn.style.opacity = '1'
+            onMouseLeave={e => {
+              const btn = e.target as HTMLButtonElement;
+              btn.style.opacity = '1';
             }}
           >
             {dialog.confirmText || '确定'}
@@ -111,5 +125,5 @@ export function ConfirmDialog() {
         }
       `}</style>
     </div>
-  )
+  );
 }

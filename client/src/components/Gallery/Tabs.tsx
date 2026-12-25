@@ -1,26 +1,26 @@
-import { MediaItem } from './types'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { MediaItem } from './types';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 interface TabsProps {
-  tab: 'all' | 'image' | 'video' | 'favorite'
-  setTab: (t: 'all' | 'image' | 'video' | 'favorite') => void
-  groupByFolder: boolean
-  onToggleGroupByFolder: () => void
-  effectiveDir: string | null
-  onGoBack: () => void
-  selectionMode: boolean
-  onToggleSelectionMode: () => void
-  selectedCount: number
-  onDeleteSelected?: () => void
-  onClearSelection?: () => void
-  onRenameSelected?: () => void
-  singleSubdir?: MediaItem | null
-  onFlattenDirectory?: () => void
+  tab: 'all' | 'image' | 'video' | 'favorite';
+  setTab: (t: 'all' | 'image' | 'video' | 'favorite') => void;
+  groupByFolder: boolean;
+  onToggleGroupByFolder: () => void;
+  effectiveDir: string | null;
+  onGoBack: () => void;
+  selectionMode: boolean;
+  onToggleSelectionMode: () => void;
+  selectedCount: number;
+  onDeleteSelected?: () => void;
+  onClearSelection?: () => void;
+  onRenameSelected?: () => void;
+  singleSubdir?: MediaItem | null;
+  onFlattenDirectory?: () => void;
 }
 
 interface TabsPropsExtended extends TabsProps {
-  hasFolders?: boolean
-  onSelectAll?: () => void
+  hasFolders?: boolean;
+  onSelectAll?: () => void;
 }
 
 export function Tabs({
@@ -41,7 +41,7 @@ export function Tabs({
   hasFolders,
   onSelectAll,
 }: TabsPropsExtended) {
-  const { isMobile } = useMediaQuery()
+  const { isMobile } = useMediaQuery();
 
   return (
     <>
@@ -66,35 +66,44 @@ export function Tabs({
             gap: '8px',
           }}
         >
-          <div
-            className="tabs-button-wrap"
-            style={{ display: 'flex', gap: '8px', flexShrink: 0 }}
-          >
+          <div className="tabs-button-wrap" style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
             <button
               className={`tab ${tab === 'all' ? 'active' : ''}`}
               onClick={() => setTab('all')}
-              style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
+              style={{
+                fontSize: isMobile ? '12px' : '14px',
+                padding: isMobile ? '4px 8px' : '6px 12px',
+              }}
             >
               全部
             </button>
             <button
               className={`tab ${tab === 'image' ? 'active' : ''}`}
               onClick={() => setTab('image')}
-              style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
+              style={{
+                fontSize: isMobile ? '12px' : '14px',
+                padding: isMobile ? '4px 8px' : '6px 12px',
+              }}
             >
               图片
             </button>
             <button
               className={`tab ${tab === 'video' ? 'active' : ''}`}
               onClick={() => setTab('video')}
-              style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
+              style={{
+                fontSize: isMobile ? '12px' : '14px',
+                padding: isMobile ? '4px 8px' : '6px 12px',
+              }}
             >
               视频
             </button>
             <button
               className={`tab ${tab === 'favorite' ? 'active' : ''}`}
               onClick={() => setTab('favorite')}
-              style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
+              style={{
+                fontSize: isMobile ? '12px' : '14px',
+                padding: isMobile ? '4px 8px' : '6px 12px',
+              }}
             >
               ⭐ 收藏
             </button>
@@ -104,7 +113,10 @@ export function Tabs({
             {!effectiveDir && !selectionMode && (
               <button
                 onClick={onToggleSelectionMode}
-                style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
+                style={{
+                  fontSize: isMobile ? '12px' : '14px',
+                  padding: isMobile ? '4px 8px' : '6px 12px',
+                }}
               >
                 □ 选择
               </button>
@@ -112,7 +124,10 @@ export function Tabs({
             {hasFolders !== false && (
               <button
                 onClick={onToggleGroupByFolder}
-                style={{ fontSize: isMobile ? '12px' : '14px', padding: isMobile ? '4px 8px' : '6px 12px' }}
+                style={{
+                  fontSize: isMobile ? '12px' : '14px',
+                  padding: isMobile ? '4px 8px' : '6px 12px',
+                }}
                 title={groupByFolder ? '切换到平铺文件视图' : '切换到文件夹聚合视图'}
               >
                 {groupByFolder ? '📄 文件' : '📁 文件夹'}
@@ -247,7 +262,8 @@ export function Tabs({
                 style={{
                   fontSize: isMobile ? '12px' : '14px',
                   padding: isMobile ? '6px 12px' : '8px 16px',
-                  background: selectedCount > 0 ? 'var(--color-danger)' : 'rgba(255, 255, 255, 0.08)',
+                  background:
+                    selectedCount > 0 ? 'var(--color-danger)' : 'rgba(255, 255, 255, 0.08)',
                   color: '#fff',
                   border: 'none',
                   borderRadius: '4px',
@@ -276,7 +292,6 @@ export function Tabs({
           )}
         </div>
       )}
-
     </>
-  )
+  );
 }

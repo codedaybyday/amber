@@ -1,7 +1,7 @@
-import React from 'react'
+import React from 'react';
 
 interface SkeletonLoaderProps {
-  count?: number
+  count?: number;
 }
 
 export function SkeletonLoader({ count = 12 }: SkeletonLoaderProps) {
@@ -16,5 +16,5 @@ export function SkeletonLoader({ count = 12 }: SkeletonLoaderProps) {
         </div>
       ))}
     </div>
-  )
+  );
 }

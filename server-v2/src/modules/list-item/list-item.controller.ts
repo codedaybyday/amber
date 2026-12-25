@@ -26,7 +26,7 @@ export class ListItemController {
     let newRelativePath = '';
     try {
       newRelativePath = await this.listItemService.rename(body);
-    } catch (error) {
+    } catch {
       return new HttpException('rename error', HttpStatus.BAD_REQUEST);
     }
     return {
@@ -46,7 +46,9 @@ export class ListItemController {
         ok: true,
         result,
       };
-    } catch (error) {}
+    } catch {
+      // 保留原有语义：失败时返回 ok: false，由调用方决定提示方式
+    }
 
     return {
       ok: false,

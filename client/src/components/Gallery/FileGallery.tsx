@@ -1,16 +1,16 @@
-import React from 'react'
-import { MediaItem } from './types'
-import { FileCard } from './FileCard'
+import React from 'react';
+import { MediaItem } from './types';
+import { FileCard } from './FileCard';
 
 interface FileGalleryProps {
-  items: MediaItem[]
-  selectionMode: boolean
-  effectiveDir: string | null
-  selectedIds: Set<string>
-  onToggleSelect: (id: string) => void
-  onCardClick: (index: number, shiftKey?: boolean) => void
-  onCardLongPress?: (id: string) => void  // 长按回调
-  onToggleFavorite?: (path: string, isFavorite: boolean) => void  // 收藏切换回调
+  items: MediaItem[];
+  selectionMode: boolean;
+  effectiveDir: string | null;
+  selectedIds: Set<string>;
+  onToggleSelect: (id: string) => void;
+  onCardClick: (index: number, shiftKey?: boolean) => void;
+  onCardLongPress?: (id: string) => void; // 长按回调
+  onToggleFavorite?: (path: string, isFavorite: boolean) => void; // 收藏切换回调
 }
 
 export function FileGallery({
@@ -29,7 +29,7 @@ export function FileGallery({
         <span>📭</span>
         <p>此目录为空</p>
       </div>
-    )
+    );
   }
 
   return (
@@ -48,5 +48,5 @@ export function FileGallery({
         />
       ))}
     </div>
-  )
+  );
 }

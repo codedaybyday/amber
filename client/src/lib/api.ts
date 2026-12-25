@@ -1,23 +1,23 @@
-import { useAuthStore } from '../store/auth'
+import { useAuthStore } from '../store/auth';
 
 export class AuthError extends Error {
   constructor() {
-    super('unauthorized')
-    this.name = 'AuthError'
+    super('unauthorized');
+    this.name = 'AuthError';
   }
 }
 
 export async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
-  const res = await fetch(url, init)
+  const res = await fetch(url, init);
   if (res.status === 401) {
-    void useAuthStore.getState().logout()
-    throw new AuthError()
+    void useAuthStore.getState().logout();
+    throw new AuthError();
   }
-  return res
+  return res;
 }
 
 const v2 = true;
-// TODO: 后面要做两个 api 版本的兼容，目前先收敛一下 
+// TODO: 后面要做两个 api 版本的兼容，目前先收敛一下
 export const API = {
   auth: {
     login: v2 ? '/api/auth/login' : '/api/auth/login',
@@ -33,6 +33,6 @@ export const API = {
   listItem: {
     rename: v2 ? '/api/list-item/rename' : '/api/rename',
     dislike: v2 ? '/api/list-item/dislike' : '/api/dislike',
-    flattenDir: v2 ? '/api/list-item/flatten-dir' : '/api/flatten-dir'
-  }
+    flattenDir: v2 ? '/api/list-item/flatten-dir' : '/api/flatten-dir',
+  },
 };

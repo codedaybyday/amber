@@ -1,21 +1,21 @@
-import React, { useState } from 'react'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
-export type SortBy = 'name' | 'size' | 'date'
-export type SortOrder = 'asc' | 'desc'
+import React, { useState } from 'react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+export type SortBy = 'name' | 'size' | 'date';
+export type SortOrder = 'asc' | 'desc';
 
 interface FilterBarProps {
-  sortBy: SortBy
-  setSortBy: (s: SortBy) => void
-  sortOrder: SortOrder
-  setSortOrder: (s: SortOrder) => void
-  showFoldersOnly: boolean
-  setShowFoldersOnly: (s: boolean) => void
-  showFilesOnly: boolean
-  setShowFilesOnly: (s: boolean) => void
-  minSize: number
-  setMinSize: (n: number) => void
-  maxSize: number
-  setMaxSize: (n: number) => void
+  sortBy: SortBy;
+  setSortBy: (s: SortBy) => void;
+  sortOrder: SortOrder;
+  setSortOrder: (s: SortOrder) => void;
+  showFoldersOnly: boolean;
+  setShowFoldersOnly: (s: boolean) => void;
+  showFilesOnly: boolean;
+  setShowFilesOnly: (s: boolean) => void;
+  minSize: number;
+  setMinSize: (n: number) => void;
+  maxSize: number;
+  setMaxSize: (n: number) => void;
 }
 
 export function FilterBar({
@@ -32,17 +32,17 @@ export function FilterBar({
   maxSize,
   setMaxSize,
 }: FilterBarProps) {
-  const [expandFilter, setExpandFilter] = useState(false)
+  const [expandFilter, setExpandFilter] = useState(false);
 
   const sortLabels: Record<SortBy, string> = {
     name: '名称',
     size: '大小',
     date: '修改时间',
-  }
+  };
 
   const toggleSortOrder = () => {
-    setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')
-  }
+    setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+  };
 
   return (
     <div
@@ -58,10 +58,12 @@ export function FilterBar({
     >
       {/* Sort Controls */}
       <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-        <label style={{ fontSize: '12px', color: 'var(--color-text-secondary)', fontWeight: 500 }}>排序:</label>
+        <label style={{ fontSize: '12px', color: 'var(--color-text-secondary)', fontWeight: 500 }}>
+          排序:
+        </label>
         <select
           value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as SortBy)}
+          onChange={e => setSortBy(e.target.value as SortBy)}
           style={{
             padding: '6px 8px',
             borderRadius: '4px',
@@ -136,9 +138,9 @@ export function FilterBar({
             <input
               type="checkbox"
               checked={showFoldersOnly}
-              onChange={(e) => {
-                setShowFoldersOnly(e.target.checked)
-                if (e.target.checked) setShowFilesOnly(false)
+              onChange={e => {
+                setShowFoldersOnly(e.target.checked);
+                if (e.target.checked) setShowFilesOnly(false);
               }}
             />
             仅显示文件夹
@@ -157,9 +159,9 @@ export function FilterBar({
             <input
               type="checkbox"
               checked={showFilesOnly}
-              onChange={(e) => {
-                setShowFilesOnly(e.target.checked)
-                if (e.target.checked) setShowFoldersOnly(false)
+              onChange={e => {
+                setShowFilesOnly(e.target.checked);
+                if (e.target.checked) setShowFoldersOnly(false);
               }}
             />
             仅显示文件
@@ -167,11 +169,11 @@ export function FilterBar({
 
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '12px' }}>
             <label>
-              最小: 
+              最小:
               <input
                 type="number"
                 value={minSize}
-                onChange={(e) => setMinSize(Math.max(0, parseInt(e.target.value) || 0))}
+                onChange={e => setMinSize(Math.max(0, parseInt(e.target.value) || 0))}
                 style={{
                   width: '60px',
                   padding: '4px',
@@ -187,11 +189,15 @@ export function FilterBar({
               MB
             </label>
             <label>
-              最大: 
+              最大:
               <input
                 type="number"
                 value={maxSize === Infinity ? '' : maxSize}
-                onChange={(e) => setMaxSize(e.target.value === '' ? Infinity : Math.max(0, parseInt(e.target.value) || 0))}
+                onChange={e =>
+                  setMaxSize(
+                    e.target.value === '' ? Infinity : Math.max(0, parseInt(e.target.value) || 0)
+                  )
+                }
                 style={{
                   width: '60px',
                   padding: '4px',
@@ -210,13 +216,13 @@ export function FilterBar({
 
           <button
             onClick={() => {
-              setSortBy('name')
-              setSortOrder('asc')
-              setShowFoldersOnly(false)
-              setShowFilesOnly(false)
-              setMinSize(0)
-              setMaxSize(Infinity)
-              setExpandFilter(false)
+              setSortBy('name');
+              setSortOrder('asc');
+              setShowFoldersOnly(false);
+              setShowFilesOnly(false);
+              setMinSize(0);
+              setMaxSize(Infinity);
+              setExpandFilter(false);
             }}
             style={{
               marginLeft: 'auto',
@@ -234,5 +240,5 @@ export function FilterBar({
         </div>
       )}
     </div>
-  )
+  );
 }

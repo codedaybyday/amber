@@ -1,38 +1,38 @@
-import React from 'react'
-import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom'
-import Gallery from './components/Gallery'
-import Login from './components/Login'
-import { useAuthStore } from './store/auth'
-import { ToastContainer } from './components/Toast/ToastContainer'
-import { ConfirmDialog } from './components/Toast/ConfirmDialog'
+import React from 'react';
+import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import Gallery from './components/Gallery';
+import Login from './components/Login';
+import { useAuthStore } from './store/auth';
+import { ToastContainer } from './components/Toast/ToastContainer';
+import { ConfirmDialog } from './components/Toast/ConfirmDialog';
 
 function AppContent() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const authenticated = useAuthStore((s) => s.authenticated)
-  const check = useAuthStore((s) => s.check)
-  const logout = useAuthStore((s) => s.logout)
+  const navigate = useNavigate();
+  const location = useLocation();
+  const authenticated = useAuthStore(s => s.authenticated);
+  const check = useAuthStore(s => s.check);
+  const logout = useAuthStore(s => s.logout);
 
   React.useEffect(() => {
-    check()
-  }, [check])
+    check();
+  }, [check]);
 
-  const searchParams = new URLSearchParams(location.search)
-  const type = (searchParams.get('type') as 'all' | 'image' | 'video' | 'favorite') || 'all'
-  const dir = searchParams.get('dir') || null
+  const searchParams = new URLSearchParams(location.search);
+  const type = (searchParams.get('type') as 'all' | 'image' | 'video' | 'favorite') || 'all';
+  const dir = searchParams.get('dir') || null;
 
   function handleSetType(t: 'all' | 'image' | 'video' | 'favorite') {
-    const params = new URLSearchParams(searchParams)
-    if (t === 'all') params.delete('type')
-    else params.set('type', t)
-    navigate({ search: params.toString() })
+    const params = new URLSearchParams(searchParams);
+    if (t === 'all') params.delete('type');
+    else params.set('type', t);
+    navigate({ search: params.toString() });
   }
 
   if (authenticated === null) {
-    return <div className="app-loading">加载中…</div>
+    return <div className="app-loading">加载中…</div>;
   }
   if (authenticated === false) {
-    return <Login />
+    return <Login />;
   }
 
   return (
@@ -52,7 +52,7 @@ function AppContent() {
         onRemoveItems={() => {}}
       />
     </div>
-  )
+  );
 }
 
 export default function App() {
@@ -64,5 +64,5 @@ export default function App() {
         <Route path="*" element={<AppContent />} />
       </Routes>
     </BrowserRouter>
-  )
+  );
 }

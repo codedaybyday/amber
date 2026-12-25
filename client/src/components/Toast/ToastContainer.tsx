@@ -1,12 +1,12 @@
-import React, { useState, useEffect } from 'react'
-import { useToastStore } from '../../hooks/useToast'
+import React, { useState, useEffect } from 'react';
+import { useToastStore } from '../../hooks/useToast';
 const TOAST_ICONS = {
   success: '✓',
   error: '✕',
   info: 'ⓘ',
   warning: '⚠',
   loading: '⟳',
-}
+};
 
 const TOAST_COLORS = {
   success: { bg: '#66bb6a', icon: '#0b0b10' },
@@ -14,18 +14,18 @@ const TOAST_COLORS = {
   info: { bg: '#4a90d9', icon: '#0b0b10' },
   warning: { bg: '#ff9800', icon: '#0b0b10' },
   loading: { bg: '#f5b942', icon: '#0b0b10' },
-}
+};
 
 export function ToastContainer() {
-  const toasts = useToastStore((state) => state.toasts)
-  const removeToast = useToastStore((state) => state.removeToast)
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 700)
+  const toasts = useToastStore(state => state.toasts);
+  const removeToast = useToastStore(state => state.removeToast);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 700);
 
   useEffect(() => {
-    const h = () => setIsMobile(window.innerWidth < 700)
-    window.addEventListener('resize', h)
-    return () => window.removeEventListener('resize', h)
-  }, [])
+    const h = () => setIsMobile(window.innerWidth < 700);
+    window.addEventListener('resize', h);
+    return () => window.removeEventListener('resize', h);
+  }, []);
 
   return (
     <div
@@ -44,10 +44,10 @@ export function ToastContainer() {
         pointerEvents: 'none',
       }}
     >
-      {toasts.map((toast) => {
-        const colors = TOAST_COLORS[toast.type]
-        const icon = TOAST_ICONS[toast.type]
-        const isLoading = toast.type === 'loading'
+      {toasts.map(toast => {
+        const colors = TOAST_COLORS[toast.type];
+        const icon = TOAST_ICONS[toast.type];
+        const isLoading = toast.type === 'loading';
 
         return (
           <div
@@ -88,8 +88,8 @@ export function ToastContainer() {
             </span>
             <span>{toast.message}</span>
           </div>
-        )
+        );
       })}
     </div>
-  )
+  );
 }

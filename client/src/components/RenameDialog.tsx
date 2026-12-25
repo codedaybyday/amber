@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { useMediaQuery } from '../hooks/useMediaQuery'
+import React, { useState, useEffect, useRef } from 'react';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 interface RenameDialogProps {
-  isOpen: boolean
-  currentName: string
-  onConfirm: (newName: string) => void
-  onCancel: () => void
+  isOpen: boolean;
+  currentName: string;
+  onConfirm: (newName: string) => void;
+  onCancel: () => void;
 }
 
 export default function RenameDialog({
@@ -14,61 +14,61 @@ export default function RenameDialog({
   onConfirm,
   onCancel,
 }: RenameDialogProps) {
-  const [inputValue, setInputValue] = useState(currentName)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const { isMobile } = useMediaQuery()
-  const isComposingRef = useRef(false)
+  const [inputValue, setInputValue] = useState(currentName);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { isMobile } = useMediaQuery();
+  const isComposingRef = useRef(false);
 
   useEffect(() => {
-    setInputValue(currentName)
-  }, [currentName])
+    setInputValue(currentName);
+  }, [currentName]);
 
   useEffect(() => {
     if (isOpen && inputRef.current) {
       // 延迟到下一帧再focus，确保DOM已更新
       requestAnimationFrame(() => {
         if (inputRef.current) {
-          inputRef.current.focus()
+          inputRef.current.focus();
           // 仅在移动端不自动选中，让用户手动调整
           // 在桌面端选中文件名（不含扩展名）
           if (window.innerWidth >= 700) {
-            const dotIndex = currentName.lastIndexOf('.')
+            const dotIndex = currentName.lastIndexOf('.');
             if (dotIndex > 0) {
-              inputRef.current.setSelectionRange(0, dotIndex)
+              inputRef.current.setSelectionRange(0, dotIndex);
             } else {
-              inputRef.current.select()
+              inputRef.current.select();
             }
           }
         }
-      })
+      });
     }
-  }, [isOpen, currentName])
+  }, [isOpen, currentName]);
 
   const handleSubmit = () => {
-    const newName = inputValue.trim()
+    const newName = inputValue.trim();
     if (newName && newName !== currentName) {
-      onConfirm(newName)
+      onConfirm(newName);
     }
-  }
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     // 在 IME 输入中文时，isComposing 为 true，此时不应该触发 Enter 提交
     if (e.key === 'Enter' && !isComposingRef.current) {
-      handleSubmit()
+      handleSubmit();
     } else if (e.key === 'Escape') {
-      onCancel()
+      onCancel();
     }
-  }
+  };
 
   const handleCompositionStart = () => {
-    isComposingRef.current = true
-  }
+    isComposingRef.current = true;
+  };
 
   const handleCompositionEnd = () => {
-    isComposingRef.current = false
-  }
+    isComposingRef.current = false;
+  };
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
   return (
     <div
@@ -94,20 +94,22 @@ export default function RenameDialog({
           maxWidth: isMobile ? '100%' : '500px',
           boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
         }}
-        onClick={(e) => e.stopPropagation()}
+        onClick={e => e.stopPropagation()}
       >
-        <h2 style={{ 
-          margin: '0 0 16px 0', 
-          fontSize: isMobile ? '14px' : '16px', 
-          fontWeight: 600 
-        }}>
+        <h2
+          style={{
+            margin: '0 0 16px 0',
+            fontSize: isMobile ? '14px' : '16px',
+            fontWeight: 600,
+          }}
+        >
           重命名
         </h2>
         <input
           ref={inputRef}
           type="text"
           value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
+          onChange={e => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}
           onCompositionStart={handleCompositionStart}
           onCompositionEnd={handleCompositionEnd}
@@ -165,5 +167,5 @@ export default function RenameDialog({
         </div>
       </div>
     </div>
-  )
+  );
 }

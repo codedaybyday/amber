@@ -1,27 +1,27 @@
-import React from 'react'
-import { useMediaQuery } from '../hooks/useMediaQuery'
+import React from 'react';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 interface BreadcrumbNavProps {
-  currentPath: string | null
-  onNavigate: (path: string | null) => void
+  currentPath: string | null;
+  onNavigate: (path: string | null) => void;
 }
 
 export function BreadcrumbNav({ currentPath, onNavigate }: BreadcrumbNavProps) {
   // 解析路径：'' -> ['root'], 'a/b/c' -> ['root', 'a', 'a/b', 'a/b/c']
   const breadcrumbs = React.useMemo(() => {
-    const items: { name: string; path: string | null }[] = [{ name: '首页', path: null }]
-    
-    if (!currentPath) return items
-    
-    const parts = currentPath.split('/').filter(Boolean)
-    parts.forEach((part, index) => {
-      const path = parts.slice(0, index + 1).join('/')
-      items.push({ name: part, path })
-    })
-    
-    return items
-  }, [currentPath])
+    const items: { name: string; path: string | null }[] = [{ name: '首页', path: null }];
 
-  const { isMobile } = useMediaQuery()
+    if (!currentPath) return items;
+
+    const parts = currentPath.split('/').filter(Boolean);
+    parts.forEach((part, index) => {
+      const path = parts.slice(0, index + 1).join('/');
+      items.push({ name: part, path });
+    });
+
+    return items;
+  }, [currentPath]);
+
+  const { isMobile } = useMediaQuery();
 
   return (
     <div
@@ -45,7 +45,8 @@ export function BreadcrumbNav({ currentPath, onNavigate }: BreadcrumbNavProps) {
             style={{
               background: 'none',
               border: 'none',
-              color: index === breadcrumbs.length - 1 ? 'var(--color-text)' : 'var(--color-primary)',
+              color:
+                index === breadcrumbs.length - 1 ? 'var(--color-text)' : 'var(--color-primary)',
               cursor: index === breadcrumbs.length - 1 ? 'default' : 'pointer',
               fontSize: 'inherit',
               padding: '4px 8px',
@@ -61,5 +62,5 @@ export function BreadcrumbNav({ currentPath, onNavigate }: BreadcrumbNavProps) {
         </React.Fragment>
       ))}
     </div>
-  )
+  );
 }
