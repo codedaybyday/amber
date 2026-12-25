@@ -61,7 +61,7 @@ export function Tabs({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: isMobile ? '8px 12px' : '12px 16px',
+            padding: isMobile ? '8px 16px' : '12px 16px',
             flexWrap: 'wrap',
             gap: '8px',
           }}
