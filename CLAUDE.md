@@ -8,6 +8,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with th
 
 ---
 
+## 规范入口
+
+通用规范见 [.claude/rules/general.md](.claude/rules/general.md)（语言与文档、编码格式化、Git 与提交、质量门禁、评审协作，始终生效）；领域细则见 `.claude/rules/` 下其它文件。
+
+---
+
 ## Overview
 
 A minimal local media browser. The backend recursively scans `MEDIA_ROOT`, serves original files and on-demand thumbnails; the frontend renders a masonry gallery with infinite scroll, folder navigation, and a fullscreen viewer.

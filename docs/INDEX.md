@@ -14,6 +14,7 @@
 
 | 文档 | 说明 |
 |------|------|
+| [.claude/rules/general.md](../.claude/rules/general.md) | 项目通用规范（文档、编码、Git、质量门禁、评审、协作，始终生效） |
 | [.claude/rules/architecture.md](../.claude/rules/architecture.md) | 架构总览、鉴权、缓存、数据流 |
 | [.claude/rules/api-routes.md](../.claude/rules/api-routes.md) | NestJS 控制器 / DTO 规范 |
 | [.claude/rules/services.md](../.claude/rules/services.md) | 服务层与扫描/缩略图规范 |
@@ -53,4 +54,4 @@
 
 ---
 
-**最后更新：** 2026-11-20（后端切换为 NestJS-only，文档同步）
+**最后更新：** 2026-12-25（新增通用规则 `.claude/rules/general.md`）

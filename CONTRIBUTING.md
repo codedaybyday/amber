@@ -97,6 +97,8 @@ git push origin your-branch-name
 
 ## 📐 代码规范
 
+> 完整规范（含语言与文档、Git 提交、质量门禁、评审与协作）见 [.claude/rules/general.md](.claude/rules/general.md)，领域细则见 [.claude/rules/](.claude/rules/)。
+
 ### TypeScript/React（前端）
 
 #### 命名约定
@@ -374,6 +376,7 @@ git commit --no-verify
 
 ## 🔗 相关资源
 
+- [项目统一规范](.claude/rules/general.md)
 - [快速启动](docs/QUICK_START.md)
 - [项目 README](README.md)
 - [架构规范](.claude/rules/architecture.md)
