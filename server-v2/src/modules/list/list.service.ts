@@ -420,9 +420,6 @@ export class ListService {
         allItems = Array.from(favoriteFilesMap.values()).map((f) =>
           this.mapFileItem(f, playStatsMap, thumbPrefix, {
             isFavorite: true,
-            url:
-              '/media/' +
-              f.relativePath.split('/').map(encodeURIComponent).join('/'),
           }),
         );
       } else {
@@ -449,9 +446,6 @@ export class ListService {
         const favFiles = Array.from(favoriteFilesMap.values()).map((f) =>
           this.mapFileItem(f, playStatsMap, thumbPrefix, {
             isFavorite: true,
-            url:
-              '/media/' +
-              f.relativePath.split('/').map(encodeURIComponent).join('/'),
           }),
         );
         allItems = [...folders, ...favFiles];
