@@ -57,6 +57,13 @@ export default function Modal({
   const [isGestureActive, setIsGestureActive] = React.useState(false);
   const [showLoadingDuringSwipe, setShowLoadingDuringSwipe] = React.useState(false);
   const [justNavigated, setJustNavigated] = React.useState(false); // 抑制 onIndexChange 后的二次过渡
+  const [showHint, setShowHint] = React.useState(() => {
+    try {
+      return localStorage.getItem('amber.viewerHintSeen') !== '1';
+    } catch {
+      return true;
+    }
+  });
   const transitioningRef = React.useRef(false); // 同步 transitioning 状态给事件回调
   const skipPositionRestoreRef = React.useRef(false); // 滑动切换时跳过进度恢复
   const [posterVisible, setPosterVisible] = React.useState(true); // 封面可见（首帧渲染后隐藏）
@@ -439,8 +446,35 @@ export default function Modal({
   React.useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (transitioning) return;
-      if (e.key === 'ArrowDown' || e.key === 'PageDown') next();
-      else if (e.key === 'ArrowUp' || e.key === 'PageUp') prev();
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+      if (
+        tag === 'input' ||
+        tag === 'textarea' ||
+        (e.target as HTMLElement | null)?.isContentEditable
+      )
+        return;
+      if (
+        [
+          'ArrowDown',
+          'PageDown',
+          'ArrowRight',
+          'ArrowUp',
+          'PageUp',
+          'ArrowLeft',
+          'Escape',
+        ].includes(e.key)
+      ) {
+        if (showHint) {
+          setShowHint(false);
+          try {
+            localStorage.setItem('amber.viewerHintSeen', '1');
+          } catch (err: any) {
+            console.log(err);
+          }
+        }
+      }
+      if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === 'ArrowRight') next();
+      else if (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'ArrowLeft') prev();
       else if (e.key === 'Escape') onClose();
     }
     window.addEventListener('keydown', onKey);
@@ -451,6 +485,14 @@ export default function Modal({
   function onTouchStart(e: React.TouchEvent) {
     // 立即阻止默认行为，防止文本选择、放大等浏览器默认行为
     e.preventDefault();
+    if (showHint) {
+      setShowHint(false);
+      try {
+        localStorage.setItem('amber.viewerHintSeen', '1');
+      } catch (err: any) {
+        console.log(err);
+      }
+    }
 
     // 如果是多点触控（捏合），标记并取消长按，让 ImageViewer 处理
     if (e.touches.length > 1) {
@@ -736,6 +778,33 @@ export default function Modal({
       lastNavTimeRef.current = now;
     }
   }
+
+  const handleViewerNavNext = e => {
+    e.stopPropagation();
+    if (showHint) {
+      setShowHint(false);
+      try {
+        localStorage.setItem('amber.viewerHintSeen', '1');
+      } catch (err: any) {
+        console.log(err);
+      }
+    }
+    next();
+  };
+
+  const handleViewNavPrev = e => {
+    e.stopPropagation();
+    if (showHint) {
+      setShowHint(false);
+      try {
+        localStorage.setItem('amber.viewerHintSeen', '1');
+      } catch (err: any) {
+        console.log(err);
+      }
+    }
+    prev();
+  };
+
   return (
     <div className="modal" onClick={onClose}>
       <div
@@ -755,112 +824,163 @@ export default function Modal({
         }}
       >
         {/* 顶部快速访问按钮 - 需要时可开启 */}
-        {false && (
-          <div
-            className="topbar"
-            style={{
-              position: 'fixed',
-              top: 0,
-              right: 0,
-              zIndex: 80,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '2px',
-              padding: '8px 8px',
-              paddingTop: `max(8px, env(safe-area-inset-top))`,
-              background: `linear-gradient(to bottom, rgba(0,0,0,0.4), transparent)`,
-              transition: `opacity 0.2s ease-in-out`,
-              opacity: showControls ? 1 : 0,
-              pointerEvents: showControls ? 'auto' : 'none',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            <button
-              className="control-btn dislike-btn"
-              onClick={e => {
-                e.stopPropagation();
-                if (!disliking) doDislike();
-              }}
-              disabled={disliking}
-              aria-label="Delete item"
-              title="删除"
-              style={{
-                padding: '8px 10px',
-                minWidth: '40px',
-                minHeight: '40px',
-                background: 'rgba(255,107,107,0.2)',
-                border: 'none',
-                color: '#ff6b6b',
-                cursor: disliking ? 'default' : 'pointer',
-                opacity: disliking ? 0.5 : 1,
-                fontSize: '18px',
-                borderRadius: '4px',
-                transition: 'all 0.2s ease',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                lineHeight: 1,
-              }}
-            >
-              {disliking ? '⏳' : '🗑️'}
-            </button>
-            <button
-              className="control-btn exit-fullscreen"
-              onClick={() => {
-                document.exitFullscreen?.();
-                setIsFullscreen(false);
-              }}
-              aria-label="Exit fullscreen"
-              title="退出全屏"
-              style={{
-                padding: '8px 10px',
-                minWidth: '40px',
-                minHeight: '40px',
-                background: 'rgba(21,21,28,0.6)',
-                border: 'none',
-                color: '#fff',
-                cursor: 'pointer',
-                fontSize: '18px',
-                borderRadius: '4px',
-                transition: 'all 0.2s ease',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                lineHeight: 1,
-              }}
-            >
-              🔍
-            </button>
-            <button
-              className="control-btn close"
-              onClick={() => {
-                document.exitFullscreen?.();
-                onClose();
-              }}
-              aria-label="Close modal"
-              title="关闭"
-              style={{
-                padding: '8px 10px',
-                minWidth: '40px',
-                minHeight: '40px',
-                background: 'rgba(21,21,28,0.6)',
-                border: 'none',
-                color: '#fff',
-                cursor: 'pointer',
-                fontSize: '18px',
-                borderRadius: '4px',
-                transition: 'all 0.2s ease',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                lineHeight: 1,
-              }}
-            >
-              ✕
-            </button>
+
+        {showControls && (
+          <div className="topbar viewer-topbar">
+            <div className="viewer-topbar-left">
+              {onRemoveItem && (
+                <button
+                  className="viewer-icon-btn viewer-icon-btn-danger"
+                  onClick={e => {
+                    e.stopPropagation();
+                    doDislike();
+                  }}
+                  aria-label="移入回收目录"
+                  disabled={disliking}
+                  title="移入回收目录"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 7h16" />
+                    <path d="M9 7V5h6v2" />
+                    <path d="M7 7l1 12h8l1-12" />
+                  </svg>
+                </button>
+              )}
+              {items.length > 1 && (
+                <span
+                  className="viewer-counter"
+                  aria-label={`第 ${index + 1} 项，共 ${items.length} 项`}
+                >
+                  {index + 1} / {items.length}
+                </span>
+              )}
+            </div>
+            <div className="viewer-topbar-right">
+              {onToggleFavorite && item.relativePath && (
+                <button
+                  className={`viewer-icon-btn ${item.isFavorite ? 'is-favorite' : ''}`}
+                  onClick={e => {
+                    e.stopPropagation();
+                    if (onToggleFavorite && item.relativePath)
+                      onToggleFavorite(item.relativePath, !item.isFavorite);
+                  }}
+                  aria-label={item.isFavorite ? '取消收藏' : '加入收藏'}
+                  aria-pressed={!!item.isFavorite}
+                  title={item.isFavorite ? '取消收藏' : '加入收藏'}
+                >
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path
+                      d="M12 3.8l2.7 5.47 6.03.88-4.36 4.25 1.03 6-5.4-2.84L6.6 20.4l1.03-6L3.27 10.15l6.03-.88L12 3.8z"
+                      fill={item.isFavorite ? 'currentColor' : 'none'}
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              )}
+              <button
+                className="viewer-icon-btn"
+                onClick={e => {
+                  e.stopPropagation();
+                  toggleFullscreen();
+                }}
+                aria-label={isFullscreen ? '退出全屏' : '全屏'}
+                title={isFullscreen ? '退出全屏' : '全屏'}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  aria-hidden="true"
+                >
+                  {isFullscreen ? (
+                    <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />
+                  ) : (
+                    <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
+                  )}
+                </svg>
+              </button>
+              <button
+                className="viewer-icon-btn"
+                onClick={() => {
+                  document.exitFullscreen?.();
+                  onClose();
+                }}
+                aria-label="关闭"
+                title="关闭 (Esc)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden="true"
+                >
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
           </div>
         )}
         <div className="modal-body">
+          {items.length > 1 && showControls && (
+            <>
+              <button
+                type="button"
+                className="viewer-nav viewer-nav-prev"
+                onClick={handleViewNavPrev}
+                aria-label="上一项"
+                title="上一项 (←)"
+                disabled={index === 0 || transitioning}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="22"
+                  height="22"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden="true"
+                >
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="viewer-nav viewer-nav-next"
+                onClick={handleViewerNavNext}
+                aria-label="下一项"
+                title="下一项 (→)"
+                disabled={transitioning}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="22"
+                  height="22"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden="true"
+                >
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </button>
+            </>
+          )}
           <div
             className="slide-container"
             style={{
@@ -1263,76 +1383,17 @@ export default function Modal({
             </div>
           </div>
         )}
-        <div
-          className="modal-caption"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '12px',
-            transition: 'opacity 0.3s ease-in-out',
-            opacity: showControls ? 1 : 0,
-          }}
-        >
-          <span>
-            {item.name} ({index + 1}/{items.length})
+        <div className={`modal-caption ${showControls ? 'is-visible' : ''}`}>
+          <span className="modal-caption-name" title={item.name}>
+            {item.name}
           </span>
-          {onToggleFavorite && item.relativePath && (
-            <button
-              onClick={e => {
-                e.stopPropagation();
-                onToggleFavorite(item.relativePath, !item.isFavorite);
-              }}
-              style={{
-                background: 'rgba(21,21,28,0.6)',
-                border: 'none',
-                borderRadius: '50%',
-                width: 36,
-                height: 36,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '20px',
-                color: 'var(--color-primary)',
-                transition: 'all 0.2s ease',
-              }}
-              onMouseEnter={e => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(21,21,28,0.85)';
-                (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.1)';
-              }}
-              onMouseLeave={e => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(21,21,28,0.6)';
-                (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
-              }}
-              title={item.isFavorite ? '取消收藏' : '加入收藏'}
-              aria-label={item.isFavorite ? '取消收藏' : '加入收藏'}
-            >
-              {item.isFavorite ? '⭐' : '☆'}
-            </button>
-          )}
         </div>
 
         {/* 手势提示 - 首次进入时显示 */}
-        {showControls && (
-          <div
-            style={{
-              position: 'fixed',
-              bottom: 'calc(80px + env(safe-area-inset-bottom))',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              background: 'rgba(0,0,0,0.7)',
-              color: '#fff',
-              padding: '8px 12px',
-              borderRadius: '6px',
-              fontSize: '12px',
-              whiteSpace: 'nowrap',
-              zIndex: 75,
-              pointerEvents: 'none',
-              animation: 'fadeInOut 4s ease-in-out',
-            }}
-          >
-            💡 双击关闭 | 长按删除 | 上下滑动切换
+        {showHint && showControls && (
+          <div className="viewer-hint" role="status">
+            <span className="viewer-hint-desktop">←/→ 或 ↑/↓ 切换 · Esc 关闭 · 双击图片缩放</span>
+            <span className="viewer-hint-mobile">上下滑动切换 · 双击关闭 · 长按删除</span>
           </div>
         )}
 

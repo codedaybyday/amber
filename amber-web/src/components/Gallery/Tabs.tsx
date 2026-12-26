@@ -10,8 +10,10 @@ interface TabsProps {
   selectionMode: boolean;
   onToggleSelectionMode: () => void;
   selectedCount: number;
+  totalSelectableCount?: number;
   onDeleteSelected?: () => void;
   onClearSelection?: () => void;
+  onDeselectAll?: () => void;
   onRenameSelected?: () => void;
   singleSubdir?: MediaItem | null;
   onFlattenDirectory?: () => void;
@@ -32,14 +34,17 @@ export function Tabs({
   selectionMode,
   onToggleSelectionMode,
   selectedCount,
+  totalSelectableCount = 0,
   onDeleteSelected,
   onClearSelection,
+  onDeselectAll,
   onRenameSelected,
   singleSubdir,
   onFlattenDirectory,
   hasFolders,
   onSelectAll,
 }: TabsPropsExtended) {
+  const allSelected = totalSelectableCount > 0 && selectedCount === totalSelectableCount;
   return (
     <>
       <div className="tabs-container">
@@ -136,7 +141,9 @@ export function Tabs({
             )}
             {selectionMode && (
               <span className="selection-indicator" aria-live="polite">
-                {selectedCount > 0 ? `已选 ${selectedCount} 项` : '选择项目以操作'}
+                {selectedCount > 0
+                  ? `已选 ${selectedCount}${totalSelectableCount > 0 ? ` / ${totalSelectableCount}` : ''} 项`
+                  : '选择项目后可批量操作'}
               </span>
             )}
           </div>
@@ -144,8 +151,11 @@ export function Tabs({
           <div className="bottom-action-right">
             {selectionMode && (
               <>
-                <button className="action-btn action-btn-ghost" onClick={onSelectAll}>
-                  全选
+                <button
+                  className="action-btn action-btn-ghost"
+                  onClick={allSelected ? (onDeselectAll ?? onClearSelection) : onSelectAll}
+                >
+                  {allSelected ? '取消全选' : '全选'}
                 </button>
                 {selectedCount === 1 && (
                   <button className="action-btn action-btn-ghost" onClick={onRenameSelected}>
@@ -160,7 +170,7 @@ export function Tabs({
                   删除{selectedCount > 0 ? ` (${selectedCount})` : ''}
                 </button>
                 <button className="action-btn action-btn-ghost" onClick={onClearSelection}>
-                  取消
+                  完成
                 </button>
               </>
             )}

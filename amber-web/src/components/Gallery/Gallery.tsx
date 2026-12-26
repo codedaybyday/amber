@@ -59,6 +59,8 @@ export default function Gallery({
   const [minSize, setMinSize] = useState(0); // in MB
   const [maxSize, setMaxSize] = useState(Infinity); // in MB
 
+  const hasActiveFilter = showFoldersOnly || showFilesOnly || minSize > 0 || maxSize !== Infinity;
+
   // Selection range tracking (for Shift+click)
   const lastSelectedIndexRef = useRef<number | null>(null);
 
@@ -513,10 +515,20 @@ export default function Gallery({
     lastSelectedIndexRef.current = null;
   }, []);
 
+  const clearSelectedOnly = useCallback(() => {
+    setSelectedIds(new Set());
+    lastSelectedIndexRef.current = null;
+  }, []);
+
   const handleSelectAll = useCallback(() => {
     const nonDirItems = displayItems.filter(it => !it.isDir);
     setSelectedIds(new Set(nonDirItems.map(it => it.id)));
   }, [displayItems]);
+
+  const selectableCount = React.useMemo(
+    () => displayItems.filter(it => !it.isDir).length,
+    [displayItems]
+  );
 
   // 长按卡片处理：进入选择模式并选中该卡片
   const handleCardLongPress = useCallback(
@@ -546,9 +558,9 @@ export default function Gallery({
   const deleteSelected = useCallback(async () => {
     if (selectedIds.size === 0) return;
     const confirmed = await confirm.show(
-      `确定删除 ${selectedIds.size} 个文件吗？（将移至回收目录）`,
-      '删除确认',
-      { isDangerous: true }
+      `将 ${selectedIds.size} 个项目移入回收目录？此操作可在回收目录中找回。`,
+      '移入回收目录',
+      { isDangerous: true, confirmText: `移入回收目录 (${selectedIds.size})`, cancelText: '取消' }
     );
     if (!confirmed) return;
     const ids = Array.from(selectedIds);
@@ -563,13 +575,15 @@ export default function Gallery({
         toast.error('批量删除失败');
         return;
       }
+      const movedCount = data.results?.moved?.length || ids.length;
       setDirItems(prev => prev.filter(it => !ids.includes(it.id)));
       if (onRemoveItems) onRemoveItems(ids);
-      clearSelection();
+      setSelectedIds(new Set());
+      lastSelectedIndexRef.current = null;
+      // 保持选择模式，方便继续整理；清空当前选择
       // Clear cache when content changes
       clearDirCache();
-      loadItems();
-      toast.success(`已删除 ${data.results?.moved?.length || ids.length} 个文件`);
+      toast.success(`已移入回收目录 ${movedCount} 个项目`);
     } catch (e) {
       if (e instanceof AuthError) return;
       console.error(e);
@@ -761,6 +775,10 @@ export default function Gallery({
       if (!item) return;
 
       if (selectionMode) {
+        if (item.isDir) {
+          toast.info('文件夹暂不支持批量选择，请进入文件夹后操作');
+          return;
+        }
         if (shiftKey && lastSelectedIndexRef.current !== null) {
           // Shift+click range selection
           const start = Math.min(lastSelectedIndexRef.current, index);
@@ -880,11 +898,13 @@ export default function Gallery({
         selectedCount={selectedIds.size}
         onDeleteSelected={deleteSelected}
         onClearSelection={clearSelection}
+        onDeselectAll={clearSelectedOnly}
         onRenameSelected={handleRenameSelected}
         singleSubdir={singleSubdir}
         onFlattenDirectory={handleFlattenDirectory}
         hasFolders={hasFolders}
         onSelectAll={handleSelectAll}
+        totalSelectableCount={selectableCount}
       />
 
       {effectiveDir && <BreadcrumbNav currentPath={effectiveDir} onNavigate={navigateToDir} />}
@@ -905,6 +925,46 @@ export default function Gallery({
       />
 
       <div style={{ marginTop: effectiveDir ? 0 : 16, paddingBottom: bottomPaddingHeight }}>
+        {dirItems.length > 0 && (
+          <div className="gallery-summary" aria-live="polite">
+            <div className="gallery-summary-left">
+              <span className="gallery-summary-count">共 {displayItems.length} 项</span>
+              <span className="gallery-summary-meta">
+                {displayItems.filter(i => i.isDir).length > 0 &&
+                  `${displayItems.filter(i => i.isDir).length} 个文件夹`}
+                {displayItems.filter(i => i.isDir).length > 0 &&
+                  displayItems.filter(i => !i.isDir).length > 0 &&
+                  ' · '}
+                {displayItems.filter(i => !i.isDir).length > 0 &&
+                  `${displayItems.filter(i => !i.isDir).length} 个文件`}
+              </span>
+            </div>
+            {hasActiveFilter && (
+              <div className="gallery-summary-filters">
+                {showFoldersOnly && <span className="summary-chip">仅文件夹</span>}
+                {showFilesOnly && <span className="summary-chip">仅文件</span>}
+                {(minSize > 0 || maxSize !== Infinity) && (
+                  <span className="summary-chip">
+                    大小 {minSize}–{maxSize === Infinity ? '∞' : maxSize} MB
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="summary-clear"
+                  onClick={() => {
+                    setShowFoldersOnly(false);
+                    setShowFilesOnly(false);
+                    setMinSize(0);
+                    setMaxSize(Infinity);
+                  }}
+                >
+                  清除筛选
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {dirItems.length === 0 && loadingMore ? (
           <SkeletonLoader count={12} />
         ) : (
@@ -917,13 +977,50 @@ export default function Gallery({
             onCardClick={handleCardClick}
             onCardLongPress={handleCardLongPress}
             onToggleFavorite={handleToggleFavorite}
+            emptyState={
+              hasActiveFilter && dirItems.length > 0
+                ? {
+                    icon: '⌕',
+                    title: '没有符合筛选条件的内容',
+                    description: '试试放宽大小范围，或切换“全部/文件夹/文件”。',
+                    actionLabel: '清除筛选',
+                    onAction: () => {
+                      setShowFoldersOnly(false);
+                      setShowFilesOnly(false);
+                      setMinSize(0);
+                      setMaxSize(Infinity);
+                    },
+                  }
+                : tab === 'favorite'
+                  ? {
+                      icon: '★',
+                      title: '还没有收藏',
+                      description: '在浏览时点亮星标，喜欢的影像会出现在这里。',
+                      actionLabel: '去浏览全部',
+                      onAction: () => setTab('all'),
+                    }
+                  : {
+                      icon: '▢',
+                      title: effectiveDir ? '这个文件夹是空的' : '这里还没有内容',
+                      description: effectiveDir
+                        ? '可以返回上一级继续浏览。'
+                        : '当媒体被扫描到后，会出现在这里。',
+                    }
+            }
           />
         )}
 
         <div className="gallery-footer">
-          {loadingMore && <div className="gallery-status loading">加载中…</div>}
+          {loadingMore && dirItems.length > 0 && (
+            <div className="gallery-status loading">正在加载更多…</div>
+          )}
           {!hasMore && dirItems.length > 0 && (
             <div className="gallery-status gallery-end">— 已经到底了 —</div>
+          )}
+          {!loadingMore && hasMore && dirItems.length > 0 && (
+            <button type="button" className="gallery-load-more" onClick={loadMoreItems}>
+              加载更多
+            </button>
           )}
           <div ref={sentinelRef} style={{ height: 1 }} />
         </div>

@@ -1,4 +1,3 @@
-// import React from 'react';
 import { MediaItem } from './types';
 import { FileCard } from './FileCard';
 
@@ -11,6 +10,13 @@ interface FileGalleryProps {
   onCardClick: (index: number, shiftKey?: boolean) => void;
   onCardLongPress?: (id: string) => void; // 长按回调
   onToggleFavorite?: (path: string, isFavorite: boolean) => void; // 收藏切换回调
+  emptyState?: {
+    icon: string;
+    title: string;
+    description?: string;
+    actionLabel?: string;
+    onAction?: () => void;
+  };
 }
 
 export function FileGallery({
@@ -22,12 +28,20 @@ export function FileGallery({
   onCardClick,
   onCardLongPress,
   onToggleFavorite,
+  emptyState,
 }: FileGalleryProps) {
   if (items.length === 0) {
+    const state = emptyState ?? { icon: '📭', title: '此目录为空' };
     return (
       <div className="empty-state">
-        <span>📭</span>
-        <p>此目录为空</p>
+        <span aria-hidden="true">{state.icon}</span>
+        <p className="empty-state-title">{state.title}</p>
+        {state.description && <p className="empty-state-desc">{state.description}</p>}
+        {state.actionLabel && state.onAction && (
+          <button type="button" className="empty-state-action" onClick={state.onAction}>
+            {state.actionLabel}
+          </button>
+        )}
       </div>
     );
   }
