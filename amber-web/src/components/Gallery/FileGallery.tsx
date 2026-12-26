@@ -42,7 +42,7 @@ export function FileGallery({
           selectionMode={selectionMode}
           selected={selectedIds.has(item.id)}
           onToggleSelect={onToggleSelect}
-          onClick={() => onCardClick(idx)}
+          onClick={shiftKey => onCardClick(idx, shiftKey)}
           onLongPress={onCardLongPress}
           onToggleFavorite={onToggleFavorite}
         />

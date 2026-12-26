@@ -28,13 +28,26 @@ export default function Login() {
         <div className="login-brand">
           <span className="login-brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="none">
+              <defs>
+                <linearGradient
+                  id="amberLoginG"
+                  x1="4"
+                  y1="4"
+                  x2="20"
+                  y2="20"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop stopColor="#F7CF6A" />
+                  <stop offset="1" stopColor="#D9902B" />
+                </linearGradient>
+              </defs>
               <rect
                 x="2.5"
                 y="3.5"
                 width="19"
                 height="17"
-                rx="5"
-                stroke="currentColor"
+                rx="5.5"
+                stroke="url(#amberLoginG)"
                 strokeWidth="1.5"
               />
               <rect
@@ -43,16 +56,16 @@ export default function Login() {
                 width="13"
                 height="8.5"
                 rx="2.5"
-                fill="currentColor"
-                fillOpacity="0.12"
+                fill="url(#amberLoginG)"
+                fillOpacity="0.16"
               />
-              <path d="M10 14.2 14 11.2 10 8.2v6Z" fill="currentColor" />
+              <path d="M10.2 14.1 14 11.25 10.2 8.4v5.7Z" fill="url(#amberLoginG)" />
             </svg>
           </span>
-          <p className="login-brand-kicker">Amber</p>
+          <p className="login-brand-kicker">Amber · Private Library</p>
         </div>
         <h1 className="login-title">琥珀</h1>
-        <p className="login-subtitle">输入密码，进入你的收藏</p>
+        <p className="login-subtitle">把珍藏的影像，安静收好</p>
 
         <label className="login-label" htmlFor="login-password">
           访问密码

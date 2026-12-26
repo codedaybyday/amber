@@ -29,7 +29,16 @@ function AppContent() {
   }
 
   if (authenticated === null) {
-    return <div className="app-loading">正在整理媒体库…</div>;
+    return (
+      <div className="app-loading">
+        <div className="app-loading-inner">
+          <span className="app-loading-mark" aria-hidden="true">
+            ✦
+          </span>
+          <span>正在整理媒体库…</span>
+        </div>
+      </div>
+    );
   }
   if (authenticated === false) {
     return <Login />;
@@ -41,13 +50,26 @@ function AppContent() {
         <div className="brand" aria-label="琥珀 Amber">
           <span className="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+              <defs>
+                <linearGradient
+                  id="amberMarkG"
+                  x1="4"
+                  y1="4"
+                  x2="20"
+                  y2="20"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop stopColor="#F7CF6A" />
+                  <stop offset="1" stopColor="#D9902B" />
+                </linearGradient>
+              </defs>
               <rect
                 x="2.5"
                 y="3.5"
                 width="19"
                 height="17"
-                rx="5"
-                stroke="currentColor"
+                rx="5.5"
+                stroke="url(#amberMarkG)"
                 strokeWidth="1.5"
               />
               <rect
@@ -56,21 +78,39 @@ function AppContent() {
                 width="13"
                 height="8.5"
                 rx="2.5"
-                fill="currentColor"
-                fillOpacity="0.12"
+                fill="url(#amberMarkG)"
+                fillOpacity="0.16"
               />
-              <path d="M10 14.2 14 11.2 10 8.2v6Z" fill="currentColor" />
+              <path d="M10.2 14.1 14 11.25 10.2 8.4v5.7Z" fill="url(#amberMarkG)" />
             </svg>
           </span>
-          <span className="brand-name">
-            <span className="brand-name-zh">琥珀</span>
-            <span className="brand-name-en">Amber</span>
-          </span>
-          <span className="brand-tag">私人媒体库</span>
+          <div className="brand-name-wrap">
+            <span className="brand-name">
+              <span className="brand-name-zh">琥珀</span>
+              <span className="brand-name-en">Amber</span>
+            </span>
+            <span className="brand-tag">私人媒体库</span>
+          </div>
         </div>
-        <button className="logout-button" onClick={() => logout()}>
-          登出
-        </button>
+        <div className="app-header-actions">
+          <button className="logout-button" onClick={() => logout()} title="退出登录">
+            <span className="logout-button-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <path d="M16 17l5-5-5-5" />
+                <path d="M21 12H9" />
+              </svg>
+            </span>
+            <span className="logout-button-text">登出</span>
+          </button>
+        </div>
       </header>
       <Gallery
         items={[]}

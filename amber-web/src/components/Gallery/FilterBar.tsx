@@ -1,5 +1,5 @@
 import { useState } from 'react';
-// import { useMediaQuery } from '../../hooks/useMediaQuery';
+
 export type SortBy = 'name' | 'size' | 'date';
 export type SortOrder = 'asc' | 'desc';
 
@@ -40,203 +40,160 @@ export function FilterBar({
     date: '修改时间',
   };
 
+  const hasActiveFilter = showFoldersOnly || showFilesOnly || minSize > 0 || maxSize !== Infinity;
+  const activeCount = [
+    showFoldersOnly || showFilesOnly,
+    minSize > 0 || maxSize !== Infinity,
+  ].filter(Boolean).length;
+
   const toggleSortOrder = () => {
     setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
   };
 
-  return (
-    <div
-      style={{
-        padding: '12px 16px',
-        background: 'var(--color-bg-subtle)',
-        borderBottom: '1px solid var(--color-border)',
-        display: 'flex',
-        gap: '12px',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-      }}
-    >
-      {/* Sort Controls */}
-      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-        <label style={{ fontSize: '12px', color: 'var(--color-text-secondary)', fontWeight: 500 }}>
-          排序:
-        </label>
-        <select
-          value={sortBy}
-          onChange={e => setSortBy(e.target.value as SortBy)}
-          style={{
-            padding: '6px 8px',
-            borderRadius: '4px',
-            border: '1px solid var(--color-border)',
-            background: 'var(--color-bg)',
-            color: 'var(--color-text)',
-            fontSize: '12px',
-          }}
-        >
-          <option value="name">{sortLabels.name}</option>
-          <option value="size">{sortLabels.size}</option>
-          <option value="date">{sortLabels.date}</option>
-        </select>
+  const reset = () => {
+    setSortBy('name');
+    setSortOrder('asc');
+    setShowFoldersOnly(false);
+    setShowFilesOnly(false);
+    setMinSize(0);
+    setMaxSize(Infinity);
+    setExpandFilter(false);
+  };
 
-        <button
-          onClick={toggleSortOrder}
-          style={{
-            padding: '6px 12px',
-            borderRadius: '4px',
-            border: '1px solid var(--color-border)',
-            background: 'var(--color-bg)',
-            color: 'var(--color-text)',
-            cursor: 'pointer',
-            fontSize: '12px',
-            minWidth: '60px',
-          }}
-          title={sortOrder === 'asc' ? '升序' : '降序'}
-        >
-          {sortOrder === 'asc' ? '↑ 升序' : '↓ 降序'}
-        </button>
+  return (
+    <div className="filter-bar">
+      <div className="filter-bar-main">
+        <div className="filter-group">
+          <span className="filter-label">排序</span>
+          <div className="filter-sort-controls">
+            <select
+              className="filter-select"
+              value={sortBy}
+              onChange={e => setSortBy(e.target.value as SortBy)}
+              aria-label="排序方式"
+            >
+              <option value="name">{sortLabels.name}</option>
+              <option value="size">{sortLabels.size}</option>
+              <option value="date">{sortLabels.date}</option>
+            </select>
+
+            <button
+              type="button"
+              className="filter-chip-btn"
+              onClick={toggleSortOrder}
+              title={sortOrder === 'asc' ? '当前升序，点击切换为降序' : '当前降序，点击切换为升序'}
+              aria-label={sortOrder === 'asc' ? '升序' : '降序'}
+            >
+              <span className="filter-chip-icon" aria-hidden="true">
+                {sortOrder === 'asc' ? '↑' : '↓'}
+              </span>
+              <span>{sortOrder === 'asc' ? '升序' : '降序'}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="filter-group filter-group-right">
+          <button
+            type="button"
+            className={`filter-chip-btn ${expandFilter || hasActiveFilter ? 'is-active' : ''}`}
+            onClick={() => setExpandFilter(!expandFilter)}
+            aria-expanded={expandFilter}
+            aria-controls="filter-panel"
+          >
+            <span className="filter-chip-icon" aria-hidden="true">
+              ⚙
+            </span>
+            <span>筛选</span>
+            {hasActiveFilter && <span className="filter-badge">{activeCount}</span>}
+          </button>
+          {hasActiveFilter && (
+            <button type="button" className="filter-reset-link" onClick={reset}>
+              重置
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Filter Toggle */}
-      <button
-        onClick={() => setExpandFilter(!expandFilter)}
-        style={{
-          padding: '6px 12px',
-          borderRadius: '4px',
-          border: '1px solid var(--color-border)',
-          background: expandFilter ? 'rgba(245, 185, 66, 0.10)' : 'var(--color-bg)',
-          cursor: 'pointer',
-          fontSize: '12px',
-          color: expandFilter ? 'var(--color-primary)' : 'var(--color-text-secondary)',
-        }}
-      >
-        筛选 {expandFilter ? '▼' : '▶'}
-      </button>
-
-      {/* Filter Options */}
       {expandFilter && (
-        <div
-          style={{
-            display: 'flex',
-            gap: '12px',
-            alignItems: 'center',
-            width: '100%',
-            paddingTop: '8px',
-            borderTop: '1px solid var(--color-border)',
-            flexWrap: 'wrap',
-          }}
-        >
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              fontSize: '12px',
-              cursor: 'pointer',
-              userSelect: 'none',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={showFoldersOnly}
-              onChange={e => {
-                setShowFoldersOnly(e.target.checked);
-                if (e.target.checked) setShowFilesOnly(false);
-              }}
-            />
-            仅显示文件夹
-          </label>
-
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              fontSize: '12px',
-              cursor: 'pointer',
-              userSelect: 'none',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={showFilesOnly}
-              onChange={e => {
-                setShowFilesOnly(e.target.checked);
-                if (e.target.checked) setShowFoldersOnly(false);
-              }}
-            />
-            仅显示文件
-          </label>
-
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '12px' }}>
-            <label>
-              最小:
-              <input
-                type="number"
-                value={minSize}
-                onChange={e => setMinSize(Math.max(0, parseInt(e.target.value) || 0))}
-                style={{
-                  width: '60px',
-                  padding: '4px',
-                  marginLeft: '4px',
-                  borderRadius: '3px',
-                  border: '1px solid var(--color-border)',
-                  background: 'var(--color-bg)',
-                  color: 'var(--color-text)',
-                  fontSize: '11px',
-                }}
-                placeholder="0"
-              />
-              MB
-            </label>
-            <label>
-              最大:
-              <input
-                type="number"
-                value={maxSize === Infinity ? '' : maxSize}
-                onChange={e =>
-                  setMaxSize(
-                    e.target.value === '' ? Infinity : Math.max(0, parseInt(e.target.value) || 0)
-                  )
-                }
-                style={{
-                  width: '60px',
-                  padding: '4px',
-                  marginLeft: '4px',
-                  borderRadius: '3px',
-                  border: '1px solid var(--color-border)',
-                  background: 'var(--color-bg)',
-                  color: 'var(--color-text)',
-                  fontSize: '11px',
-                }}
-                placeholder="无限制"
-              />
-              MB
-            </label>
+        <div className="filter-panel" id="filter-panel">
+          <div className="filter-panel-section">
+            <span className="filter-panel-label">显示</span>
+            <div className="filter-pill-group">
+              <label
+                className={`filter-pill ${!showFoldersOnly && !showFilesOnly ? 'is-active' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="kind-filter"
+                  checked={!showFoldersOnly && !showFilesOnly}
+                  onChange={() => {
+                    setShowFoldersOnly(false);
+                    setShowFilesOnly(false);
+                  }}
+                />
+                <span>全部</span>
+              </label>
+              <label className={`filter-pill ${showFoldersOnly ? 'is-active' : ''}`}>
+                <input
+                  type="radio"
+                  name="kind-filter"
+                  checked={showFoldersOnly}
+                  onChange={() => {
+                    setShowFoldersOnly(true);
+                    setShowFilesOnly(false);
+                  }}
+                />
+                <span>仅文件夹</span>
+              </label>
+              <label className={`filter-pill ${showFilesOnly ? 'is-active' : ''}`}>
+                <input
+                  type="radio"
+                  name="kind-filter"
+                  checked={showFilesOnly}
+                  onChange={() => {
+                    setShowFilesOnly(true);
+                    setShowFoldersOnly(false);
+                  }}
+                />
+                <span>仅文件</span>
+              </label>
+            </div>
           </div>
 
-          <button
-            onClick={() => {
-              setSortBy('name');
-              setSortOrder('asc');
-              setShowFoldersOnly(false);
-              setShowFilesOnly(false);
-              setMinSize(0);
-              setMaxSize(Infinity);
-              setExpandFilter(false);
-            }}
-            style={{
-              marginLeft: 'auto',
-              padding: '6px 12px',
-              borderRadius: '4px',
-              border: '1px solid var(--color-border)',
-              background: 'var(--color-bg)',
-              cursor: 'pointer',
-              fontSize: '12px',
-              color: 'var(--color-text-secondary)',
-            }}
-          >
-            重置
-          </button>
+          <div className="filter-panel-section">
+            <span className="filter-panel-label">大小 (MB)</span>
+            <div className="filter-size-range">
+              <label className="filter-size-field">
+                <span>最小</span>
+                <input
+                  className="filter-input"
+                  type="number"
+                  min={0}
+                  value={minSize}
+                  onChange={e => setMinSize(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  placeholder="0"
+                />
+              </label>
+              <span className="filter-size-sep">—</span>
+              <label className="filter-size-field">
+                <span>最大</span>
+                <input
+                  className="filter-input"
+                  type="number"
+                  min={0}
+                  value={maxSize === Infinity ? '' : maxSize}
+                  onChange={e =>
+                    setMaxSize(
+                      e.target.value === ''
+                        ? Infinity
+                        : Math.max(0, parseInt(e.target.value, 10) || 0)
+                    )
+                  }
+                  placeholder="不限"
+                />
+              </label>
+            </div>
+          </div>
         </div>
       )}
     </div>

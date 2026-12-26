@@ -163,7 +163,7 @@ export function FileCard({
 
   return (
     <div
-      className="card"
+      className={`card ${selectionMode ? 'is-selecting' : ''} ${selected ? 'is-selected' : ''} ${item.isDir ? 'is-folder' : ''}`}
       data-item-id={item.id}
       onClick={handleClick}
       onTouchStart={handleTouchStart}
@@ -174,89 +174,62 @@ export function FileCard({
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
       onContextMenu={handleContextMenu}
-      style={{
-        position: 'relative',
-        userSelect: 'none',
-        WebkitUserSelect: 'none',
-        MozUserSelect: 'none',
-        msUserSelect: 'none',
-        background: selectionMode && selected ? 'rgba(245, 185, 66, 0.12)' : 'transparent',
-        border:
-          selectionMode && selected
-            ? '2px solid var(--color-primary)'
-            : '2px solid var(--color-border)',
-        borderRadius: 'var(--radius-lg)',
-        transition: 'background 0.2s ease, border 0.2s ease',
+      role="button"
+      tabIndex={0}
+      onKeyDown={e => {
+        if (e.currentTarget !== e.target) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick(e.shiftKey);
+        }
       }}
+      aria-label={item.isDir ? `打开文件夹 ${displayName}` : `打开 ${displayName}`}
     >
       {selectionMode && (
-        <div
+        <button
+          type="button"
+          className={`select-check ${selected ? 'is-selected' : ''}`}
           onClick={e => {
             e.stopPropagation();
             onToggleSelect(item.id);
           }}
-          style={{
-            position: 'absolute',
-            left: 8,
-            top: 8,
-            zIndex: 12,
-            width: 20,
-            height: 20,
-            borderRadius: '50%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: selected ? 'var(--color-primary)' : 'rgba(21, 21, 28, 0.6)',
-            border: selected
-              ? '1px solid var(--color-primary)'
-              : '1px solid rgba(255, 255, 255, 0.35)',
-            color: selected ? '#0b0b10' : 'transparent',
-            fontSize: 12,
-            fontWeight: 700,
-            cursor: 'pointer',
-          }}
+          aria-label={selected ? '取消选择' : '选择'}
+          aria-pressed={selected}
         >
-          ✓
-        </div>
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+            <path
+              d="M2.5 8.2l3.2 3.2 7.8-7.2"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
       )}
       {!selectionMode && (
         <button
+          className={`favorite-btn ${item.isFavorite ? 'is-favorite' : ''}`}
           onClick={e => {
             e.stopPropagation();
             if (onToggleFavorite && item.relativePath) {
               onToggleFavorite(item.relativePath, !item.isFavorite);
             }
           }}
-          style={{
-            position: 'absolute',
-            right: 8,
-            top: 8,
-            zIndex: 12,
-            background: 'rgba(21, 21, 28, 0.7)',
-            border: 'none',
-            borderRadius: '50%',
-            width: 32,
-            height: 32,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '18px',
-            color: 'var(--color-primary)',
-            transition: 'all 0.2s ease',
-            backdropFilter: 'blur(2px)',
-          }}
-          onMouseEnter={e => {
-            (e.currentTarget as HTMLButtonElement).style.background = 'rgba(21, 21, 28, 0.95)';
-            (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.1)';
-          }}
-          onMouseLeave={e => {
-            (e.currentTarget as HTMLButtonElement).style.background = 'rgba(21, 21, 28, 0.7)';
-            (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
-          }}
           title={item.isFavorite ? '取消收藏' : '加入收藏'}
+          aria-label={item.isFavorite ? '取消收藏' : '加入收藏'}
+          aria-pressed={!!item.isFavorite}
         >
-          {item.isFavorite ? '⭐' : '☆'}
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path
+              d="M12 3.8l2.7 5.47 6.03.88-4.36 4.25 1.03 6-5.4-2.84L6.6 20.4l1.03-6L3.27 10.15l6.03-.88L12 3.8z"
+              fill={item.isFavorite ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
       )}
       <div
@@ -323,47 +296,31 @@ export function FileCard({
           </div>
         )}
         {item.isDir && item.count !== undefined && (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              background: 'linear-gradient(transparent, rgba(0,0,0,0.78))',
-              color: 'white',
-              padding: '4px 8px',
-              fontSize: '12px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <span>{item.count} 个文件</span>
-            <span>{formatFileSize(item.size)}</span>
+          <div className="card-meta-overlay">
+            <span className="card-meta-left">
+              <span className="card-meta-icon" aria-hidden="true">
+                ▦
+              </span>
+              {item.count} 项
+            </span>
+            <span className="card-meta-right">{formatFileSize(item.size)}</span>
           </div>
         )}
         {!item.isDir && (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              background: 'linear-gradient(transparent, rgba(0,0,0,0.78))',
-              color: 'white',
-              padding: '4px 8px',
-              fontSize: '12px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <span>
-              {item.type === 'video' && item.playCount !== undefined && item.playCount > 0 && (
-                <>▶ {item.playCount}次 </>
+          <div className="card-meta-overlay">
+            <span className="card-meta-left">
+              {item.type === 'video' ? (
+                <>
+                  <span className="card-meta-pill">视频</span>
+                  {item.playCount !== undefined && item.playCount > 0 && (
+                    <span className="card-meta-plays">▶ {item.playCount}</span>
+                  )}
+                </>
+              ) : (
+                <span className="card-meta-pill card-meta-pill-muted">图片</span>
               )}
             </span>
-            <span>{formatFileSize(item.size)}</span>
+            <span className="card-meta-right">{formatFileSize(item.size)}</span>
           </div>
         )}
       </div>

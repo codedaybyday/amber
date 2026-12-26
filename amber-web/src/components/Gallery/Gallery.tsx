@@ -864,7 +864,7 @@ export default function Gallery({
 
   // Bottom padding: only when bar is visible
   const showBottomBar = effectiveDir || selectionMode;
-  const bottomPaddingHeight = showBottomBar ? (isMobile ? 52 : 60) : 0;
+  const bottomPaddingHeight = showBottomBar ? (isMobile ? 96 : 88) : 0;
 
   return (
     <div ref={galleryContainerRef}>
@@ -920,9 +920,11 @@ export default function Gallery({
           />
         )}
 
-        <div style={{ textAlign: 'center', padding: '12px' }}>
-          {loadingMore && <div className="loading">加载中…</div>}
-          {!hasMore && <div style={{ color: 'var(--color-text-secondary)' }}>没有更多内容</div>}
+        <div className="gallery-footer">
+          {loadingMore && <div className="gallery-status loading">加载中…</div>}
+          {!hasMore && dirItems.length > 0 && (
+            <div className="gallery-status gallery-end">— 已经到底了 —</div>
+          )}
           <div ref={sentinelRef} style={{ height: 1 }} />
         </div>
       </div>

@@ -1,5 +1,4 @@
 import { MediaItem } from './types';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 interface TabsProps {
   tab: 'all' | 'image' | 'video' | 'favorite';
@@ -41,96 +40,72 @@ export function Tabs({
   hasFolders,
   onSelectAll,
 }: TabsPropsExtended) {
-  const { isMobile } = useMediaQuery();
-
   return (
     <>
-      <div
-        className="tabs-container"
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 100,
-          background: 'var(--color-bg)',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-        }}
-      >
-        <div
-          className="tabs"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: isMobile ? '8px 16px' : '12px 16px',
-            flexWrap: 'wrap',
-            gap: '8px',
-          }}
-        >
-          <div className="tabs-button-wrap" style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+      <div className="tabs-container">
+        <div className="tabs">
+          <div className="tabs-button-wrap" role="tablist" aria-label="媒体类型">
             <button
+              role="tab"
+              aria-selected={tab === 'all'}
               className={`tab ${tab === 'all' ? 'active' : ''}`}
               onClick={() => setTab('all')}
-              style={{
-                fontSize: isMobile ? '12px' : '14px',
-                padding: isMobile ? '4px 8px' : '6px 12px',
-              }}
             >
               全部
             </button>
             <button
+              role="tab"
+              aria-selected={tab === 'image'}
               className={`tab ${tab === 'image' ? 'active' : ''}`}
               onClick={() => setTab('image')}
-              style={{
-                fontSize: isMobile ? '12px' : '14px',
-                padding: isMobile ? '4px 8px' : '6px 12px',
-              }}
             >
               图片
             </button>
             <button
+              role="tab"
+              aria-selected={tab === 'video'}
               className={`tab ${tab === 'video' ? 'active' : ''}`}
               onClick={() => setTab('video')}
-              style={{
-                fontSize: isMobile ? '12px' : '14px',
-                padding: isMobile ? '4px 8px' : '6px 12px',
-              }}
             >
               视频
             </button>
             <button
+              role="tab"
+              aria-selected={tab === 'favorite'}
               className={`tab ${tab === 'favorite' ? 'active' : ''}`}
               onClick={() => setTab('favorite')}
-              style={{
-                fontSize: isMobile ? '12px' : '14px',
-                padding: isMobile ? '4px 8px' : '6px 12px',
-              }}
             >
-              ⭐ 收藏
+              <span className="tab-star" aria-hidden="true">
+                ★
+              </span>
+              收藏
             </button>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
+          <div className="tabs-actions">
             {!effectiveDir && !selectionMode && (
-              <button
-                onClick={onToggleSelectionMode}
-                style={{
-                  fontSize: isMobile ? '12px' : '14px',
-                  padding: isMobile ? '4px 8px' : '6px 12px',
-                }}
-              >
-                □ 选择
+              <button className="toolbar-btn" onClick={onToggleSelectionMode} title="进入选择模式">
+                <span className="toolbar-btn-icon" aria-hidden="true">
+                  ◻
+                </span>
+                <span>选择</span>
               </button>
             )}
             {hasFolders !== false && (
               <button
+                className={`toolbar-btn ${groupByFolder ? '' : 'is-active'}`}
                 onClick={onToggleGroupByFolder}
-                style={{
-                  fontSize: isMobile ? '12px' : '14px',
-                  padding: isMobile ? '4px 8px' : '6px 12px',
-                }}
-                title={groupByFolder ? '切换到平铺文件视图' : '切换到文件夹聚合视图'}
+                title={
+                  groupByFolder
+                    ? '当前按文件夹聚合，点击切换为平铺文件'
+                    : '当前平铺文件，点击切换为文件夹聚合'
+                }
+                aria-pressed={!groupByFolder}
               >
-                {groupByFolder ? '📄 文件' : '📁 文件夹'}
+                <span className="toolbar-btn-icon" aria-hidden="true">
+                  {groupByFolder ? '▦' : '≣'}
+                </span>
+                <span>{groupByFolder ? '按文件夹' : '平铺文件'}</span>
               </button>
             )}
           </div>
@@ -139,157 +114,63 @@ export function Tabs({
 
       {/* 底部操作栏 — 仅在需要时显示，释放屏幕空间 */}
       {(effectiveDir || selectionMode) && (
-        <div
-          className="bottom-action-bar"
-          style={{
-            position: 'fixed',
-            bottom: isMobile ? 12 : 0,
-            left: isMobile ? 10 : 0,
-            right: isMobile ? 10 : 0,
-            zIndex: 99,
-            background: 'var(--color-bg-subtle)',
-            boxShadow: '0 -2px 8px rgba(0,0,0,0.12)',
-            padding: isMobile ? '8px 12px' : '12px 16px',
-            display: 'flex',
-            gap: '8px',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            borderTop: '1px solid var(--color-border)',
-            borderRadius: isMobile ? 14 : 0,
-            maxHeight: isMobile ? 'auto' : '60px',
-            overflow: 'auto',
-            userSelect: 'none',
-            WebkitUserSelect: 'none',
-            MozUserSelect: 'none',
-            msUserSelect: 'none',
-          }}
-        >
-          {effectiveDir && (
-            <>
-              <button
-                onClick={onGoBack}
-                style={{
-                  fontSize: isMobile ? '12px' : '14px',
-                  padding: isMobile ? '6px 12px' : '8px 16px',
-                  background: 'var(--color-primary)',
-                  color: '#0b0b10',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  flexShrink: 0,
-                }}
-              >
-                ← 返回
-              </button>
-              {singleSubdir && onFlattenDirectory && (
-                <button
-                  onClick={onFlattenDirectory}
-                  style={{
-                    fontSize: isMobile ? '12px' : '14px',
-                    padding: isMobile ? '6px 12px' : '8px 16px',
-                    background: 'var(--color-success)',
-                    color: '#0b0b10',
-                    border: 'none',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    fontWeight: '600',
-                    flexShrink: 0,
-                  }}
-                  title="将该目录中的文件移至上一级，并删除该目录"
-                >
-                  📁 打平
+        <div className="bottom-action-bar" role="region" aria-label="操作栏">
+          <div className="bottom-action-left">
+            {effectiveDir && (
+              <>
+                <button className="action-btn action-btn-primary" onClick={onGoBack}>
+                  <span aria-hidden="true">←</span>
+                  <span>返回上级</span>
                 </button>
-              )}
-            </>
-          )}
+                {singleSubdir && onFlattenDirectory && (
+                  <button
+                    className="action-btn action-btn-success"
+                    onClick={onFlattenDirectory}
+                    title="将该目录中的文件移至上一级，并删除该目录"
+                  >
+                    <span aria-hidden="true">⇵</span>
+                    <span>打平目录</span>
+                  </button>
+                )}
+              </>
+            )}
+            {selectionMode && (
+              <span className="selection-indicator" aria-live="polite">
+                {selectedCount > 0 ? `已选 ${selectedCount} 项` : '选择项目以操作'}
+              </span>
+            )}
+          </div>
 
-          <button
-            onClick={onToggleSelectionMode}
-            style={{
-              fontSize: isMobile ? '12px' : '14px',
-              padding: isMobile ? '6px 12px' : '8px 16px',
-              background: 'var(--color-bg-hover)',
-              color: 'var(--color-text)',
-              border: 'none',
-              borderRadius: '4px',
-              flexShrink: 0,
-            }}
-          >
-            {selectionMode ? '✓ 取消选择' : '□ 选择'}
-          </button>
-
-          {selectionMode && (
-            <>
-              <button
-                onClick={onSelectAll}
-                style={{
-                  fontSize: isMobile ? '12px' : '14px',
-                  padding: isMobile ? '6px 12px' : '8px 16px',
-                  background: 'var(--color-bg-hover)',
-                  color: 'var(--color-text)',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  fontWeight: '500',
-                  flexShrink: 0,
-                }}
-              >
-                ☐ 全选
-              </button>
-              {selectedCount === 1 && (
-                <button
-                  onClick={onRenameSelected}
-                  style={{
-                    fontSize: isMobile ? '12px' : '14px',
-                    padding: isMobile ? '6px 12px' : '8px 16px',
-                    background: 'var(--color-bg-hover)',
-                    color: 'var(--color-text)',
-                    border: 'none',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    fontWeight: '500',
-                    flexShrink: 0,
-                  }}
-                >
-                  ✎ 重命名
+          <div className="bottom-action-right">
+            {selectionMode && (
+              <>
+                <button className="action-btn action-btn-ghost" onClick={onSelectAll}>
+                  全选
                 </button>
-              )}
-              <button
-                disabled={selectedCount === 0}
-                onClick={onDeleteSelected}
-                style={{
-                  fontSize: isMobile ? '12px' : '14px',
-                  padding: isMobile ? '6px 12px' : '8px 16px',
-                  background:
-                    selectedCount > 0 ? 'var(--color-danger)' : 'rgba(255, 255, 255, 0.08)',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: selectedCount > 0 ? 'pointer' : 'not-allowed',
-                  fontWeight: '500',
-                  flexShrink: 0,
-                }}
-              >
-                删除 ({selectedCount})
+                {selectedCount === 1 && (
+                  <button className="action-btn action-btn-ghost" onClick={onRenameSelected}>
+                    重命名
+                  </button>
+                )}
+                <button
+                  className="action-btn action-btn-danger"
+                  disabled={selectedCount === 0}
+                  onClick={onDeleteSelected}
+                >
+                  删除{selectedCount > 0 ? ` (${selectedCount})` : ''}
+                </button>
+                <button className="action-btn action-btn-ghost" onClick={onClearSelection}>
+                  取消
+                </button>
+              </>
+            )}
+            {!selectionMode && effectiveDir && (
+              <button className="action-btn action-btn-ghost" onClick={onToggleSelectionMode}>
+                <span aria-hidden="true">◻</span>
+                <span>选择</span>
               </button>
-              <button
-                onClick={onClearSelection}
-                style={{
-                  fontSize: isMobile ? '12px' : '14px',
-                  padding: isMobile ? '6px 12px' : '8px 16px',
-                  background: 'var(--color-bg-hover)',
-                  color: 'var(--color-text)',
-                  border: 'none',
-                  borderRadius: '4px',
-                  flexShrink: 0,
-                }}
-              >
-                全不选
-              </button>
-            </>
-          )}
+            )}
+          </div>
         </div>
       )}
     </>
