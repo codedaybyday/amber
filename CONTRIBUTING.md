@@ -23,23 +23,23 @@
 
    ```bash
    git clone <repository>
-   cd tv-server
+   cd amber
    pnpm install -w
-   pnpm -C server-v2 exec prisma generate
+   pnpm -C amber-server exec prisma generate
    ```
 
 3. **配置环境变量**
 
    ```bash
-   cp server-v2/.env.example server-v2/.env
-   # 编辑 server-v2/.env：MEDIA_ROOT / ACCESS_PASSWORD / DATABASE_URL
+   cp amber-server/.env.example amber-server/.env
+   # 编辑 amber-server/.env：MEDIA_ROOT / ACCESS_PASSWORD / DATABASE_URL
    ```
 
 4. **启动开发环境**
 
    ```bash
    pnpm run dev
-   # 或分别启动（后端为 NestJS，server-v2）：
+   # 或分别启动（后端为 NestJS，amber-server）：
    pnpm run dev:server  # 终端 1（:4000）
    pnpm run dev:client  # 终端 2（:5173）
    ```
@@ -273,8 +273,8 @@ Closes #123
 
 ### 编写测试
 
-- 前端（Vitest）：`client/src/**/*.test.ts(x)` 或 `client/src/__tests__/`
-- 后端（Jest）：`server-v2/src/**/*.spec.ts`
+- 前端（Vitest）：`amber-web/src/**/*.test.ts(x)` 或 `amber-web/src/__tests__/`
+- 后端（Jest）：`amber-server/src/**/*.spec.ts`
 
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
@@ -346,7 +346,7 @@ pnpm add package-name
 
 # 或特定包中
 pnpm -C client add package-name
-pnpm -C server-v2 add package-name
+pnpm -C amber-server add package-name
 ```
 
 ### Q: 如何运行特定的测试？

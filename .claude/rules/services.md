@@ -1,7 +1,7 @@
 ---
 alwaysApply: false
-description: 服务层编写规范 — 编辑 server-v2/src/modules/*/*.service.ts 与 common/utils 时生效
-paths: server-v2/src/modules/**/*.service.ts
+description: 服务层编写规范 — 编辑 amber-server/src/modules/*/*.service.ts 与 common/utils 时生效
+paths: amber-server/src/modules/**/*.service.ts
 ---
 
 # 服务层规范（NestJS）

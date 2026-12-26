@@ -49,7 +49,7 @@ async function bootstrap() {
     }),
   );
 
-  // 开发环境把页面请求反代到 Vite；生产环境由 ServeStaticModule 直出 client/dist
+  // 开发环境把页面请求反代到 Vite；生产环境由 ServeStaticModule 直出 amber-web/dist
   if (process.env.NODE_ENV !== 'production') {
     const clientUrl = process.env.DEV_CLIENT_URL ?? 'http://127.0.0.1:5173';
     app.use(

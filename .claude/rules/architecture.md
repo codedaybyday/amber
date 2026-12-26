@@ -7,7 +7,7 @@ description: 系统架构总览 — 分层结构、鉴权、缓存体系、数�
 ## 分层结构
 
 ```
-client/ (React 18 + Vite)           server-v2/ (NestJS 11 + Prisma 7)
+amber-web/ (React 18 + Vite)           amber-server/ (NestJS 11 + Prisma 7)
 ├── Gallery/                        ├── main.ts          ← bootstrap：cookieParser / api 前缀 / ValidationPipe / dev 反代
 │   ├── Gallery.tsx (主控)          ├── app.module.ts    ← Config / ServeStatic / APP_GUARD 装配
 │   ├── FileCard.tsx                ├── config/          ← app.config.ts（registerAs('app')）/ env.validation.ts（Joi）

@@ -1,7 +1,7 @@
 ---
 alwaysApply: false
-description: API 路由编写规范 — 编辑 server-v2/src/modules/ 下 controller/dto 时生效
-paths: server-v2/src/modules/**
+description: API 路由编写规范 — 编辑 amber-server/src/modules/ 下 controller/dto 时生效
+paths: amber-server/src/modules/**
 ---
 
 # API 路由规范（NestJS）

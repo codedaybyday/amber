@@ -1,7 +1,7 @@
 ---
 alwaysApply: false
-description: React 组件编写规范 — 编辑 client/src/components/ 下文件时生效
-paths: client/src/components/**
+description: React 组件编写规范 — 编辑 amber-web/src/components/ 下文件时生效
+paths: amber-web/src/components/**
 ---
 
 # React 组件规范
@@ -35,11 +35,11 @@ App.tsx (BrowserRouter + query params)
 
 ## 新建组件
 
-1. 文件放 `client/src/components/`，文件名 kebab-case
+1. 文件放 `amber-web/src/components/`，文件名 kebab-case
 2. 组件函数 PascalCase，默认导出
 3. Props 类型内联定义（不单独导出，除非被多处引用）
 4. 样式用 inline `style` 对象，不引入 CSS modules 或 styled-components
-5. 如需共享逻辑，抽取到 `client/src/hooks/`
+5. 如需共享逻辑，抽取到 `amber-web/src/hooks/`
 
 ## Modal 视频播放
 

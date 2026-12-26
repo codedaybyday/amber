@@ -4,7 +4,7 @@ pnpm-lock.yaml
 
 # Build outputs
 dist/
-client/dist/
+amber-web/dist/
 *.tsbuildinfo
 
 # Environment variables
@@ -12,12 +12,12 @@ client/dist/
 .env.local
 .env.*.local
 
-# Server cache (server-v2 运行时数据，见 config/app.config.ts)
-server-v2/.thumbs/
-server-v2/.trash/
-server-v2/.transcode/
-server-v2/.metadata.json
-server-v2/.playback.json
+# Server cache (amber-server 运行时数据，见 config/app.config.ts)
+amber-server/.thumbs/
+amber-server/.trash/
+amber-server/.transcode/
+amber-server/.metadata.json
+amber-server/.playback.json
 
 # 运行时落在仓库根目录的元数据（thumbDir / metadataFile 由 __dirname 计算）
 .thumbs/
@@ -26,7 +26,7 @@ server-v2/.playback.json
 .playback.json
 
 # Prisma 生成产物
-server-v2/generated/
+amber-server/generated/
 
 # IDE
 .vscode/

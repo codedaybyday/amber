@@ -1,17 +1,17 @@
 {
-  "client/**/*.{ts,tsx}": [
-    "pnpm -C client exec eslint --fix",
-    "pnpm -C client exec prettier --write"
+  "amber-web/**/*.{ts,tsx}": [
+    "pnpm -C amber-web exec eslint --fix",
+    "pnpm -C amber-web exec prettier --write"
   ],
-  "client/**/*.{json,css}": [
-    "pnpm -C client exec prettier --write"
+  "amber-web/**/*.{json,css}": [
+    "pnpm -C amber-web exec prettier --write"
   ],
-  "server-v2/**/*.ts": [
-    "pnpm -C server-v2 exec eslint --fix",
-    "pnpm -C server-v2 exec prettier --write"
+  "amber-server/**/*.ts": [
+    "pnpm -C amber-server exec eslint --fix",
+    "pnpm -C amber-server exec prettier --write"
   ],
-  "server-v2/**/*.{json,css}": [
-    "pnpm -C server-v2 exec prettier --write"
+  "amber-server/**/*.{json,css}": [
+    "pnpm -C amber-server exec prettier --write"
   ],
   "*.js": [
     "prettier --write"

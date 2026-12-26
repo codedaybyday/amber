@@ -1,6 +1,6 @@
 # 📚 项目文档索引
 
-> 当前后端为 **server-v2（NestJS 11）**；Express 版 `server/` 已于 2026-11 删除（git 标签 `archive/express-server`）。下表标注「历史（Express 版）」的文档描述的是已移除的实现，仅作记录。
+> 当前后端为 **amber-server（NestJS 11）**；Express 版 `server/` 已于 2026-11 删除（git 标签 `archive/express-server`）。下表标注「历史（Express 版）」的文档描述的是已移除的实现，仅作记录。
 
 ## 🚀 快速开始
 
@@ -20,7 +20,7 @@
 | [.claude/rules/services.md](../.claude/rules/services.md) | 服务层与扫描/缩略图规范 |
 | [.claude/rules/react-components.md](../.claude/rules/react-components.md) | 前端组件规范 |
 | [.claude/rules/coding-conventions.md](../.claude/rules/coding-conventions.md) | 全局编码规范 |
-| [server-v2/README.md](../server-v2/README.md) | 后端模块与端点说明 |
+| [amber-server/README.md](../amber-server/README.md) | 后端模块与端点说明 |
 
 ## 🛠️ 工具与指南
 

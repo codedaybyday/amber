@@ -33,7 +33,15 @@ function appConfigFactory() {
     mediaTrash:
       process.env.MEDIA_TRASH ||
       path.join(__dirname, '..', '..', '..', '.trash'),
-    clientRoot: path.join(__dirname, '..', '..', '..', '..', 'client', 'dist'),
+    clientRoot: path.join(
+      __dirname,
+      '..',
+      '..',
+      '..',
+      '..',
+      'amber-web',
+      'dist',
+    ),
     thumbDir: path.join(__dirname, '..', '..', '..', '.thumbs'),
     metadataFile: path.join(__dirname, '..', '..', '..', '.metadata.json'),
 

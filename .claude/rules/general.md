@@ -21,16 +21,16 @@ description: 项目通用规范 — 语言与文档、编码与格式化、依�
 
 ## 2. 编码与格式化
 
-- **统一使用分号**（`semi: true`）、单引号、2 空格缩进；client `printWidth: 100`，server-v2 沿用 Prettier 默认值。配置位于 `client/.eslintrc.json`、`client/.prettierrc.json`、`server-v2/eslint.config.mjs`、`server-v2/.prettierrc`。
+- **统一使用分号**（`semi: true`）、单引号、2 空格缩进；client `printWidth: 100`，amber-server 沿用 Prettier 默认值。配置位于 `amber-web/.eslintrc.json`、`amber-web/.prettierrc.json`、`amber-server/eslint.config.mjs`、`amber-server/.prettierrc`。
 - TypeScript `strict: true`；禁止 `any`、`@ts-ignore`、`as` 绕过类型检查；跨文件类型优先 `type` 导出。
 - 命名与组件/Hooks 风格遵循 [coding-conventions.md](coding-conventions.md) 与 [react-components.md](react-components.md)。
 - **先格式化再提交**：`pnpm lint:fix` + `pnpm format`；ESLint **0 error** 是硬要求，warning 须评估，新代码不得刻意新增 warning（未用变量、无意义 `console`、`any`、空 catch 块等）。
-- CSS 视觉 token 收敛在 `client/src/styles.css` 的 `:root`，组件样式沿用 inline style + 全局 CSS，不引入 CSS Modules / styled-components / Tailwind；移动端沿用 `--breakpoint-mobile: 700px`。
+- CSS 视觉 token 收敛在 `amber-web/src/styles.css` 的 `:root`，组件样式沿用 inline style + 全局 CSS，不引入 CSS Modules / styled-components / Tailwind；移动端沿用 `--breakpoint-mobile: 700px`。
 
 ## 3. 依赖与工具链
 
-- **只用 pnpm**（当前 `pnpm@8.12.0`），禁止 `npm` / `yarn`；工作区包含 `client/` 与 `server-v2/`，根目录安装使用 `pnpm install -w`。
-- 修改 Prisma schema 后执行 `pnpm -C server-v2 exec prisma generate`；生成产物不入库。
+- **只用 pnpm**（当前 `pnpm@8.12.0`），禁止 `npm` / `yarn`；工作区包含 `amber-web/` 与 `amber-server/`，根目录安装使用 `pnpm install -w`。
+- 修改 Prisma schema 后执行 `pnpm -C amber-server exec prisma generate`；生成产物不入库。
 - 环境变量只放 `.env`（已忽略），模板维护在 `.env.example`；启动前用 `pnpm validate` 自检。
 
 ## 4. Git 分支与提交
@@ -48,12 +48,12 @@ description: 项目通用规范 — 语言与文档、编码与格式化、依�
 | 检查 | 命令 | 要求 |
 |---|---|---|
 | Lint | `pnpm lint` | 前后端均 0 error |
-| 测试 | `pnpm test` | client Vitest + server-v2 Jest 全绿 |
-| 构建 | `pnpm build` | client Vite + server-v2 Nest 构建通过 |
+| 测试 | `pnpm test` | client Vitest + amber-server Jest 全绿 |
+| 构建 | `pnpm build` | client Vite + amber-server Nest 构建通过 |
 | 类型检查 | `pnpm type-check` | 前后端均 0 error |
 | 环境自检 | `pnpm validate` | 配置齐全 |
 
-- 测试位置：前端 `client/src/**/*.test.ts(x)`（Vitest），后端 `server-v2/src/**/*.spec.ts`（Jest）。
+- 测试位置：前端 `amber-web/src/**/*.test.ts(x)`（Vitest），后端 `amber-server/src/**/*.spec.ts`（Jest）。
 - 新增功能、bug 修复与行为变更需补测试；纯 CSS/视觉改动可偏离 TDD，但须说明替代验证方式（现有测试回归 + 构建 + 桌面 / 375px 移动端 / 全屏态视觉抽查），参考 `docs/superpowers/plans/2026-11-28-dark-cinema-theme.md`。
 - 不提交调试日志、临时 `console.log` 或注释掉的实验代码；提交前确认 `git diff --check` 无空白错误。
 

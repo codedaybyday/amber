@@ -1,8 +1,8 @@
 # Server v2 — NestJS 后端
 
-`tv-server` 的**唯一后端**，基于 [NestJS](https://nestjs.com/) 11 + TypeScript（strict）。原 Express 版（`server/`）已于 2026-11 删除，代码可从 git 标签 `archive/express-server` 找回；前端 `client` 已固定对接本服务（`client/src/lib/api.ts` 中 `v2 = true`）。
+`琥珀 Amber` 的后端（amber-server），基于 [NestJS](https://nestjs.com/) 11 + TypeScript（strict）。原 Express 版（`server/`）已于 2026-11 删除，代码可从 git 标签 `archive/express-server` 找回；前端 `amber-web` 已固定对接本服务（`amber-web/src/lib/api.ts` 中 `v2 = true`）。
 
-> 端口 `4000`。生产构建输出到 `server-v2/dist/`；`NODE_ENV=production` 时额外托管 `client/dist`。
+> 端口 `4000`。生产构建输出到 `amber-server/dist/`；`NODE_ENV=production` 时额外托管 `amber-web/dist`。
 
 ## 技术栈
 
@@ -55,7 +55,7 @@ src/
 | serveRoot | 目录 | 说明 |
 |-----------|------|------|
 | `/media-files` | `MEDIA_ROOT` | 媒体文件，`Cache-Control: public, max-age=86400` |
-| `''` | `client/dist` | 前端构建产物，`exclude: ['/api{*path}']` 避免覆盖 API |
+| `''` | `amber-web/dist` | 前端构建产物，`exclude: ['/api{*path}']` 避免覆盖 API |
 
 > 注意：媒体静态前缀是 **`/media-files`**（前端已按此适配）。
 
@@ -86,7 +86,7 @@ src/
 
 ## 配置（环境变量）
 
-读取 `server-v2/.env`（`envFilePath: ['.env']`，相对启动目录），启动时经 Joi 校验。
+读取 `amber-server/.env`（`envFilePath: ['.env']`，相对启动目录），启动时经 Joi 校验。
 
 | 变量 | 必填 | 默认 | 说明 |
 |------|------|------|------|
@@ -96,24 +96,24 @@ src/
 | `MEDIA_TRASH` | | `<仓库根>/.trash` | 回收站目录（当前删除路径未使用） |
 | `PORT` | | `4000` | 后端端口 |
 | `SESSION_SECRET` | | 每次启动随机 | JWT 签名密钥 |
-| `NODE_ENV` | | `development` | `production` 时托管 `client/dist` |
+| `NODE_ENV` | | `development` | `production` 时托管 `amber-web/dist` |
 
-复制模板：`cp server-v2/.env.example server-v2/.env`。
+复制模板：`cp amber-server/.env.example amber-server/.env`。
 
 ## 常用命令
 
 ```bash
-pnpm -C server-v2 install     # 安装依赖（或根目录 pnpm install -w）
+pnpm -C amber-server install     # 安装依赖（或根目录 pnpm install -w）
 pnpm run dev:server           # 启动（nest start），监听 4000
-pnpm -C server-v2 start:dev   # watch 模式
-pnpm -C server-v2 build       # 编译到 dist/
-pnpm -C server-v2 start:prod  # 运行 dist/main（生产）
-pnpm -C server-v2 lint        # ESLint
-pnpm -C server-v2 lint:fix    # ESLint 自动修复
-pnpm -C server-v2 type-check  # tsc --noEmit
-pnpm -C server-v2 format      # Prettier
-pnpm -C server-v2 test        # Jest 单元测试
-pnpm -C server-v2 test:e2e    # Jest e2e
+pnpm -C amber-server start:dev   # watch 模式
+pnpm -C amber-server build       # 编译到 dist/
+pnpm -C amber-server start:prod  # 运行 dist/main（生产）
+pnpm -C amber-server lint        # ESLint
+pnpm -C amber-server lint:fix    # ESLint 自动修复
+pnpm -C amber-server type-check  # tsc --noEmit
+pnpm -C amber-server format      # Prettier
+pnpm -C amber-server test        # Jest 单元测试
+pnpm -C amber-server test:e2e    # Jest e2e
 ```
 
 ## 与已归档 Express 版的关系

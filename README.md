@@ -2,7 +2,7 @@
 
 琥珀（Amber）是一个极简的本地私人媒体库应用：后端递归扫描本地目录，通过 HTTP 提供图片/视频与缩略图；前端提供瀑布流画廊、无限滚动、文件夹导航与全屏查看器。没有业务数据库，文件系统就是数据源（收藏与播放统计落 JSON 文件）。
 
-> **架构变更说明（2026-11）**：原 Express 版后端 `server/` 已删除，仓库只保留 NestJS 版 `server-v2/`。历史代码可通过归档标签 `archive/express-server` 找回：`git checkout archive/express-server -- server`。
+> **架构变更说明（2026-11）**：原 Express 版后端 `server/` 已删除，仓库只保留 NestJS 版 `amber-server/`。历史代码可通过归档标签 `archive/express-server` 找回：`git checkout archive/express-server -- server`。
 
 ## 架构概览
 
@@ -10,10 +10,10 @@ pnpm workspace monorepo，两个包：
 
 | 包 | 技术栈 | 说明 |
 |----|--------|------|
-| `server-v2/` | NestJS 11 + TypeScript(strict) + Prisma 7 | 唯一的后端，监听 `4000` |
-| `client/` | React 18 + Vite 5 + TypeScript + Zustand | 前端画廊，`5173`；生产构建后由后端托管 |
+| `amber-server/` | NestJS 11 + TypeScript(strict) + Prisma 7 | 唯一的后端，监听 `4000` |
+| `amber-web/` | React 18 + Vite 5 + TypeScript + Zustand | 前端画廊，`5173`；生产构建后由后端托管 |
 
-前端已完全对接 v2 接口（`client/src/lib/api.ts` 中 `v2 = true`），媒体静态前缀为 **`/media-files`**（旧的 `/media` 已随 Express 版移除）。
+前端已完全对接 v2 接口（`amber-web/src/lib/api.ts` 中 `v2 = true`），媒体静态前缀为 **`/media-files`**（旧的 `/media` 已随 Express 版移除）。
 
 ## 功能特性
 
@@ -32,14 +32,14 @@ pnpm workspace monorepo，两个包：
 
 - Node.js >= 18（推荐 20.x）
 - pnpm >= 8.12
-- PostgreSQL（server-v2 启动时 Prisma 会连接；当前数据库尚未承载业务数据，但连接是启动前置条件）
+- PostgreSQL（amber-server 启动时 Prisma 会连接；当前数据库尚未承载业务数据，但连接是启动前置条件）
 
 ### 安装与配置
 
 ```bash
-cp server-v2/.env.example server-v2/.env   # 填 MEDIA_ROOT / ACCESS_PASSWORD / DATABASE_URL
+cp amber-server/.env.example amber-server/.env   # 填 MEDIA_ROOT / ACCESS_PASSWORD / DATABASE_URL
 pnpm install -w                            # 安装 workspace 依赖
-pnpm -C server-v2 exec prisma generate     # 生成 Prisma Client（首次或 schema 变更后）
+pnpm -C amber-server exec prisma generate     # 生成 Prisma Client（首次或 schema 变更后）
 pnpm validate                              # 环境自检
 ```
 
@@ -59,13 +59,13 @@ pnpm run dev:client       # 仅前端
 ### 生产
 
 ```bash
-pnpm build     # client/dist + server-v2/dist
-pnpm start     # node server-v2/dist/main
+pnpm build     # amber-web/dist + amber-server/dist
+pnpm start     # node amber-server/dist/main
 ```
 
-`NODE_ENV=production` 时 `ServeStaticModule` 会把 `client/dist` 挂到 `/`（排除 `/api{*path}`）。
+`NODE_ENV=production` 时 `ServeStaticModule` 会把 `amber-web/dist` 挂到 `/`（排除 `/api{*path}`）。
 
-## 配置（server-v2/.env）
+## 配置（amber-server/.env）
 
 | 变量 | 必填 | 默认 | 说明 |
 |------|------|------|------|
@@ -77,13 +77,13 @@ pnpm start     # node server-v2/dist/main
 | `SESSION_SECRET` | | 每次启动随机 | JWT 签名密钥；未配置时重启会使旧 cookie 失效 |
 | `NODE_ENV` | | `development` | 生产环境额外托管前端静态资源 |
 
-配置读取：`ConfigModule.forRoot({ envFilePath: ['.env'], load: [appConfig] })`，业务侧通过 `@Inject(appConfig.KEY)` 使用。**`.env` 相对启动目录**，所以要用 `pnpm -C server-v2 start` 这种方式启动。
+配置读取：`ConfigModule.forRoot({ envFilePath: ['.env'], load: [appConfig] })`，业务侧通过 `@Inject(appConfig.KEY)` 使用。**`.env` 相对启动目录**，所以要用 `pnpm -C amber-server start` 这种方式启动。
 
 ## 目录结构
 
 ```
-tv-server/
-├── server-v2/                  # NestJS 后端（唯一）
+amber/
+├── amber-server/                  # NestJS 后端（唯一）
 │   ├── prisma/                 # schema（当前仍是脚手架 User/Post 模板）
 │   ├── src/
 │   │   ├── main.ts             # bootstrap：cookieParser / 全局前缀 api / ValidationPipe / dev 反代
@@ -91,7 +91,7 @@ tv-server/
 │   │   ├── config/             # app.config.ts（类型化配置）+ env.validation.ts（Joi）
 │   │   ├── common/             # guards/auth.guard.ts、utils/media-scan.util.ts、utils/trash.util.ts
 │   │   └── modules/            # auth / list / list-item / media / favorites / playback / prisma
-├── client/                     # React 前端
+├── amber-web/                     # React 前端
 │   └── src/
 │       ├── components/         # Gallery / Modal / ImageViewer / Login / Toast / RenameDialog …
 │       ├── lib/api.ts          # 接口地址（v2）
@@ -125,7 +125,7 @@ tv-server/
 |------|------|-----|------|
 | 文件列表 | `common/utils/media-scan.util.ts` 模块级 `cachedFiles` | 5 min（`fileCacheTTL`） | 过期自动 / 变更操作后 `clearFileCache()` |
 | 收藏元数据 | `FavoritesService.cachedMetadata` → 根目录 `.metadata.json` | 手动 | 写盘后仍用内存副本；无自动失效 |
-| 播放统计 | `PlaybackService` → `server-v2/src/.playback.json`（dev）/ `server-v2/dist/.playback.json`（prod） | 手动 | 当前前端已关闭上报 |
+| 播放统计 | `PlaybackService` → `amber-server/src/.playback.json`（dev）/ `amber-server/dist/.playback.json`（prod） | 手动 | 当前前端已关闭上报 |
 | 缩略图 | 根目录 `.thumbs/`（`app.config.thumbDir`） | 永不过期 | 无清理机制 |
 
 ## 安全要点
@@ -148,7 +148,7 @@ tv-server/
 7. **dev 代理与 Vite 代理硬编码 `192.168.1.101`**；且后端代理在 production 也挂载。
 8. **播放统计文件路径依赖 `__dirname`**：源码运行与编译运行落到不同目录（`src/.playback.json` vs `dist/.playback.json`）。
 9. **缩略图无并发限制、无淘汰**；扫描为串行 `fs.stat`，大库首次请求较慢。
-10. **测试覆盖薄弱**：仅 client 3 个测试文件 + server-v2 脚手架 spec，核心 service 无单测。
+10. **测试覆盖薄弱**：仅 client 3 个测试文件 + amber-server 脚手架 spec，核心 service 无单测。
 
 ## 常用命令
 
