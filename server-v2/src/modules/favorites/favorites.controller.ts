@@ -1,11 +1,11 @@
 import fs from 'fs-extra';
 import {
+  BadRequestException,
   Controller,
   Post,
   Body,
   Inject,
-  HttpException,
-  HttpStatus,
+  NotFoundException,
 } from '@nestjs/common';
 import { FavoritesService } from './favorites.service';
 import { FavoriteDto } from './dto';
@@ -19,19 +19,21 @@ export class FavoriteController {
     private favService: FavoritesService,
     @Inject(appConfig.KEY) private cfg: ConfigType<typeof appConfig>,
   ) {}
-  // 添加收藏
+
   @Post()
   async addOrRemove(@Body() body: FavoriteDto) {
     const { path: relativePath, isFavorite } = body;
 
     const abs = safeResolveRel(this.cfg.mediaRoot!, String(relativePath));
-    const stat = await fs.stat(abs);
+    let stat: fs.Stats;
+    try {
+      stat = await fs.stat(abs);
+    } catch {
+      throw new NotFoundException('path not found');
+    }
 
     if (!stat.isFile() && !stat.isDirectory()) {
-      return new HttpException(
-        'path is neither a file nor directory',
-        HttpStatus.BAD_REQUEST,
-      );
+      throw new BadRequestException('path is neither a file nor directory');
     }
 
     const metadata = await this.favService.getCachedMetadata();

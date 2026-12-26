@@ -14,7 +14,6 @@ import { FavoritesModule } from './modules/favorites/favorites.module';
 import { ListItemModule } from './modules/list-item/list-Item.module';
 import { AuthGuard } from './common/guards/auth.guard';
 import { PrismaModule } from './modules/prisma/prisma.module';
-import type { Response } from 'express';
 
 @Module({
   imports: [
@@ -28,28 +27,6 @@ import type { Response } from 'express';
         abortEarly: true, // 校验失败直接终止启动
       },
       load: [appConfig], // 加载我们类型化配置工厂
-    }),
-    // media-files 媒体静态
-    ServeStaticModule.forRootAsync({
-      useFactory: (configService: ConfigService) => {
-        const mediaDir = configService.get<string>('app.mediaRoot');
-        return [
-          {
-            rootPath: mediaDir!,
-            serveRoot: '/media-files',
-            staticOptions: {
-              setHeaders(res) {
-                (res as Response).setHeader(
-                  'Cache-Control',
-                  'public, max-age=86400',
-                );
-              },
-            },
-          },
-        ];
-      },
-      inject: [ConfigService],
-      imports: [ConfigModule],
     }),
     // !! 下面不能单独提取出来作为变量
     ...(process.env.NODE_ENV === 'production'

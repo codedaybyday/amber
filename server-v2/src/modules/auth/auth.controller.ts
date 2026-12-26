@@ -21,20 +21,28 @@ export class AuthController {
     @Body('password') password: string,
     @Res({ passthrough: true }) res: Response,
   ) {
-    // 1. 请求体获取密码
-    // 2. 密码和内置的密码比较
-    // 3. 相等的话比较cookie值
     if (!this.authServide.passwordMatches(password)) {
       return { error: { code: 'INVALID_PASSWORD', message: '密码错误' } };
     }
     const token = this.authServide.getToken();
-    // 种入 cookie
     res.cookie(AUTH_COOKIE, token, {
       httpOnly: true,
       sameSite: 'lax',
       path: '/',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
+    return { ok: true };
+  }
+
+  @Public()
+  @Post('logout')
+  logout(@Res({ passthrough: true }) res: Response) {
+    res.clearCookie(AUTH_COOKIE, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+    });
     return { ok: true };
   }
 

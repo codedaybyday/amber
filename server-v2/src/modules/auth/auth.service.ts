@@ -18,20 +18,23 @@ export class AuthService {
   }
 
   passwordMatches(password?: string) {
-    // 比较密码，目前密码是保存在配置文件中
-    if (!this._passwordMatches(password!, this.cfg.accessPassword!)) {
+    if (
+      typeof password !== 'string' ||
+      typeof this.cfg.accessPassword !== 'string'
+    ) {
       return false;
     }
-
-    return true;
+    return this._passwordMatches(password, this.cfg.accessPassword);
   }
 
   getToken() {
-    return jwt.sign({}, this.cfg.sessionSecret);
+    return jwt.sign({ sub: 'owner' }, this.cfg.sessionSecret, {
+      expiresIn: '7d',
+    });
   }
 
   check(token?: string) {
-    if (!token) {
+    if (!token || typeof token !== 'string') {
       return false;
     }
     try {

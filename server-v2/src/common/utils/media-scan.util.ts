@@ -131,10 +131,24 @@ export function clearFileCache() {
  * @returns {string} Absolute path
  */
 export function safeResolveRel(mediaRoot: string, rel: string) {
+  if (!mediaRoot || typeof mediaRoot !== 'string') {
+    throw new Error('invalid media root');
+  }
   if (!rel || typeof rel !== 'string') throw new Error('missing path');
+
+  const root = path.resolve(mediaRoot);
   // NOTE: Callers pass already-decoded paths (from req.body JSON or locally constructed).
   // Calling decodeURIComponent here would corrupt paths containing literal %XX sequences.
-  const abs = path.normalize(path.join(mediaRoot, rel));
-  if (!abs.startsWith(mediaRoot)) throw new Error('invalid path');
+  const abs = path.resolve(root, rel);
+  const relative = path.relative(root, abs);
+
+  // Allow the root itself (empty relative) and any descendant path.
+  if (
+    relative !== '' &&
+    (relative.startsWith('..') || path.isAbsolute(relative))
+  ) {
+    throw new Error('invalid path');
+  }
+
   return abs;
 }

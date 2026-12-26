@@ -1,42 +1,47 @@
 import path from 'path';
 import fs from 'fs-extra';
-import appConfig from '../../config/app.config';
+
+type TrashOptions = {
+  mediaRoot: string;
+  mediaTrash: string;
+};
 
 /**
  * Move a file or directory to the trash directory.
  * Handles cross-device moves via copy+delete fallback.
- *
- * @param {string} absPath - Absolute path to the file/directory
- * @returns {Promise<string>} Final destination path in trash
  */
-export async function moveToTrash(absPath: string) {
-  // ! 这里要执行一下，要放在运行时，如果在文件的最开头会获取后不到，因为那会还没有注入到 ConfigModule
-  const cfg = appConfig();
-  console.log('from', cfg.mediaRoot);
-  const rel = path.relative(cfg.mediaRoot!, absPath);
-  const dest = path.join(cfg.mediaTrash, rel);
+export async function moveToTrash(absPath: string, opts: TrashOptions) {
+  const mediaRoot = path.resolve(opts.mediaRoot);
+  const mediaTrash = path.resolve(opts.mediaTrash);
+  const abs = path.resolve(absPath);
+  const rel = path.relative(mediaRoot, abs);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error('invalid trash source path');
+  }
+
+  const dest = path.join(mediaTrash, rel);
   await fs.mkdir(path.dirname(dest), { recursive: true });
 
   let finalDest = dest;
-  if (fs.existsSync(finalDest)) {
+  if (await fs.pathExists(finalDest)) {
     const ts = Date.now();
     const ext = path.extname(finalDest);
-    finalDest = finalDest.replace(new RegExp(`${ext}$`), `.${ts}${ext}`);
+    const base = ext ? finalDest.slice(0, -ext.length) : finalDest;
+    finalDest = `${base}.${ts}${ext}`;
   }
 
   try {
-    console.log('moveToTrash', absPath, finalDest);
-    await fs.rename(absPath, finalDest);
+    await fs.rename(abs, finalDest);
   } catch (err: unknown) {
     // Cross-device fallback
-    if ((err as NodeJS.ErrnoException).code! === 'EXDEV') {
-      const stat = await fs.stat(absPath);
+    if ((err as NodeJS.ErrnoException).code === 'EXDEV') {
+      const stat = await fs.stat(abs);
       if (stat.isDirectory()) {
-        await fs.copy(absPath, finalDest);
-        await fs.rm(absPath, { recursive: true });
+        await fs.copy(abs, finalDest);
+        await fs.rm(abs, { recursive: true });
       } else {
-        await fs.copyFile(absPath, finalDest);
-        await fs.unlink(absPath);
+        await fs.copyFile(abs, finalDest);
+        await fs.unlink(abs);
       }
     } else {
       throw err;
@@ -46,16 +51,6 @@ export async function moveToTrash(absPath: string) {
   return finalDest;
 }
 
-/**
- * Ensure trash directory exists.
- * @returns {Promise<void>}
- */
-export async function ensureTrashDir() {
-  const cfg = appConfig();
-  try {
-    await fs.mkdir(cfg.mediaTrash, { recursive: true });
-  } catch (e) {
-    console.log('[ensureTrashDir]:', e);
-    /* ignore */
-  }
+export async function ensureTrashDir(mediaTrash: string) {
+  await fs.mkdir(path.resolve(mediaTrash), { recursive: true });
 }
