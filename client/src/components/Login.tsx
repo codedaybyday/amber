@@ -25,8 +25,34 @@ export default function Login() {
   return (
     <div className="login-container">
       <form className="login-form" onSubmit={handleSubmit}>
-        <h1 className="login-title">📺 媒体浏览器</h1>
-        <p className="login-subtitle">登录后浏览你的媒体库</p>
+        <div className="login-brand">
+          <span className="login-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none">
+              <rect
+                x="2.5"
+                y="3.5"
+                width="19"
+                height="17"
+                rx="5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <rect
+                x="5.5"
+                y="7"
+                width="13"
+                height="8.5"
+                rx="2.5"
+                fill="currentColor"
+                fillOpacity="0.12"
+              />
+              <path d="M10 14.2 14 11.2 10 8.2v6Z" fill="currentColor" />
+            </svg>
+          </span>
+          <p className="login-brand-kicker">Amber</p>
+        </div>
+        <h1 className="login-title">琥珀</h1>
+        <p className="login-subtitle">输入密码，进入你的收藏</p>
 
         <label className="login-label" htmlFor="login-password">
           访问密码

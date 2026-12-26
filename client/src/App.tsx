@@ -29,7 +29,7 @@ function AppContent() {
   }
 
   if (authenticated === null) {
-    return <div className="app-loading">加载中…</div>;
+    return <div className="app-loading">正在整理媒体库…</div>;
   }
   if (authenticated === false) {
     return <Login />;
@@ -37,8 +37,37 @@ function AppContent() {
 
   return (
     <div className="app">
-      <header>
-        <h1>📺 媒体浏览器</h1>
+      <header className="app-header">
+        <div className="brand" aria-label="琥珀 Amber">
+          <span className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+              <rect
+                x="2.5"
+                y="3.5"
+                width="19"
+                height="17"
+                rx="5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <rect
+                x="5.5"
+                y="7"
+                width="13"
+                height="8.5"
+                rx="2.5"
+                fill="currentColor"
+                fillOpacity="0.12"
+              />
+              <path d="M10 14.2 14 11.2 10 8.2v6Z" fill="currentColor" />
+            </svg>
+          </span>
+          <span className="brand-name">
+            <span className="brand-name-zh">琥珀</span>
+            <span className="brand-name-en">Amber</span>
+          </span>
+          <span className="brand-tag">私人媒体库</span>
+        </div>
         <button className="logout-button" onClick={() => logout()}>
           登出
         </button>

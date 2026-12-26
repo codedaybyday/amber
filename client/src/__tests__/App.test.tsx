@@ -21,6 +21,7 @@ vi.mock('../store/auth', () => ({
 describe('App', () => {
   it('已认证时渲染主界面', () => {
     render(<App />);
-    expect(screen.getByText('📺 媒体浏览器')).toBeInTheDocument();
+    expect(screen.getByText('琥珀')).toBeInTheDocument();
+    expect(screen.getByText('Amber')).toBeInTheDocument();
   });
 });
